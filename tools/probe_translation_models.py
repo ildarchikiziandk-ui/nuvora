@@ -33,4 +33,4 @@ for target in ('en', 'kk', 'be'):
         output = tokenizer.decode(tokenizer.convert_tokens_to_ids(result), skip_special_tokens=True)
         assert output.strip()
         print('MADLAD', target, repr(text), '=>', repr(output), f'{time.monotonic()-start:.2f}s', flush=True)
-print('MADLAD runtime peak KiB:', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, flush=True)
+print('MADLAD runtime:', next(line for line in Path('/proc/self/status').read_text().splitlines() if line.startswith('VmHWM:')), flush=True)
