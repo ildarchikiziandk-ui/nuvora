@@ -1,0 +1,99 @@
+"""Официальный Yandex Translate. Ключ и запросы остаются на серверной стороне."""
+import json
+import os
+from pathlib import Path
+
+import httpx
+
+ENDPOINT = "https://translate.api.cloud.yandex.net/translate/v2/translate"
+TARGETS = {"ru", "en", "kk", "be"}
+
+
+class TranslationError(Exception):
+    pass
+
+
+def settings():
+    path = Path(os.environ.get("NUVORA_TRANSLATOR_CONFIG", "/etc/nuvora-translator.json"))
+    try:
+        data = json.loads(path.read_text())
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    return {
+        "api_key": os.environ.get("YANDEX_TRANSLATE_API_KEY") or data.get("api_key", ""),
+        "folder_id": os.environ.get("YANDEX_TRANSLATE_FOLDER_ID") or data.get("folder_id", ""),
+        "global_daily": max(0, min(1000000, int(data.get("global_daily", 10000)))),
+        "user_daily": max(0, min(100000, int(data.get("user_daily", 3000)))),
+    }
+
+
+def payload(texts, target, source=None):
+    if target not in TARGETS or not texts or sum(map(len, texts)) > 10000:
+        raise TranslationError("invalid_input")
+    result = {"targetLanguageCode": target, "format": "PLAIN_TEXT", "texts": texts}
+    if source:
+        result["sourceLanguageCode"] = source
+    folder = settings()["folder_id"]
+    if folder:
+        result["folderId"] = folder
+    return result
+
+
+def headers():
+    key = settings()["api_key"]
+    if not isinstance(key, str) or not key.strip():
+        raise TranslationError("not_configured")
+    return {"Authorization": "Api-Key " + key.strip(), "Content-Type": "application/json"}
+
+
+def decode(raw, count):
+    try:
+        result = json.loads(raw)
+        values = result["translations"]
+        if len(values) != count:
+            raise ValueError()
+        texts = [item["text"] for item in values]
+        if any(not isinstance(t, str) or not t.strip() or len(t) > 40000 for t in texts):
+            raise ValueError()
+        return texts
+    except (ValueError, KeyError, TypeError):
+        raise TranslationError("invalid_response") from None
+
+
+async def translate_one(text, target):
+    # Не поддерживаем произвольные URL, прокси окружения, редиректы и повторы.
+    try:
+        body, auth = payload([text], target), headers()
+        async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=3), trust_env=False, follow_redirects=False) as client:
+            async with client.stream("POST", ENDPOINT, json=body, headers=auth) as response:
+                response.raise_for_status()
+                chunks, size = [], 0
+                async for chunk in response.aiter_bytes():
+                    size += len(chunk)
+                    if size > 131072:
+                        raise TranslationError("invalid_response")
+                    chunks.append(chunk)
+        return decode(b"".join(chunks), 1)[0]
+    except httpx.HTTPError:
+        # Ни ключ, ни текст, ни тело ошибки провайдера не попадают в журнал.
+        raise TranslationError("provider_unavailable") from None
+
+
+def translate_batch(texts, target, source="ru"):
+    """Только CLI-сборка статического интерфейса, не запросы посетителей."""
+    try:
+        body, auth = payload(texts, target, source), headers()
+        with httpx.Client(timeout=httpx.Timeout(30, connect=5), trust_env=False, follow_redirects=False) as client:
+            with client.stream("POST", ENDPOINT, json=body, headers=auth) as response:
+                response.raise_for_status()
+                chunks, size = [], 0
+                for chunk in response.iter_bytes():
+                    size += len(chunk)
+                    if size > 1048576:
+                        raise TranslationError("invalid_response")
+                    chunks.append(chunk)
+        return decode(b"".join(chunks), len(texts))
+    except httpx.HTTPError:
+        raise TranslationError("provider_unavailable") from None

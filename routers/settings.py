@@ -459,6 +459,7 @@ def export_data(request: Request, db: Session = Depends(get_db)):
 def purge_user(db, user):
     """Полное удаление пользователя и всех связанных данных."""
     uid = user.id
+    db.query(models.TranslationQuota).filter_by(scope=f"user:{uid}").delete(synchronize_session=False)
     for p in db.query(models.Post).filter_by(user_id=uid).all():
         purge_post(db, p)
     db.flush()

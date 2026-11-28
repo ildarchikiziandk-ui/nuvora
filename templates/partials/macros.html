@@ -228,6 +228,7 @@
 
 {# меню «⋯» поста: отдаётся по запросу /post/<id>/menu #}
 {% macro post_menu(p, main, user, can_mod=false) -%}
+            {% if user and main.content %}<button type="button" data-translate-kind="post" data-translate-id="{{ main.id }}">{{ icon("globe", "i in") }} Перевести</button>{% endif %}
             <button data-act="copy" data-id="{{ main.id }}">{{ icon("link") }} Копировать ссылку</button>
             {%- if main.content %}<button data-act="copy-text" data-id="{{ main.id }}">{{ icon("clipboard", "i in") }} Копировать текст</button>{% endif %}
             <a href="https://t.me/share/url?url={{ (site_url ~ '/post/' ~ main.id ~ ('?from=' ~ user.username if user else ''))|urlencode }}" target="_blank" rel="noopener">{{ icon("plane", "i in") }} В Telegram</a>

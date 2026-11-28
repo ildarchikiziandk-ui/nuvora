@@ -18,8 +18,8 @@ from contextvars import ContextVar
 from functools import lru_cache
 
 BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "i18n")
-LANGS = {"ru": "Русский", "en": "English", "cu": "Древнеславянскій"}
-HTML_LANG = {"ru": "ru", "en": "en", "cu": "cu"}
+LANGS = {"ru": "Русский", "en": "English", "cu": "Древнеславянскій", "kk": "Қазақша", "be": "Беларуская"}
+HTML_LANG = {key: key for key in LANGS}
 COOKIE = "lang"
 LANG: ContextVar[str] = ContextVar("lang", default="ru")
 
@@ -28,8 +28,9 @@ CYR = re.compile(r"[А-Яа-яЁё]")
 SKIP_TEMPLATES = ("terms.html", "privacy.html", "consent.html", "consent_public.html", "refund.html", "admin", "packs/v3/admin", "packs/v3/nuva_admin")
 
 
-def skip_template(name):
-    return name.startswith(SKIP_TEMPLATES)
+def skip_template(name, lang=None):
+    # Для новых полных локализаций переводятся также админка и справочные версии документов.
+    return False if lang in ("kk", "be") else name.startswith(SKIP_TEMPLATES)
 PH = re.compile(r"\x01e?\d+\x02")  # e — вставка ${…} в шаблонной строке JS  # место вставки {{ … }} внутри текста шаблона
 
 
@@ -38,7 +39,7 @@ def current():
 
 
 def pick(cookie_value):
-    return cookie_value if cookie_value in LANGS else "ru"
+    return cookie_value if cookie_value in LANGS and (cookie_value not in ("kk", "be") or is_ready(cookie_value)) else "ru"
 
 
 # ---------------------------------------------------------------- словари
@@ -124,6 +125,9 @@ def _dynamic(core, lang):
         tpl = slavonic(key) if lang == "cu" else catalog(lang).get(key)
         if not tpl:
             return None
+        if re.search(r"\{\d+\}", tpl):
+            args = [_exact(a, lang) for a in m.groups()]
+            return re.sub(r"\{(\d+)\}", lambda token: args[int(token.group(1))] if int(token.group(1)) < len(args) else token.group(0), tpl)
         for a in m.groups():
             tpl = tpl.replace("{}", _exact(a, lang), 1)
         return tpl
@@ -434,7 +438,7 @@ def slavonic(s):
 
 
 # ---------------------------------------------------------------- для приложения
-LOCALES = {"en": {"ru-RU": "en-US", "ru": "en"}}
+LOCALES = {"en": {"ru-RU": "en-US", "ru": "en"}, "kk": {"ru-RU": "kk-KZ", "ru": "kk"}, "be": {"ru-RU": "be-BY", "ru": "be"}}
 
 
 def translator(lang):
@@ -460,3 +464,34 @@ def json_fields(data, lang):
         if isinstance(data.get("warnings"), list):
             data["warnings"] = [phrase(x, lang) if isinstance(x, str) else x for x in data["warnings"]]
     return data
+
+
+# Новые языки публикуются только после полной сборки словаря, а не после добавления нескольких кнопок.
+@lru_cache(maxsize=1)
+def required_keys():
+    from tools.i18n_extract import collect
+    return frozenset(collect(include_all=True)) | ui_keys()
+
+
+def keys_digest(keys):
+    import hashlib
+    return hashlib.sha256("\n".join(sorted(keys)).encode()).hexdigest()
+
+
+@lru_cache(maxsize=2)
+def is_ready(lang):
+    if lang not in ("kk", "be"):
+        return lang in LANGS
+    try:
+        with open(os.path.join(BASE, f"{lang}.meta.json"), encoding="utf-8") as f:
+            meta = json.load(f)
+        required = required_keys()
+        have = catalog(lang)
+        return bool(meta.get("complete") is True and meta.get("keys_sha256") == keys_digest(required)
+                    and required <= have.keys() and all(isinstance(have[k], str) and have[k].strip() for k in required))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def available():
+    return {key: label for key, label in LANGS.items() if key not in ("kk", "be") or is_ready(key)}

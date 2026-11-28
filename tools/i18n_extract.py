@@ -22,7 +22,7 @@ JS = ["static/js/app.js", "static/js/more.js", "static/js/chat.js", "static/js/s
 JS += sorted(os.path.relpath(p, ROOT).replace(os.sep, "/") for p in glob.glob(os.path.join(ROOT, "static", "packs", "v3", "offline", "*.js")))  # игры без интернета
 
 
-def collect():
+def collect(include_all=False):
     keys = {}
 
     def fn(core):
@@ -32,16 +32,17 @@ def collect():
 
     for path in sorted(glob.glob(os.path.join(ROOT, "templates", "**", "*.html"), recursive=True)):
         name = os.path.relpath(path, os.path.join(ROOT, "templates"))
-        if i18n.skip_template(name):
+        if not include_all and i18n.skip_template(name):
             continue
         with open(path, encoding="utf-8") as f:
             i18n.template(f.read(), fn)
-    for rel in JS:
+    scripts = JS if not include_all else sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "static", "**", "*.js"), recursive=True) if not p.endswith(".min.js"))
+    for rel in scripts:
         with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
             i18n.js(f.read(), fn)
     for path in sorted(glob.glob(os.path.join(ROOT, "**", "*.py"), recursive=True)):
         rel = os.path.relpath(path, ROOT)
-        if rel.startswith(("tests", "school", "tools", "android")) or rel in SKIP_PY or "/." in rel:
+        if rel.startswith(("tests", "school", "tools", "android", "venv", "data", "uploads", ".git", ".cache", ".venv")) or (rel in SKIP_PY and not include_all) or rel == "services/i18n.py" or "/." in rel:
             continue
         with open(path, encoding="utf-8") as f:
             tree = ast.parse(f.read())

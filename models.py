@@ -846,6 +846,22 @@ class SemanticReviewJob(Base):
     result_json = Column(Text, default="")  # только категории и контекст, без текста
 
 
+class TranslationQuota(Base):
+    __tablename__ = "translation_quotas"
+    __table_args__ = (UniqueConstraint("day", "scope", name="uq_translation_day_scope"),)
+    id = Column(Integer, primary_key=True)
+    day = Column(String(10), index=True, nullable=False)
+    scope = Column(String(40), nullable=False)
+    characters = Column(Integer, default=0, nullable=False)
+
+
+class ContentTranslationCache(Base):
+    __tablename__ = "content_translation_cache"
+    key = Column(String(64), primary_key=True)
+    translation = Column(EncryptedText, nullable=False)
+    expires_at = Column(DateTime, index=True, nullable=False)
+
+
 class SeenPost(Base):
     """Какие посты пользователь уже видел в рекомендациях — чтобы не показывать одно и то же."""
     __tablename__ = "seen_posts"

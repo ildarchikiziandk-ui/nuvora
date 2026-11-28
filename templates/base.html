@@ -17,6 +17,7 @@
 {% block meta %}<meta property="og:title" content="{{ brand }}"><meta property="og:image" content="{{ site_url }}/static/icon-512.png">{% endblock %}
 <link rel="stylesheet" href="/static/css/app.css?v={{ static_v }}">
 <link rel="stylesheet" href="/static/css/v3.css?v={{ static_v }}">
+<link rel="stylesheet" href="/static/css/translation.css?v={{ static_v }}">
 {% if user and user.accent_color %}<style>:root,[data-theme="dark"]{--link:{{ user.accent_color }};}</style>{% endif %}
 <script>
   (function(){var t='{{ user.theme if user and user.theme else "light" }}';try{t=localStorage.getItem('theme')||t}catch(e){}
@@ -211,6 +212,7 @@ c.innerHTML=(d?'<span>'+d+'</span> '+w(d,'день','дня','дней')+' ':'')
 <script>try{if(!localStorage.getItem('nv_cookie_ok'))document.getElementById('cookie-bar').hidden=false}catch(e){}</script>
 <script>window.ICON=function(n,c){return '<svg class="'+(c||'i in')+'" viewBox="0 0 24 24" aria-hidden="true"><use href="/static/icons.svg?v={{ sprite_v() }}#'+n+'"/></svg>'};window.ICON_PLAY=ICON('play');window.ICON_PAUSE=ICON('pause');window.ICON_TICKS=ICON('ticks');</script>
 <script src="{{ js_src("js/app.js") }}?v={{ static_v }}"></script>
+<script src="{{ js_src("js/translation.js") }}?v={{ static_v }}" defer></script>
 {% block scripts %}{% endblock %}
 <script src="{{ js_src("js/more.js") }}?v={{ static_v }}"></script>
 {% for j in pack_js %}<script src="{{ js_src(j) }}?v={{ static_v }}"></script>{% endfor %}

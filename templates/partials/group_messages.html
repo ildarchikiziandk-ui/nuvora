@@ -8,6 +8,7 @@
     {%- if m.voice %}{{ voice_player(m.voice) }}{% endif %}
     {%- if m.file_url %}<a class="file" href="{{ m.file_url }}" target="_blank" download="{{ m.file_name }}">{{ icon("clip", "i in") }} {{ m.file_name or "Файл" }}</a>{% endif %}
     {%- if m.content and m.content.startswith("[[v3:st:") %}{{ v3_card(m, user) }}{% elif m.content %}<span class="txt">{{ m.content|rich }}</span>{% endif %}
+    {% if m.content and not m.content.startswith("[[v3:") %}<button type="button" class="msg-translate" data-translate-kind="group_message" data-translate-id="{{ m.id }}">Перевести</button>{% endif %}
   </div>
   <div class="msg-meta">{{ m.created_at|lt("%d.%m %H:%M") }}</div>
 </div>

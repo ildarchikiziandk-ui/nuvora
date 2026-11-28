@@ -14,7 +14,7 @@ import migrations
 from database import SessionLocal
 from deps import templates
 from routers import (admin, api, auth_routes, chatx, explore, extras, features, feed, more, groups, messages, misc, notifications,
-                     posts, profile, secret, settings, stories, tasks, age_assurance)
+                     posts, profile, secret, settings, stories, tasks, age_assurance, translation)
 
 import packs  # noqa: E402  модули Nuvora 3.0: таблицы, маршруты, иконки, настройки
 packs.load()
@@ -237,6 +237,8 @@ async def _background_jobs():
                 features.cleanup(db)
                 from services.age_assurance import purge_expired
                 purge_expired(db)
+                from services.content_translation import purge_cache
+                purge_cache(db)
                 from services.semantic_review import purge
                 purge(db)
                 db.commit()
@@ -268,7 +270,7 @@ async def _background_jobs():
 
 for _r in packs.ROUTERS:  # модули — первыми, чтобы их адреса не перехватывались общими маршрутами
     app.include_router(_r)
-for r in (age_assurance, auth_routes, feed, posts, profile, settings, chatx, features, messages, groups, stories, explore, notifications,
+for r in (translation, age_assurance, auth_routes, feed, posts, profile, settings, chatx, features, messages, groups, stories, explore, notifications,
           tasks, extras, more, secret, admin, api, misc):
     app.include_router(r.router)
 

@@ -250,4 +250,4 @@ def translated_js(lang: str, path: str):
     if lang not in i18n.LANGS or secret_off or not full.startswith(root + os.sep) or not full.endswith(".js") or not os.path.isfile(full):
         return Response(status_code=404)
     body = i18n.js_file(full, lang, os.path.getmtime(full)) if lang != "ru" else open(full, encoding="utf-8").read()
-    return Response(body, media_type="application/javascript", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+    return Response(body, media_type="application/javascript", headers={"Cache-Control": "public, max-age=0, must-revalidate" if lang in ("kk", "be") else "public, max-age=31536000, immutable"})

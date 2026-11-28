@@ -61,7 +61,7 @@ class _TrLoader(FileSystemLoader):
 
     def get_source(self, environment, template):
         src, path, up = super().get_source(environment, template)
-        if not i18n.skip_template(template):
+        if not i18n.skip_template(template, self.lang):
             src = i18n.template(src, i18n.translator(self.lang), notr="notr")
         return src, path, up
 
@@ -98,7 +98,7 @@ def _js_src(path):
     return f"/static/{path}" if lang == "ru" else f"/i18n/{lang}/static/{path}"
 
 
-env.globals.update(js_src=_js_src, ui_lang=i18n.current, html_lang=lambda: i18n.HTML_LANG[i18n.current()], ui_langs=i18n.LANGS,
+env.globals.update(js_src=_js_src, ui_lang=i18n.current, html_lang=lambda: i18n.HTML_LANG[i18n.current()], ui_langs=i18n.available(),
                    tr=lambda s: Markup(i18n.phrase(s)) if isinstance(s, Markup) else i18n.phrase(s))
 
 import packs as _packs  # noqa: E402
