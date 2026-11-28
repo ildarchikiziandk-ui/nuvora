@@ -3,6 +3,7 @@
 {% block title %}Настройки — {{ brand }}{% endblock %}
 {% block content %}
 <div class="page-title">Настройки</div>
+<p class="small"><a href="/settings/age">Возраст и проверка возраста</a></p>
 <div class="set-search"><span>{{ icon("search") }}</span><input id="set-q" type="search" placeholder="Поиск по настройкам" autocomplete="off"><div class="set-results" id="set-results" hidden></div></div>
 <nav class="settings-nav" id="settings-nav">
   {% for key, label, ic in section_meta %}<a href="/settings?section={{ key }}" class="chip {% if section == key %}active{% endif %}">{{ icon(ic, "i in") }} {{ brand_plus if key == "plus" else label }}</a>{% endfor %}

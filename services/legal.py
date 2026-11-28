@@ -6,7 +6,7 @@
 """
 import config
 
-CONSENT_VERSION = "2026-10"
+CONSENT_VERSION = "2026-11-age"
 
 
 def operator():

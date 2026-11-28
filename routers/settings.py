@@ -436,7 +436,7 @@ def export_data(request: Request, db: Session = Depends(get_db)):
     posts = db.query(models.Post).filter_by(user_id=user.id).all()
     data = {
         "exported_at": dt(datetime.utcnow()), "service": config.BRAND_NAME,
-        "profile": {k: getattr(user, k) for k in ("username", "name", "email", "bio", "website", "city", "birthday",
+        "profile": {k: getattr(user, k) for k in ("username", "name", "email", "bio", "website", "city", "birthday", "private_birth_date",
                                                    "telegram_link", "youtube_link", "tiktok_link", "total_points", "level", "streak_days")},
         "created_at": dt(user.created_at),
         "posts": [{"id": p.id, "content": p.content, "media": p.image, "created_at": dt(p.created_at), "views": p.views,
@@ -513,6 +513,7 @@ def purge_user(db, user):
             db.query(models.TypingStatus).filter_by(group_id=g.id).delete()
             db.delete(g)
     simple = [
+        (models.AgeReviewSignal, "user_id"),
         (models.Like, "user_id"), (models.Whale, "user_id"), (models.Reaction, "user_id"), (models.Bookmark, "user_id"),
         (models.CommentLike, "user_id"), (models.ReelLike, "user_id"), (models.ReelComment, "user_id"), (models.StoryView, "user_id"),
         (models.StoryReaction, "user_id"), (models.PollVote, "user_id"), (models.GroupMember, "user_id"), (models.UserSession, "user_id"),

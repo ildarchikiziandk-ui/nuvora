@@ -2,12 +2,13 @@
 {% block title %}Завершение регистрации — {{ brand }}{% endblock %}
 {% block card %}
 <h1 class="center" style="font-size:20px;font-weight:800;margin-bottom:4px">Почти готово</h1>
-<p class="center muted small mb">Проверьте логин и выберите часовой пояс</p>
+<p class="center muted small mb">Проверьте логин, укажите дату рождения и выберите часовой пояс</p>
 {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
 <form method="post" action="/signup/finish">
   <label class="field"><span>Логин</span><input name="username" value="{{ user.username }}" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
   <label class="field"><span>Часовой пояс</span><select name="tz_key" id="reg-tz-key">{% for k, label in tz_options %}<option value="{{ k }}" {% if k == tz_key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
   <script>(function(){var map={{ tz_map|tojson }},z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}if(map[z]&&!{{ 'true' if user.prefs and 'timezone' in user.prefs else 'false' }})document.getElementById('reg-tz-key').value=map[z];})();</script>
+  {% include "partials/registration_age.html" %}
   <div class="agree-all">
     <label class="check agree-main"><input type="checkbox" id="agree-all" required><span><b>Принимаю все условия</b><small>Отдельные документы и согласия — ниже</small></span></label>
     <details class="agree-list"><summary>Что входит</summary>

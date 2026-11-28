@@ -199,6 +199,8 @@ async def create_story(request: Request, db: Session = Depends(get_db)):
                          expires_at=datetime.utcnow() + timedelta(hours=hours))
     db.add(story)
     db.flush()
+    from services.age_assurance import observe
+    observe(db, "story", story, user)
     _notify_mentions(db, user, story)
     gamification.add_points(user, db, 3)
     db.commit()
@@ -366,6 +368,10 @@ def delete_story(story_id: int, request: Request, db: Session = Depends(get_db))
         delete_file(s.media_url)
     for model in (models.StoryView, models.StoryReaction, models.StoryHighlightItem, models.StoryVote):
         db.query(model).filter(model.story_id == story_id).delete(synchronize_session=False)
+    db.query(models.AgeReviewSignal).filter_by(source_kind="story", source_id=s.id).delete(synchronize_session=False)
+    db.flush()
+    from services.age_assurance import refresh_request
+    refresh_request(db, s.user_id)
     db.delete(s)
     db.commit()
     if wants_json(request):

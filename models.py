@@ -98,6 +98,9 @@ class User(Base):
     pd_consent_version = Column(String(20), default="")
     public_consent_at = Column(DateTime, nullable=True)  # согласие на распространение ПДн (152-ФЗ ст. 10.1) — отдельный документ
     age_confirmed = Column(Boolean, default=False)
+    private_birth_date = Column(EncryptedText, default="")  # закрытая дата для возрастного порога, не день рождения профиля
+    age_policy_version = Column(Integer, default=0)  # 0: существующий аккаунт, 1: новая регистрация
+    age_check_requested = Column(Boolean, default=False)  # приглашение на проверку, не блокировка
     yandex_id = Column(String(32), nullable=True, index=True)  # вход через Яндекс ID
     last_spin2 = Column(String(10), default="")  # второе вращение колеса (Plus)
     plus_shield_date = Column(String(10), default="")  # когда последний раз сработала защита стрика (Plus)  # подтвердил, что ему есть MIN_AGE лет
@@ -114,6 +117,20 @@ class User(Base):
     daily_tasks = relationship("UserDailyTask", back_populates="user")
     raffle_entries = relationship("RaffleEntry", back_populates="user")
     stickers = relationship("UserSticker", back_populates="user")
+
+class AgeReviewSignal(Base):
+    """Объяснимый сигнал для человека. Не доказательство возраста и не основание бана."""
+    __tablename__ = "age_review_signals"
+    __table_args__ = (UniqueConstraint("source_kind", "source_id", name="uq_age_signal_source"),)
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    source_kind = Column(String(10), nullable=False)
+    source_id = Column(Integer, nullable=False)
+    stated_age = Column(Integer, nullable=False)
+    status = Column(String(20), default="new")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    author = relationship("User", foreign_keys=[user_id])
+
 
 class Post(Base):
     __tablename__ = "posts"

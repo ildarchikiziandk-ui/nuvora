@@ -13,7 +13,7 @@ import config
 import models
 from database import get_db
 from deps import current_user, redirect, render, safe_next
-from services import legal, mailer, ratelimit, timezones
+from services import age_assurance as ages, legal, mailer, ratelimit, timezones
 
 router = APIRouter()
 
@@ -63,7 +63,7 @@ def _client_ip(request: Request):
 
 
 def _tz_ctx():
-    return {"tz_options": timezones.options(), "tz_map": timezones.iana_map()}
+    return {**ages.form_context(), "tz_options": timezones.options(), "tz_map": timezones.iana_map()}
 
 
 def _finish_login(request, db, user, next_url="/", approved=False):
@@ -166,9 +166,9 @@ def register_page(request: Request, db: Session = Depends(get_db)):
 @router.post("/register")
 def register(request: Request, username: str = Form(...), email: str = Form(...), password: str = Form(...),
              confirm_password: str = Form(...), agree: str = Form(""), consent: str = Form(""), adult: str = Form(""), beta_code: str = Form(""), name: str = Form(""),
-             tz: str = Form(""), tz_key: str = Form(""), ref: str = Form(""), public: str = Form(""), db: Session = Depends(get_db)):
+             tz: str = Form(""), tz_key: str = Form(""), ref: str = Form(""), public: str = Form(""), birth_date: str = Form(""), db: Session = Depends(get_db)):
     username, email = username.strip().lstrip("@"), email.strip().lower()
-    form = {"username": username, "email": email, "full_name": name, "beta": bool(config.BETA_CODE), "tz_key": tz_key, **_tz_ctx()}
+    form = {"username": username, "email": email, "full_name": name, "birth_date": birth_date, "beta": bool(config.BETA_CODE), "tz_key": tz_key, **_tz_ctx()}
 
     def fail(msg):
         return render(request, db, "register.html", sidebar=False, error=msg, **form)
@@ -200,6 +200,10 @@ def register(request: Request, username: str = Form(...), email: str = Form(...)
         return fail("Нужно согласие на распространение данных профиля — без него профиль и посты нельзя показывать другим")
     if not adult:
         return fail(f"Регистрация доступна с {config.MIN_AGE} лет")
+    try:
+        parsed_birth_date = ages.parse_birth_date(birth_date)
+    except ValueError as error:
+        return fail(str(error))
     if handles_owner(db, username):
         return fail(f"Логин @{username} уже занят")
     if db.query(models.User).filter(func.lower(models.User.email) == email).first():
@@ -207,7 +211,8 @@ def register(request: Request, username: str = Form(...), email: str = Form(...)
     user = models.User(username=username, email=email, password=auth.hash_password(password), is_verified=True,
                        name=(name.strip() or ("Claude (ИИ-помощник)" if bot else username))[:60], email_verified=bot or not config.EMAIL_ENABLED,
                        is_owner=(username.lower() == (config.OWNER_USERNAME or "").lower() and not db.query(models.User.id).filter_by(is_owner=True).first()), pd_consent_at=datetime.utcnow(),
-                       pd_consent_version=legal.CONSENT_VERSION, age_confirmed=True, public_consent_at=datetime.utcnow())
+                       pd_consent_version=legal.CONSENT_VERSION, age_confirmed=True, public_consent_at=datetime.utcnow(),
+                       private_birth_date=parsed_birth_date, age_policy_version=ages.POLICY_VERSION)
     tz_key = tz_key if tz_key in timezones.BY_KEY else timezones.iana_map().get(tz.strip()[:64])
     if tz_key:  # пояс выбран при регистрации (по умолчанию — определённый браузером)
         user.prefs = json.dumps({"timezone": tz_key}, ensure_ascii=False)
@@ -403,7 +408,7 @@ async def yandex_callback(request: Request, code: str = "", state: str = "", db:
         user = models.User(name=(yu.get("real_name") or yu.get("display_name") or un)[:60], username=un,
                            email=email or f"yandex_{yid}@users.nvra.local", yandex_id=yid,
                            password=auth.hash_password(secrets.token_urlsafe(32)), is_verified=True, email_verified=True,
-                           avatar=await _yandex_avatar(yu))
+                           avatar=await _yandex_avatar(yu), age_policy_version=ages.POLICY_VERSION)
         db.add(user)
         db.commit()
         from packs.v3.accounts import follow_owner
@@ -449,19 +454,20 @@ def signup_finish_page(request: Request, db: Session = Depends(get_db)):
     if not user:
         return redirect("/login")
     from services import prefs
-    return render(request, db, "signup_finish.html", sidebar=False, tz_key=prefs.get(user, "timezone"), **_tz_ctx())
+    return render(request, db, "signup_finish.html", sidebar=False, tz_key=prefs.get(user, "timezone"),
+                  birth_date=user.private_birth_date or "", **_tz_ctx())
 
 
 @router.post("/signup/finish")
 def signup_finish(request: Request, username: str = Form(""), tz_key: str = Form(""), consent: str = Form(""),
-                  adult: str = Form(""), public: str = Form(""), db: Session = Depends(get_db)):
+                  adult: str = Form(""), public: str = Form(""), birth_date: str = Form(""), db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return redirect("/login")
     from services import prefs
 
     def fail(msg):
-        return render(request, db, "signup_finish.html", sidebar=False, error=msg, tz_key=tz_key, **_tz_ctx())
+        return render(request, db, "signup_finish.html", sidebar=False, error=msg, tz_key=tz_key, birth_date=birth_date, **_tz_ctx())
 
     username = username.strip().lstrip("@")
     if username and username.lower() != user.username.lower():
@@ -470,17 +476,26 @@ def signup_finish(request: Request, username: str = Form(""), tz_key: str = Form
             return fail(err)
         if handles_owner(db, username):
             return fail(f"Логин @{username} уже занят")
-        user.username = username
     if not consent:
         return fail("Нужно дать согласие на обработку персональных данных")
     if not adult:
         return fail(f"Регистрация доступна с {config.MIN_AGE} лет")
+    try:
+        parsed_birth_date = ages.parse_birth_date(birth_date)
+    except ValueError as error:
+        return fail(str(error))
+    if user.private_birth_date and parsed_birth_date != user.private_birth_date:
+        return fail("Для исправления даты рождения обратитесь в поддержку.")
+    if not public:
+        return fail("Нужно согласие на распространение данных профиля")
+    if username:
+        user.username = username
+    user.private_birth_date = parsed_birth_date
+    user.age_policy_version = ages.POLICY_VERSION
     if tz_key in timezones.BY_KEY:
         data = dict(prefs._raw(user))
         data["timezone"] = tz_key
         user.prefs = json.dumps(data, ensure_ascii=False)
-    if not public:
-        return fail("Нужно согласие на распространение данных профиля")
     user.pd_consent_at, user.pd_consent_version, user.age_confirmed = datetime.utcnow(), legal.CONSENT_VERSION, True
     user.public_consent_at = datetime.utcnow()
     db.commit()

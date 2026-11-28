@@ -129,6 +129,7 @@ if not OPERATOR_EMAIL or "example." in OPERATOR_EMAIL:
     OPERATOR_EMAIL = BRAND_EMAIL
 SERVER_LOCATION = env("SERVER_LOCATION", "")  # например «Россия, Москва» — для 152-ФЗ ст. 18 ч. 5 (локализация)
 MIN_AGE = int(env("MIN_AGE", "14"))
+AGE_REVIEW_ENABLED = env("AGE_REVIEW_ENABLED", "1") == "1"
 
 # --- Push (VAPID) --------------------------------------------------------
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", "")

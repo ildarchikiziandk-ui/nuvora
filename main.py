@@ -14,7 +14,7 @@ import migrations
 from database import SessionLocal
 from deps import templates
 from routers import (admin, api, auth_routes, chatx, explore, extras, features, feed, more, groups, messages, misc, notifications,
-                     posts, profile, secret, settings, stories, tasks)
+                     posts, profile, secret, settings, stories, tasks, age_assurance)
 
 import packs  # noqa: E402  модули Nuvora 3.0: таблицы, маршруты, иконки, настройки
 packs.load()
@@ -157,7 +157,6 @@ async def security_middleware(request: Request, call_next):
     from packs.v3 import site
     if site.get("maintenance") and not path.startswith(("/static/", "/login", "/logout", "/sw.js", "/healthz", "/admin", "/offline")):
         from deps import current_user
-        from database import SessionLocal
         db = SessionLocal()
         try:
             u = current_user(request, db)
@@ -197,6 +196,19 @@ async def security_middleware(request: Request, call_next):
                     return JSONResponse({"ok": False, "error": "Запрос отклонён. Обновите страницу и попробуйте снова."}, status_code=403)
                 return HTMLResponse("<meta charset='utf-8'><p style='font-family:sans-serif;padding:24px'>Запрос отклонён из соображений безопасности. "
                                     "<a href='/'>Вернитесь на сайт</a>, обновите страницу и попробуйте снова.</p>", status_code=403)
+    # Новый OAuth-аккаунт не может обойти обязательный шаг регистрации прямым URL.
+    from services.age_assurance import incomplete
+    age_allowed = {"/signup/finish", "/logout", "/login", "/privacy", "/terms", "/consent",
+                   "/consent/accept", "/consent/public", "/consent/public/accept", "/support",
+                   "/delete-account", "/settings/delete_account", "/settings/data", "/export-data"}
+    if request.cookies.get(AUTH_COOKIE) and path not in age_allowed and not path.startswith(("/static/", "/i18n/")):
+        with SessionLocal() as age_db:
+            unfinished = incomplete(auth_routes.auth._resolve_user(request, age_db))
+        if unfinished:
+            if request.method in SAFE_METHODS:
+                return RedirectResponse("/signup/finish", status_code=303)
+            return JSONResponse({"ok": False, "error": "Завершите регистрацию и укажите дату рождения.",
+                                 "next": "/signup/finish"}, status_code=403)
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
@@ -223,6 +235,9 @@ async def _background_jobs():
             state["n"] += 1
             if state["n"] % 60 == 1:  # примерно раз в 10 минут — уборка старого
                 features.cleanup(db)
+                from services.age_assurance import purge_expired
+                purge_expired(db)
+                db.commit()
             if state["n"] % 6 == 0:  # фоновые задачи модулей — раз в минуту
                 for job in packs.JOBS:
                     try:
@@ -249,7 +264,7 @@ async def _background_jobs():
 
 for _r in packs.ROUTERS:  # модули — первыми, чтобы их адреса не перехватывались общими маршрутами
     app.include_router(_r)
-for r in (auth_routes, feed, posts, profile, settings, chatx, features, messages, groups, stories, explore, notifications,
+for r in (age_assurance, auth_routes, feed, posts, profile, settings, chatx, features, messages, groups, stories, explore, notifications,
           tasks, extras, more, secret, admin, api, misc):
     app.include_router(r.router)
 

@@ -238,6 +238,8 @@ async def create_post(request: Request, db: Session = Depends(get_db)):
     if post.is_published and not post.scheduled_at and post.visibility != "followers" and not user.is_private:
         update_trends(db, content)  # темы закрытых и отложенных постов не попадают в публичные тренды
     db.flush()
+    from services.age_assurance import observe
+    observe(db, "post", post, user)
     social.process_mentions(db, user, content, post.id)
     if wall:
         social.notify(db, wall.id, "wall", user, text="написал(а) на вашей стене", post_id=post.id)
@@ -287,11 +289,17 @@ async def edit_post(post_id: int, request: Request, db: Session = Depends(get_db
         post.hide_likes = bool(data.get("hide_likes"))
     update_trends(db, post.content)
     moderation.review(db, "post", post, user, post.content)
+    from services.age_assurance import observe
+    observe(db, "post", post, user)
     db.commit()
     return JSONResponse({"ok": True})
 
 
 def purge_post(db, post):
+    db.query(models.AgeReviewSignal).filter_by(source_kind="post", source_id=post.id).delete(synchronize_session=False)
+    db.flush()
+    from services.age_assurance import refresh_request
+    refresh_request(db, post.user_id)
     delete_file(post.image)
     for pm in post.media_items:
         delete_file(pm.media_url)

@@ -18,6 +18,7 @@
   <p class="tiny muted mb" id="reg-tz-hint">Время постов и сообщений будет показано по этому поясу. Его можно изменить в настройках.</p>
   <input type="hidden" name="tz" id="reg-tz"><input type="hidden" name="ref" value="{{ request.query_params.get('ref', '')[:30] }}">
   {% if request.query_params.get('ref') %}<div class="alert info small">{{ icon("handshake", "i in") }} Вас пригласил @{{ request.query_params.get('ref')[:30] }}</div>{% endif %}<script>(function(){var map={{ tz_map|tojson }},z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}document.getElementById('reg-tz').value=z;{% if not tz_key %}if(map[z])document.getElementById('reg-tz-key').value=map[z];{% endif %}})();</script>
+  {% include "partials/registration_age.html" %}
   <div class="agree-all">
     <label class="check agree-main"><input type="checkbox" id="agree-all" required><span><b>Принимаю все условия</b><small>Отдельные документы и согласия — ниже</small></span></label>
     <details class="agree-list"><summary>Что входит</summary>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Сигналы возраста — {{ brand }}{% endblock %}
+{% block content %}
+<h1 class="page-title">Сигналы возраста</h1>
+<div class="card small">
+  <p>Это прямые утверждения в тексте, а не оценка настоящего возраста. Сигнал может быть шуткой или ошибкой. Проверьте контекст, свяжитесь с человеком и предложите уточнение. Автоматической блокировки нет.</p>
+  <p>Показываются последние 100 активных сигналов за 30 дней. Persona пока не подключена. Не запрашивайте селфи или документы в сообщениях.</p>
+</div>
+{% for row in rows %}
+<div class="card">
+  <p><b>@{{ row.author.username if row.author else 'удалённый аккаунт' }}</b> · {{ row.created_at|lt }}</p>
+  <p>Указание возраста в тексте: {{ row.stated_age }}. {% if row.status == 'requested' %}Уточнение уже предложено.{% endif %}</p>
+  <p class="small muted">Источник: {{ 'пост' if row.source_kind == 'post' else 'история' }} № {{ row.source_id }}. {% if row.source_kind == 'post' %}<a href="/post/{{ row.source_id }}">Посмотреть доступный контекст</a>{% elif row.author %}<a href="/stories/{{ row.author.username }}">Открыть доступные истории</a>{% endif %} Источник мог быть удалён или скрыт.</p>
+  <div class="row wrap">
+    {% if row.status == 'new' %}<form method="post" action="/admin/age-reviews/{{ row.id }}"><input type="hidden" name="action" value="request"><button class="btn soft">Предложить уточнить возраст</button></form>{% endif %}
+    <form method="post" action="/admin/age-reviews/{{ row.id }}"><input type="hidden" name="action" value="dismiss"><button class="btn soft">Закрыть сигнал</button></form>
+  </div>
+</div>
+{% else %}<div class="card">Активных сигналов нет.</div>{% endfor %}
+<a href="/admin">Вернуться в админку</a>
+{% endblock %}
