@@ -88,7 +88,7 @@ async def translate_one(text, target, source=None):
     # Не поддерживаем произвольные URL, прокси окружения, редиректы и повторы.
     try:
         body, auth = payload([text], target, source), headers()
-        async with httpx.AsyncClient(timeout=httpx.Timeout(180 if is_local() else 15, connect=3), trust_env=False, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(110 if is_local() else 15, connect=3), trust_env=False, follow_redirects=False) as client:
             async with client.stream("POST", endpoint(), json=body, headers=auth) as response:
                 response.raise_for_status()
                 chunks, size = [], 0
@@ -107,7 +107,7 @@ def translate_batch(texts, target, source="ru"):
     """Только CLI-сборка статического интерфейса, не запросы посетителей."""
     try:
         body, auth = payload(texts, target, source), headers()
-        with httpx.Client(timeout=httpx.Timeout(180 if is_local() else 30, connect=5), trust_env=False, follow_redirects=False) as client:
+        with httpx.Client(timeout=httpx.Timeout(110 if is_local() else 30, connect=5), trust_env=False, follow_redirects=False) as client:
             with client.stream("POST", endpoint(), json=body, headers=auth) as response:
                 response.raise_for_status()
                 chunks, size = [], 0

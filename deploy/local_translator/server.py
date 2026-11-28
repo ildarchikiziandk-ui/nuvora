@@ -116,7 +116,7 @@ def handler(engine, token):
             if not lock.acquire(blocking=False):
                 return self.reply(503, {"error": "busy"})
             try:
-                deadline = time.monotonic() + 150
+                deadline = time.monotonic() + 90
                 result = [{"text": engine.translate(t, target, source, deadline)} for t in texts]
                 self.reply(200, {"translations": result})
             except Exception:
