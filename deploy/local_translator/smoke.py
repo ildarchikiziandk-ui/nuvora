@@ -22,3 +22,6 @@ for text in ('Привет! Как твои дела?', 'Настройки', '�
 for target in ('kk', 'be'):
     split = ' '.join(engine.translate(t, target, 'ru', time.monotonic() + 150) for t in ('Привет!', 'Как твои дела?'))
     print('sentence-split', target, repr(split), flush=True)
+
+import resource
+print('Пиковая память службы KiB:', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, flush=True)
