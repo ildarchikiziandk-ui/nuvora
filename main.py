@@ -237,8 +237,12 @@ async def _background_jobs():
                 features.cleanup(db)
                 from services.age_assurance import purge_expired
                 purge_expired(db)
+                from services.semantic_review import purge
+                purge(db)
                 db.commit()
             if state["n"] % 6 == 0:  # фоновые задачи модулей — раз в минуту
+                from services.semantic_review import tick as semantic_tick
+                semantic_tick(db)
                 for job in packs.JOBS:
                     try:
                         job(db)

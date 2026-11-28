@@ -102,6 +102,8 @@ EMAIL_ENABLED = bool(SMTP_USER and SMTP_PASSWORD)
 # --- Собственная модель модерации (services/moderation.py) --------------
 MODERATION_ENABLED = env_bool("MODERATION_ENABLED", True)
 MOD_FLAG_THRESHOLD = float(env("MOD_FLAG_THRESHOLD", "0.7"))   # с этой оценки пост попадает модераторам
+SEMANTIC_REVIEW_ENABLED = env_bool("SEMANTIC_REVIEW_ENABLED", False)
+SEMANTIC_REVIEW_DAILY_LIMIT = max(0, min(500, int(env("SEMANTIC_REVIEW_DAILY_LIMIT", "48"))))
 MOD_HOLD_THRESHOLD = float(env("MOD_HOLD_THRESHOLD", "0.93"))  # с этой — пост скрывается до проверки
 
 # --- Секретные чаты (ГОСТ, сквозное шифрование) --------------------------

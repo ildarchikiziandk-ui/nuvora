@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from sqlalchemy.orm import Session
 
 import models
+import config
 from database import get_db
 from deps import current_user, log_mod, redirect, render
 from services import age_assurance as ages, ratelimit, social
@@ -29,9 +30,12 @@ def age_reviews(request: Request, db: Session = Depends(get_db)):
     ages.purge_expired(db)
     db.commit()
     rows = db.query(models.AgeReviewSignal).filter(
-        models.AgeReviewSignal.status.in_(("new", "requested"))
+        models.AgeReviewSignal.status.in_(("new", "requested")),
+        models.AgeReviewSignal.stated_age < config.MIN_AGE
     ).order_by(models.AgeReviewSignal.created_at.desc()).limit(100).all()
-    response = render(request, db, "age_reviews.html", rows=rows)
+    assessments = {uid: ages.assessment(db, uid) for uid in {row.user_id for row in rows}}
+    rows.sort(key=lambda row: assessments[row.user_id]["priority"], reverse=True)
+    response = render(request, db, "age_reviews.html", rows=rows, assessments=assessments)
     response.headers["Cache-Control"] = "private, no-store"
     return response
 

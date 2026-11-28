@@ -296,6 +296,7 @@ async def edit_post(post_id: int, request: Request, db: Session = Depends(get_db
 
 
 def purge_post(db, post):
+    db.query(models.SemanticReviewJob).filter_by(kind="post", object_id=post.id).delete(synchronize_session=False)
     db.query(models.AgeReviewSignal).filter_by(source_kind="post", source_id=post.id).delete(synchronize_session=False)
     db.flush()
     from services.age_assurance import refresh_request

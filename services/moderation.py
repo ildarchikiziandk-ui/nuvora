@@ -31,7 +31,8 @@ _WORD = re.compile(r"[^\W_]+(?:\*+[^\W_]*)*|\*+[^\W_]+", re.UNICODE)
 
 def normalize(text: str) -> str:
     from services.profanity import CONFUSABLES
-    t = (text or "").translate(CONFUSABLES).lower()
+    from services.age_evidence import canonical
+    t = canonical(text)[:8000].translate(CONFUSABLES).lower()
     t = re.sub(r"https?://\S+|www\.\S+", " ссылка ", t)
     t = _SPACED.sub(lambda m: re.sub(r"[\s.\-_*]+", "", m.group(0)), t)
     t = _INNER_SEP.sub("", t)
@@ -41,7 +42,7 @@ def normalize(text: str) -> str:
 
 def features(text: str):
     """Набор признаков текста (строки). Одинаково используется при обучении и при проверке."""
-    words = _WORD.findall(normalize(text))[:400]
+    words = [w[:120] for w in _WORD.findall(normalize(text))[:400]]
     feats = set()
     for i, w in enumerate(words):
         feats.add("w:" + w)
@@ -75,11 +76,13 @@ def save_model(path, bias, weights: dict):
 def load_model(path=MODEL_PATH):
     with open(path, "rb") as f:
         data = f.read()
-    if not data.startswith(MAGIC):
+    if not data.startswith(MAGIC) or len(data) < len(MAGIC) + 12:
         raise ValueError("неизвестный формат модели")
     off = len(MAGIC)
     bias, scale, n = struct.unpack_from("<ffI", data, off)
     off += 12
+    if n > 200000 or len(data) != off + 5 * n or not math.isfinite(bias) or not math.isfinite(scale) or scale <= 0:
+        raise ValueError("повреждённая модель")
     hashes = struct.unpack_from(f"<{n}I", data, off)
     qs = struct.unpack_from(f"<{n}b", data, off + 4 * n)
     return bias, {h: q * scale for h, q in zip(hashes, qs)}
@@ -97,7 +100,7 @@ def _get_model():
 
 
 def toxicity(text: str) -> float:
-    """Вероятность (0..1), что текст содержит оскорбления, мат или агрессию (в т. ч. написанные латиницей)."""
+    """Оценка риска 0..1. После смешивания правил это не калиброванная вероятность."""
     from services import profanity
     base = _toxicity(text)
     if text and re.search(r"[A-Za-z]", text):
@@ -141,33 +144,67 @@ def spam(text: str) -> float:
     return min(1.0, s)
 
 
-LABELS = {"toxic": "оскорбления / мат", "spam": "похоже на спам"}
+LABELS = {"toxic": "оскорбления / мат", "spam": "похоже на спам", "threat": "угроза",
+          "scam": "возможное мошенничество", "suspicious_link": "подозрительная ссылка",
+          "repeat_spam": "повторяющийся спам", "burst": "серия публикаций",
+          "harassment": "травля", "hate": "враждебность", "sexual": "сексуальный контент"}
 
 
 def check(text: str) -> dict:
-    """Итоговая проверка: {'score': 0..1, 'label': 'toxic'|'spam'|'', 'toxic': .., 'spam': ..}."""
+    from services.moderation_context import analyse, VERSION
     tox, sp = toxicity(text), spam(text)
-    label, score = ("toxic", tox) if tox >= sp else ("spam", sp)
-    return {"score": round(score, 3), "label": label if score > 0 else "", "toxic": round(tox, 3), "spam": round(sp, 3)}
+    findings = analyse(text)
+    findings += [{"category": label, "score": score, "reason": reason, "contextual": False}
+                 for label, score, reason in (("toxic", tox, "Классификатор токсичности / фильтр мата"),
+                                               ("spam", sp, "Комбинация признаков рекламы и ссылок")) if score > 0]
+    top = max(findings, key=lambda item: item['score'], default={"category": "", "score": 0})
+    return {"score": round(top['score'], 3), "label": top['category'],
+            "toxic": round(tox, 3), "spam": round(sp, 3), "findings": findings,
+            "version": VERSION, "calibrated": False}
 
 
 def review(db, kind, obj, author, text):
-    """Проверяет новый пост/комментарий. Подозрительное отправляет модераторам, явное — скрывает до проверки.
-    Ничего не удаляет сам: финальное решение всегда за человеком."""
+    """Версионный разбор. Старое одобрение никогда не относится к новому тексту."""
+    import json
     import models
     from services import social
-    if not config.MODERATION_ENABLED or not text or social.can_mod(author):
+    from services.moderation_context import digest, behaviour
+    from services.semantic_review import enqueue
+    enqueue(db, kind, obj, author)
+    if not config.MODERATION_ENABLED or social.can_mod(author):
         return None
+    if kind not in ('post', 'comment', 'story'):
+        return None
+    content_hash = digest(text)
+    previous = db.query(models.ModerationFlag).filter_by(kind=kind, object_id=obj.id).all()
+    for flag in previous:
+        if flag.content_hash == content_hash and flag.status in ('new', 'approved'):
+            return flag if flag.status == 'new' else None
+    held_before = any(f.held and f.status == 'new' for f in previous)
+    for flag in previous:
+        if flag.status == 'new':
+            flag.status = 'superseded'
     r = check(text)
-    if r["score"] < config.MOD_FLAG_THRESHOLD:
+    if not author.is_private:
+        r['findings'].extend(behaviour(db, kind, obj, author, text))
+    top = max(r['findings'], key=lambda item: item['score'], default={"category": "", "score": 0})
+    r['score'], r['label'] = round(top['score'], 3), top['category']
+    if r['score'] < config.MOD_FLAG_THRESHOLD:
+        if kind == 'post' and held_before:
+            obj.is_published = True
         return None
-    hold = kind == "post" and r["score"] >= config.MOD_HOLD_THRESHOLD
-    if hold:
-        obj.is_published = False
-    flag = models.ModerationFlag(kind=kind, object_id=obj.id, post_id=obj.id if kind == "post" else obj.post_id, user_id=author.id,
-                                 label=r["label"], score=r["score"], snippet=text[:500], held=hold)
+    hold = kind == 'post' and r['score'] >= config.MOD_HOLD_THRESHOLD
+    if kind == 'post':
+        if hold:
+            obj.is_published = False
+        elif held_before:
+            obj.is_published = True
+    flag = models.ModerationFlag(kind=kind, object_id=obj.id,
+                                 post_id=obj.id if kind == 'post' else getattr(obj, 'post_id', None), user_id=author.id,
+                                 label=r['label'], score=r['score'], snippet=text[:500], held=hold,
+                                 content_hash=content_hash, analysis_json=json.dumps(r, ensure_ascii=False))
     db.add(flag)
-    if hold:
-        social.notify(db, author.id, "moderation", None, None,
-                      text="Ваш пост отправлен на проверку модераторам и появится в ленте после одобрения.")
+    if hold and not held_before:
+        social.notify(db, author.id, 'moderation', None, None,
+                      text='Ваш пост отправлен на проверку модераторам и появится в ленте после одобрения.')
     return flag

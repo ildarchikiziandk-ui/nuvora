@@ -100,18 +100,19 @@
 
 {% elif tab == "ai" %}
 <div class="card"><div class="card-title">{{ icon("bot", "i in") }} Нейромодерация · {{ ai_flags|length }}</div>
-  <p class="small muted mb">Собственная модель {{ brand }} проверяет каждый новый пост и комментарий.
-  {% if mod_cfg.enabled %}С оценки <b>{{ (mod_cfg.flag * 100)|round|int }}%</b> материал попадает сюда, с <b>{{ (mod_cfg.hold * 100)|round|int }}%</b> пост скрывается до вашего решения.{% else %}<b>Сейчас выключена</b> (MODERATION_ENABLED=0 в .env).{% endif %}
-  Модель может ошибаться — сама она ничего не удаляет.</p>
+  <p class="small muted mb">Собственная модель {{ brand }} сопоставляет токсичность, признаки угроз и мошенничества, ссылки, повторения и серии публикаций. Проверяются новые посты, комментарии и тексты историй.
+  {% if mod_cfg.enabled %}С приоритета <b>{{ (mod_cfg.flag * 100)|round|int }}/100</b> материал попадает сюда, с <b>{{ (mod_cfg.hold * 100)|round|int }}/100</b> пост скрывается до вашего решения.{% else %}<b>Сейчас выключена</b> (MODERATION_ENABLED=0 в .env).{% endif %}
+  Это оценки риска, не проценты вероятности. Модель может ошибаться — сама она ничего не удаляет. Нейросетевой второй разбор: <b>{{ "включён (локальный экспериментальный режим)" if mod_cfg.semantic else "выключен" }}</b>; его выводы поступают только на ручную проверку.</p>
   <div class="grid-4 mb">{% for k, l in [("new","Ждут решения"),("approved","Одобрено"),("removed","Удалено"),("all","Всего проверено")] %}<div class="stat-tile"><b>{{ ai_stats[k] }}</b><span>{{ l }}</span></div>{% endfor %}</div>
 {% for f in ai_flags %}
   <div style="padding:10px 0;border-top:1px solid var(--border)">
-    <div class="row small"><b>{{ "Пост" if f.kind == "post" else "Комментарий" }}</b>
+    <div class="row small"><b>{{ {"post": "Пост", "comment": "Комментарий", "story": "История"}.get(f.kind, "Материал") }}</b>
       {% if f.user %}<a href="/profile/{{ f.user.username }}">@{{ f.user.username }}</a>{% endif %}
-      {% if f.label == "report" %}<span class="tag-pill">{{ icon("flag", "i in") }} жалоба пользователя</span>{% else %}<span class="tag-pill">{{ "оскорбления / мат" if f.label == "toxic" else "спам" }} · {{ (f.score * 100)|round|int }}%</span>{% endif %}
+      {% if f.label == "report" %}<span class="tag-pill">{{ icon("flag", "i in") }} жалоба пользователя</span>{% else %}<span class="tag-pill">{{ mod_labels.get(f.label, f.label) }} · {{ (f.score * 100)|round|int }}/100</span>{% endif %}
       {% if f.held %}<span class="tag-pill">скрыт до проверки</span>{% endif %}<span class="faint">{{ f.created_at|ago }}</span></div>
     <div style="height:6px;border-radius:3px;background:var(--border);margin:8px 0;overflow:hidden"><div style="height:100%;width:{{ (f.score * 100)|round|int }}%;background:var(--text)"></div></div>
-    <a href="/post/{{ f.post_id }}{% if f.kind == 'comment' %}#comment-{{ f.object_id }}{% endif %}" class="quote" style="display:block;margin:6px 0;white-space:pre-wrap">{{ f.snippet[:300] }}</a>
+    <a href="{% if f.kind == 'story' and f.user %}/stories/{{ f.user.username }}{% else %}/post/{{ f.post_id }}{% if f.kind == 'comment' %}#comment-{{ f.object_id }}{% endif %}{% endif %}" class="quote" style="display:block;margin:6px 0;white-space:pre-wrap">{{ f.snippet[:300] }}</a>
+    {% if ai_details.get(f.id) %}<ul class="small muted">{% for reason in ai_details[f.id] %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
     <div class="row"><form method="post" action="/admin/ai/{{ f.id }}/approve"><button class="btn sm">{{ icon("check", "i in") }} Всё в порядке{% if f.held %}, опубликовать{% endif %}</button></form>
     <form method="post" action="/admin/ai/{{ f.id }}/remove"><button class="btn danger sm">Удалить</button></form></div>
   </div>

@@ -127,6 +127,8 @@ class AgeReviewSignal(Base):
     source_kind = Column(String(10), nullable=False)
     source_id = Column(Integer, nullable=False)
     stated_age = Column(Integer, nullable=False)
+    evidence_json = Column(Text, default="")  # диапазоны, метод и даты, без копии текста
+    source_hash = Column(String(64), default="")
     status = Column(String(20), default="new")
     created_at = Column(DateTime, default=datetime.utcnow)
     author = relationship("User", foreign_keys=[user_id])
@@ -821,9 +823,27 @@ class ModerationFlag(Base):
     score = Column(Float, default=0.0)
     snippet = Column(Text, default="")
     held = Column(Boolean, default=False)
-    status = Column(String, default="new")  # new | approved | removed
+    content_hash = Column(String(64), default="")  # решение относится только к этой версии текста
+    analysis_json = Column(Text, default="")
+    status = Column(String, default="new")  # new | approved | removed | superseded
     created_at = Column(DateTime, default=datetime.utcnow)
     user = relationship("User", foreign_keys=[user_id])
+
+
+class SemanticReviewJob(Base):
+    """Очередь локального анализа; текст повторно читается из источника, не копируется."""
+    __tablename__ = "semantic_review_jobs"
+    __table_args__ = (UniqueConstraint("kind", "object_id", "content_hash", name="uq_semantic_revision"),)
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(10), nullable=False)
+    object_id = Column(Integer, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    content_hash = Column(String(64), nullable=False)
+    status = Column(String(20), default="pending", index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+    result_json = Column(Text, default="")  # только категории и контекст, без текста
 
 
 class SeenPost(Base):

@@ -4,6 +4,8 @@
 письма. Число в тексте — утверждение, а не измерение возраста человека.
 """
 import re
+import json
+import hashlib
 from datetime import date, datetime, timedelta, timezone
 
 import config
@@ -73,18 +75,55 @@ def observe(db, kind, source, user):
         text = source.text_overlay or ""
     else:
         return
-    # Только короткие самостоятельные заявления; не ищем числа в длинном тексте.
-    match = STATEMENT.fullmatch(text) if len(text) <= 80 else None
-    if not match:
-        return
-    stated_age = int(match.group(1) or match.group(2))
-    if not 1 <= stated_age < config.MIN_AGE:
-        return
+    from services import age_evidence
+    from services.semantic_review import enqueue
+    enqueue(db, kind, source, user)
+    evidence = age_evidence.extract(text, (getattr(source, "edited_at", None) or source.created_at or now).date())
+    digest = hashlib.sha256(text.encode()).hexdigest()
     db.flush()
-    if db.query(models.AgeReviewSignal.id).filter_by(source_kind=kind, source_id=source.id).first():
+    row = db.query(models.AgeReviewSignal).filter_by(source_kind=kind, source_id=source.id).first()
+    if row and row.source_hash == digest:
         return
-    db.add(models.AgeReviewSignal(user_id=user.id, source_kind=kind,
-                                 source_id=source.id, stated_age=stated_age))
+    if not evidence:
+        if row:
+            uid = row.user_id
+            db.delete(row)
+            db.flush()
+            refresh_request(db, uid)
+        return
+    if not row:
+        row = models.AgeReviewSignal(user_id=user.id, source_kind=kind, source_id=source.id)
+        db.add(row)
+    row.stated_age = min(e['lower'] for e in evidence)
+    row.evidence_json = json.dumps(evidence)
+    row.source_hash = digest
+    row.created_at = now
+    row.status = 'new'
+    db.flush()
+    refresh_request(db, user.id)
+
+
+def assessment(db, user_id):
+    from services import age_evidence
+    now = datetime.utcnow()
+    rows = db.query(models.AgeReviewSignal).filter(
+        models.AgeReviewSignal.user_id == user_id,
+        models.AgeReviewSignal.status.in_(("new", "requested")),
+        models.AgeReviewSignal.created_at >= now - timedelta(days=RETENTION_DAYS)
+    ).order_by(models.AgeReviewSignal.created_at.desc()).limit(80).all()
+    items = []
+    for row in rows:
+        try:
+            data = json.loads(row.evidence_json or '[]')
+            if isinstance(data, list):
+                items.extend(data[:4])
+        except (ValueError, TypeError):
+            pass
+        if not row.evidence_json:  # совместимость с первым этапом
+            items.append({'lower': row.stated_age, 'upper': row.stated_age,
+                          'kind': 'age', 'date': row.created_at.date().isoformat(),
+                          'fingerprint': f'legacy:{row.id}'})
+    return age_evidence.aggregate(items, config.MIN_AGE, now.date())
 
 
 def purge_expired(db):

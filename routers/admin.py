@@ -10,7 +10,7 @@ import config
 import models
 from database import get_db
 from deps import current_user, log_mod, redirect, render
-from services import gamification, legal, social
+from services import gamification, legal, social, moderation
 
 router = APIRouter()
 
@@ -68,6 +68,19 @@ def admin_page(request: Request, tab: str = "dashboard", q: str = "", db: Sessio
     if q:
         term = f"%{q.strip().lstrip('@')}%"
         users_q = users_q.filter(or_(models.User.username.ilike(term), models.User.name.ilike(term), models.User.email.ilike(term)))
+    ai_flags = db.query(models.ModerationFlag).filter_by(status="new").order_by(models.ModerationFlag.score.desc()).limit(200).all()
+    import json
+    ai_details = {}
+    for flag in ai_flags:
+        try:
+            analysis = json.loads(flag.analysis_json or '{}')
+            if not isinstance(analysis, dict):
+                continue
+            findings = analysis.get('findings') or []
+            ai_details[flag.id] = [str(finding.get('reason') or moderation.LABELS.get(finding.get('category'), 'Нейросетевой сигнал: проверить контекст'))
+                                   for finding in findings[:8] if isinstance(finding, dict)]
+        except (ValueError, TypeError):
+            continue
     ctx = dict(tab=tab, q=q, stats=stats, chart=chart, chart_max=max([1] + [max(c["users"], c["posts"]) for c in chart]),
                all_users=users_q.order_by(models.User.created_at.desc()).limit(200).all() if tab == "users" else [],
                post_reports=db.query(models.PostReport).filter_by(status="new").order_by(models.PostReport.created_at.desc()).all(),
@@ -81,10 +94,11 @@ def admin_page(request: Request, tab: str = "dashboard", q: str = "", db: Sessio
                support=sorted(db.query(models.Notification).filter_by(type="support").order_by(models.Notification.created_at.desc()).limit(50).all(),
                               key=lambda n: not (n.text or "").startswith("[Plus")),
                legal=legal.checklist(db) if tab == "legal" else [],
-               ai_flags=db.query(models.ModerationFlag).filter_by(status="new").order_by(models.ModerationFlag.score.desc()).limit(200).all(),
+               ai_flags=ai_flags, ai_details=ai_details,
                ai_stats={k: db.query(models.ModerationFlag).filter_by(status=k).count() for k in ("new", "approved", "removed")}
                | {"all": db.query(models.ModerationFlag).count()},
-               mod_cfg={"enabled": config.MODERATION_ENABLED, "flag": config.MOD_FLAG_THRESHOLD, "hold": config.MOD_HOLD_THRESHOLD},
+               mod_labels=moderation.LABELS,
+               mod_cfg={"semantic": config.SEMANTIC_REVIEW_ENABLED, "enabled": config.MODERATION_ENABLED, "flag": config.MOD_FLAG_THRESHOLD, "hold": config.MOD_HOLD_THRESHOLD},
                is_owner=user.is_owner)
     online_users = (db.query(models.User).filter(models.User.last_seen > datetime.utcnow() - timedelta(minutes=2)).order_by(models.User.last_seen.desc()).limit(40).all()
                     if tab == "dashboard" else [])
@@ -297,6 +311,29 @@ def admin_ai_flag(flag_id: int, action: str, request: Request, db: Session = Dep
     f = db.get(models.ModerationFlag, flag_id)
     if not user or not f or f.status != "new":
         return redirect("/admin?tab=ai")
+    from services.moderation_context import digest
+    model = {"post": models.Post, "comment": models.Comment, "story": models.Story}.get(f.kind)
+    obj = db.get(model, f.object_id) if model else None
+    target = db.get(models.User, f.user_id)
+    if not obj or obj.user_id != f.user_id or not social.can_mod_user(user, target):
+        return redirect("/admin?tab=ai")
+    current_text = (obj.text_overlay if f.kind == "story" else obj.content) or ""
+    if not f.content_hash and current_text != f.snippet:
+        moderation.review(db, f.kind, obj, target, current_text)
+        db.commit()
+        return redirect("/admin?tab=ai")
+    if not f.content_hash:
+        f.content_hash = digest(current_text)
+    if f.content_hash and f.content_hash != digest(current_text):
+        f.status = "superseded"
+        db.commit()
+        return redirect("/admin?tab=ai")
+    # Условная запись берёт блокировку на текущую версию до решения и каскадного удаления.
+    text_column = model.text_overlay if f.kind == "story" else model.content
+    locked = db.query(model).filter(model.id == obj.id, text_column == current_text).update({model.id: model.id}, synchronize_session=False)
+    if locked != 1:
+        db.rollback()
+        return redirect("/admin?tab=ai")
     if action == "approve":
         if f.kind == "post" and f.held:
             post = db.get(models.Post, f.object_id)
@@ -304,9 +341,15 @@ def admin_ai_flag(flag_id: int, action: str, request: Request, db: Session = Dep
                 post.is_published = True
                 social.notify(db, f.user_id, "moderation", None, None, text="Модератор проверил ваш пост — он опубликован")
         f.status = "approved"
+        if f.content_hash:
+            db.query(models.ModerationFlag).filter_by(kind=f.kind, object_id=f.object_id, status="new",
+                                                       content_hash=f.content_hash).update({"status": "approved"}, synchronize_session=False)
         log_mod(db, user, "ai_approve", f"{f.kind}:{f.object_id}", f.snippet[:200])
     elif action == "remove":
-        if f.kind == "post":
+        if f.kind == "story":
+            from routers.stories import purge_story
+            purge_story(db, obj)
+        elif f.kind == "post":
             post = db.get(models.Post, f.object_id)
             if post:
                 from routers.posts import purge_post
@@ -325,7 +368,7 @@ def admin_ai_flag(flag_id: int, action: str, request: Request, db: Session = Dep
                 db.query(models.Comment).filter(models.Comment.id.in_(ids)).delete(synchronize_session=False)
         db.query(models.ModerationFlag).filter_by(kind=f.kind, object_id=f.object_id, status="new").update({"status": "removed"})
         social.notify(db, f.user_id, "moderation", None, None,
-                      text="Ваш " + ("пост" if f.kind == "post" else "комментарий") + " удалён модератором за нарушение правил.")
+                      text="Ваш " + ({"post": "пост", "comment": "комментарий", "story": "история"}[f.kind]) + " удалён модератором за нарушение правил.")
         log_mod(db, user, "ai_remove", f"{f.kind}:{f.object_id}", f.snippet[:200])
     db.commit()
     return redirect("/admin?tab=ai")

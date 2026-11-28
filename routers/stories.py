@@ -201,6 +201,8 @@ async def create_story(request: Request, db: Session = Depends(get_db)):
     db.flush()
     from services.age_assurance import observe
     observe(db, "story", story, user)
+    from services import moderation
+    moderation.review(db, "story", story, user, text)
     _notify_mentions(db, user, story)
     gamification.add_points(user, db, 3)
     db.commit()
@@ -292,8 +294,12 @@ def story_again(story_id: int, request: Request, db: Session = Depends(get_db)):
     from packs.v3.accounts import posts_locked
     if posts_locked(user):
         return json_error("Публикация историй отключена", 403)
-    db.add(models.Story(user_id=user.id, media_url=s.media_url, media_type=s.media_type, text_overlay=s.text_overlay, bg_color=s.bg_color,
-                        audience=s.audience, extra=s.extra or "", expires_at=datetime.utcnow() + timedelta(hours=24)))
+    copied = models.Story(user_id=user.id, media_url=s.media_url, media_type=s.media_type, text_overlay=s.text_overlay, bg_color=s.bg_color,
+                          audience=s.audience, extra=s.extra or "", expires_at=datetime.utcnow() + timedelta(hours=24))
+    db.add(copied)
+    db.flush()
+    from services import moderation
+    moderation.review(db, "story", copied, user, copied.text_overlay)
     db.commit()
     return JSONResponse({"ok": True, "url": f"/stories/{user.username}"})
 
@@ -357,6 +363,20 @@ def story_viewers(story_id: int, request: Request, db: Session = Depends(get_db)
         for u in users if u]})
 
 
+def purge_story(db, s):
+    db.query(models.SemanticReviewJob).filter_by(kind="story", object_id=s.id).delete(synchronize_session=False)
+    db.query(models.ModerationFlag).filter_by(kind="story", object_id=s.id).delete(synchronize_session=False)
+    if not media_in_use(db, s.media_url, s.id):
+        delete_file(s.media_url)
+    for model in (models.StoryView, models.StoryReaction, models.StoryHighlightItem, models.StoryVote):
+        db.query(model).filter(model.story_id == s.id).delete(synchronize_session=False)
+    db.query(models.AgeReviewSignal).filter_by(source_kind="story", source_id=s.id).delete(synchronize_session=False)
+    db.flush()
+    from services.age_assurance import refresh_request
+    refresh_request(db, s.user_id)
+    db.delete(s)
+
+
 @router.post("/stories/{story_id}/delete")
 @router.post("/story/delete/{story_id}")
 def delete_story(story_id: int, request: Request, db: Session = Depends(get_db)):
@@ -364,15 +384,7 @@ def delete_story(story_id: int, request: Request, db: Session = Depends(get_db))
     s = _story(db, story_id)
     if not user or not s or (s.user_id != user.id and not social.can_mod_user(user, s.author)):
         return json_error("forbidden", 403)
-    if not media_in_use(db, s.media_url, s.id):
-        delete_file(s.media_url)
-    for model in (models.StoryView, models.StoryReaction, models.StoryHighlightItem, models.StoryVote):
-        db.query(model).filter(model.story_id == story_id).delete(synchronize_session=False)
-    db.query(models.AgeReviewSignal).filter_by(source_kind="story", source_id=s.id).delete(synchronize_session=False)
-    db.flush()
-    from services.age_assurance import refresh_request
-    refresh_request(db, s.user_id)
-    db.delete(s)
+    purge_story(db, s)
     db.commit()
     if wants_json(request):
         return JSONResponse({"ok": True})
@@ -451,7 +463,11 @@ def post_to_story(post_id: int, request: Request, db: Session = Depends(get_db))
         text = (f"@{author.username}: " + text) if text else f"Пост @{author.username}"
     extra = {"link": {"url": f"/post/{post.id}", "label": "Открыть пост"}, "post": post.id,
              "style": {"c": "#ffffff", "f": "onest", "s": "s" if len(text) > 80 else "m", "p": "bottom" if url else "center", "b": bool(url)}}
-    db.add(models.Story(user_id=user.id, media_url=url, media_type=mtype, text_overlay=text[:300], bg_color=STORY_BG[2],
-                        extra=_json.dumps(extra, ensure_ascii=False), expires_at=datetime.utcnow() + timedelta(hours=24)))
+    shared = models.Story(user_id=user.id, media_url=url, media_type=mtype, text_overlay=text[:300], bg_color=STORY_BG[2],
+                          extra=_json.dumps(extra, ensure_ascii=False), expires_at=datetime.utcnow() + timedelta(hours=24))
+    db.add(shared)
+    db.flush()
+    from services import moderation
+    moderation.review(db, "story", shared, user, shared.text_overlay)
     db.commit()
     return JSONResponse({"ok": True, "url": f"/stories/{user.username}"})
