@@ -1,4 +1,4 @@
-"""Полная одноразовая сборка kk/be через официальный API. По умолчанию только план."""
+"""Полная одноразовая сборка kk/be через выбранный переводчик. По умолчанию только план."""
 import argparse
 import hashlib
 import html
@@ -70,8 +70,8 @@ def build_language(lang, keys, directory, apply, max_characters):
         raise ValueError("Превышен явно заданный предел символов.")
     if not apply:
         return characters
-    if missing and not provider.settings()["api_key"]:
-        raise ValueError("Сначала настройте API-ключ на сервере.")
+    if missing and not provider.configured():
+        raise ValueError("Сначала подключите переводчик на сервере.")
     batch, size = [], 0
     def flush():
         nonlocal batch, size
@@ -83,11 +83,12 @@ def build_language(lang, keys, directory, apply, max_characters):
             raise ValueError("Пустой перевод.")
         have.update(ready)
         atomic_json(path, have)  # успешные пакеты не оплачиваются заново при продолжении
+        print(f"{lang}: сохранено {len(have)} фраз", flush=True)
         batch, size = [], 0
     for item in protected:
-        if len(item[1]) > 9000:
+        if len(item[1]) > (4000 if provider.is_local() else 9000):
             raise ValueError("Слишком длинная фраза; требуется ручное разбиение.")
-        if size + len(item[1]) > 9000 or len(batch) >= 40:
+        if size + len(item[1]) > 9000 or len(batch) >= (1 if provider.is_local() else 40):
             flush()
         batch.append(item)
         size += len(item[1])
@@ -99,7 +100,7 @@ def build_language(lang, keys, directory, apply, max_characters):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--apply", action="store_true", help="Явно разрешить платные API-запросы для статических надписей")
+    parser.add_argument("--apply", action="store_true", help="Запустить сборку статических надписей выбранным переводчиком")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--max-characters", type=int, default=500000, help="Суммарный предел для двух языков за этот запуск")
     args = parser.parse_args()
@@ -122,7 +123,7 @@ def main():
     for lang in ("kk", "be"):
         atomic_json(directory / f"{lang}.meta.json", {
             "complete": True, "keys_sha256": i18n.keys_digest(keys),
-            "provider": "Yandex Translate", "generated_at": datetime.now(timezone.utc).isoformat(),
+            "provider": provider.label(), "generated_at": datetime.now(timezone.utc).isoformat(),
             "phrase_count": len(keys), "reviewed_by_native_speaker": False,
         })
     print("Оба словаря собраны полностью. Перезапустите сайт. Нужна вычитка носителем языка.")

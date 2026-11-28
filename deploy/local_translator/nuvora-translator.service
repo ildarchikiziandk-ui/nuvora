@@ -1,0 +1,31 @@
+[Unit]
+Description=Nuvora local translation (M2M100 int8)
+After=network.target
+
+[Service]
+Type=simple
+User=nuvora-translator
+Group=nuvora-translator
+WorkingDirectory=/opt/nuvora-translator
+ExecStart=/opt/nuvora-translator/venv/bin/python /opt/nuvora-translator/server.py
+Environment=HF_HUB_OFFLINE=1 USE_TORCH=0 USE_TF=0 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+Restart=on-failure
+RestartSec=10
+Nice=10
+CPUQuota=75%
+MemoryHigh=1500M
+MemoryMax=2G
+TasksMax=48
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

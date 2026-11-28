@@ -40,8 +40,9 @@ def readable(db, user, kind, object_id):
     return None
 
 
-def revision(kind, object_id, text, target):
-    return hashlib.sha256(f"{kind}:{object_id}:{target}:yandex-v2:{text}".encode()).hexdigest()
+def revision(kind, object_id, text, target, source=None):
+    engine = "local-m2m100-int8-v1" if provider.is_local() else "yandex-v2"
+    return hashlib.sha256(f"{kind}:{object_id}:{target}:{source or 'auto'}:{engine}:{text}".encode()).hexdigest()
 
 
 def reserve(user_id, amount):

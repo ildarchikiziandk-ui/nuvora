@@ -31,7 +31,7 @@ def configured(monkeypatch, global_daily=10000, user_daily=3000):
 
 def mock_provider(monkeypatch, value="<script>not html</script>"):
     calls = []
-    async def translate(text, target):
+    async def translate(text, target, source=None):
         calls.append((text, target))
         return value
     monkeypatch.setattr(TP, "translate_one", translate)
@@ -163,7 +163,7 @@ def test_group_membership_checked(alice, bob, monkeypatch):
 def test_source_rechecked_after_provider_reply(alice, monkeypatch):
     configured(monkeypatch)
     pid = post(alice)
-    async def changed(text, target):
+    async def changed(text, target, source=None):
         with SessionLocal() as other:
             other.get(models.Post, pid).content = "Уже новый текст"
             other.commit()
@@ -194,7 +194,7 @@ def test_disabled_provider_and_timeout_do_not_retry(alice, monkeypatch):
     configured(monkeypatch)
     pid = post(alice)
     calls = []
-    async def failed(text, target):
+    async def failed(text, target, source=None):
         calls.append(text)
         raise TP.TranslationError("provider_unavailable")
     monkeypatch.setattr(TP, "translate_one", failed)
@@ -235,7 +235,7 @@ def test_colliding_profile_name_remains_original(alice, monkeypatch):
 def test_session_revoked_during_provider_call(alice, monkeypatch):
     configured(monkeypatch)
     pid = post(alice)
-    async def revoked(text, target):
+    async def revoked(text, target, source=None):
         with SessionLocal() as other:
             uid = other.query(models.User).filter_by(username="alice").one().id
             other.query(models.UserSession).filter_by(user_id=uid).update({"is_active": False})

@@ -1,4 +1,4 @@
-"""Официальный Yandex Translate. Ключ и запросы остаются на серверной стороне."""
+"""Локальный M2M100 или явно настроенный Yandex. Автопереключения наружу нет."""
 import json
 import os
 from pathlib import Path
@@ -22,6 +22,8 @@ def settings():
     except (OSError, ValueError):
         data = {}
     return {
+        "provider": data.get("provider", "yandex"),
+        "local_token": data.get("local_token", ""),
         "api_key": os.environ.get("YANDEX_TRANSLATE_API_KEY") or data.get("api_key", ""),
         "folder_id": os.environ.get("YANDEX_TRANSLATE_FOLDER_ID") or data.get("folder_id", ""),
         "global_daily": max(0, min(1000000, int(data.get("global_daily", 10000)))),
@@ -41,11 +43,31 @@ def payload(texts, target, source=None):
     return result
 
 
+def is_local():
+    return settings().get("provider") == "local"
+
+
+def configured():
+    cfg = settings()
+    return bool(cfg.get("local_token") if is_local() else cfg.get("api_key"))
+
+
+def label():
+    return "M2M100 на сервере Nuvora" if is_local() else "Yandex Translate"
+
+
+def endpoint():
+    # Адрес локальной службы фиксирован: файл настроек не открывает произвольный URL.
+    return "http://127.0.0.1:8092/translate" if is_local() else ENDPOINT
+
+
 def headers():
-    key = settings()["api_key"]
+    cfg = settings()
+    key = cfg.get("local_token") if is_local() else cfg.get("api_key")
     if not isinstance(key, str) or not key.strip():
         raise TranslationError("not_configured")
-    return {"Authorization": "Api-Key " + key.strip(), "Content-Type": "application/json"}
+    scheme = "Bearer " if is_local() else "Api-Key "
+    return {"Authorization": scheme + key.strip(), "Content-Type": "application/json"}
 
 
 def decode(raw, count):
@@ -62,12 +84,12 @@ def decode(raw, count):
         raise TranslationError("invalid_response") from None
 
 
-async def translate_one(text, target):
+async def translate_one(text, target, source=None):
     # Не поддерживаем произвольные URL, прокси окружения, редиректы и повторы.
     try:
-        body, auth = payload([text], target), headers()
-        async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=3), trust_env=False, follow_redirects=False) as client:
-            async with client.stream("POST", ENDPOINT, json=body, headers=auth) as response:
+        body, auth = payload([text], target, source), headers()
+        async with httpx.AsyncClient(timeout=httpx.Timeout(180 if is_local() else 15, connect=3), trust_env=False, follow_redirects=False) as client:
+            async with client.stream("POST", endpoint(), json=body, headers=auth) as response:
                 response.raise_for_status()
                 chunks, size = [], 0
                 async for chunk in response.aiter_bytes():
@@ -85,8 +107,8 @@ def translate_batch(texts, target, source="ru"):
     """Только CLI-сборка статического интерфейса, не запросы посетителей."""
     try:
         body, auth = payload(texts, target, source), headers()
-        with httpx.Client(timeout=httpx.Timeout(30, connect=5), trust_env=False, follow_redirects=False) as client:
-            with client.stream("POST", ENDPOINT, json=body, headers=auth) as response:
+        with httpx.Client(timeout=httpx.Timeout(180 if is_local() else 30, connect=5), trust_env=False, follow_redirects=False) as client:
+            with client.stream("POST", endpoint(), json=body, headers=auth) as response:
                 response.raise_for_status()
                 chunks, size = [], 0
                 for chunk in response.iter_bytes():

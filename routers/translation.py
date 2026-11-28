@@ -20,6 +20,7 @@ class TranslationRequest(BaseModel):
     kind: Literal["post", "message", "group_message"]
     object_id: int = Field(gt=0)
     target: Literal["ru", "en", "kk", "be"]
+    source: Literal["ru", "en", "kk", "be"] | None = None
     external_consent: bool = False
 
 
@@ -32,7 +33,7 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
     user = current_user(request, db)
     if not user:
         return error("Войдите, чтобы переводить текст.", 401)
-    if not payload.external_consent:
+    if not provider.is_local() and not payload.external_consent:
         return error("Подтвердите отправку выбранного текста переводчику.", 400)
     if not ratelimit.hit(f"translation:{user.id}", 20, 60):
         return error("Слишком много запросов. Попробуйте позже.", 429)
@@ -43,16 +44,16 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
     user_id = user.id
     if not text.strip() or len(text) > 4000:
         return error("Для перевода нужен текст длиной до 4000 символов.", 400)
-    key = service.revision(payload.kind, payload.object_id, text, payload.target)
+    key = service.revision(payload.kind, payload.object_id, text, payload.target, payload.source)
     cached = service.cache_get(db, key) if public else None
     if cached is not None:
-        return JSONResponse({"ok": True, "translation": cached, "target": payload.target, "provider": "Yandex Translate", "cached": True},
+        return JSONResponse({"ok": True, "translation": cached, "target": payload.target, "provider": provider.label(), "cached": True},
                             headers={"Cache-Control": "private, no-store"})
     try:
-        if not provider.settings()["api_key"]:
+        if not provider.configured():
             return error("Переводчик ещё не подключён.", 503)
         await run_in_threadpool(service.reserve, user.id, len(text))
-        translated = await provider.translate_one(text, payload.target)
+        translated = await provider.translate_one(text, payload.target, payload.source)
     except service.QuotaExceeded:
         return error("Дневной лимит перевода исчерпан.", 429)
     except (provider.TranslationError, ValueError, OSError):
@@ -67,5 +68,11 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
         return error("Материал недоступен.", 404)
     if public and current[1]:
         service.cache_put(db, key, translated)
-    return JSONResponse({"ok": True, "translation": translated, "target": payload.target, "provider": "Yandex Translate", "cached": False},
+    return JSONResponse({"ok": True, "translation": translated, "target": payload.target, "provider": provider.label(), "cached": False},
                         headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/translate/info")
+def translation_info():
+    return JSONResponse({"local": provider.is_local(), "configured": provider.configured(), "provider": provider.label()},
+                        headers={"Cache-Control": "no-store"})
