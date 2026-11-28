@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from database import get_db
+import models
+import auth
 from deps import current_user
 from services import content_translation as service, translation_provider as provider, ratelimit
 
@@ -38,6 +40,7 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
     if not original:
         return error("Материал недоступен.", 404)
     text, public = original
+    user_id = user.id
     if not text.strip() or len(text) > 4000:
         return error("Для перевода нужен текст длиной до 4000 символов.", 400)
     key = service.revision(payload.kind, payload.object_id, text, payload.target)
@@ -56,7 +59,10 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
         return error("Не удалось выполнить перевод. Попробуйте позже.", 503)
     # За время запроса могли удалить сообщение, исключить из группы или скрыть пост.
     db.expire_all()
-    current = service.readable(db, user, payload.kind, payload.object_id)
+    fresh_user = db.query(models.User).filter_by(id=user_id).first()
+    if not fresh_user or not auth._resolve_user(request, db):
+        return error("Войдите, чтобы переводить текст.", 401)
+    current = service.readable(db, fresh_user, payload.kind, payload.object_id)
     if not current or current[0] != text:
         return error("Материал недоступен.", 404)
     if public and current[1]:

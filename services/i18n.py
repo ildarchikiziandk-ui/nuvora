@@ -495,3 +495,17 @@ def is_ready(lang):
 
 def available():
     return {key: label for key, label in LANGS.items() if key not in ("kk", "be") or is_ready(key)}
+
+
+_USER_VALUE = re.compile(r"\b(?:user|u|m|p|post|main|other|author|group|g|comment|story)\.(?:name|username|bio|content|text_overlay|description|city|website|title)\b")
+
+
+def protect_user_values(source):
+    """Данные людей не становятся надписями даже при совпадении с ключом словаря."""
+    def protect(match):
+        token = match.group()
+        output = _OUT.match(token)
+        if not output or not _USER_VALUE.search(output.group(2)):
+            return token
+        return "{{" + output.group(1) + " (" + output.group(2).strip() + ")|notr " + output.group(3) + "}}"
+    return _JINJA.sub(protect, source)

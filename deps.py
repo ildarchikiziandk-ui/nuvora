@@ -63,6 +63,8 @@ class _TrLoader(FileSystemLoader):
         src, path, up = super().get_source(environment, template)
         if not i18n.skip_template(template, self.lang):
             src = i18n.template(src, i18n.translator(self.lang), notr="notr")
+            if self.lang in ("kk", "be"):
+                src = i18n.protect_user_values(src)
         return src, path, up
 
 

@@ -215,3 +215,31 @@ def test_provider_uses_fixed_endpoint_and_server_header(monkeypatch):
     factory = httpx.AsyncClient
     monkeypatch.setattr(TP.httpx, "AsyncClient", lambda **kw: factory(transport=httpx.MockTransport(respond), **kw))
     assert asyncio.run(TP.translate_one("Привет", "kk")) == "Сәлем"
+
+
+def test_user_values_are_marked_as_notranslate():
+    source = '<span>{{ user.name }}</span><p>{{ post.content }}</p><b>{{ "Сохранить" }}</b>'
+    result = i18n.protect_user_values(source)
+    assert "(user.name)|notr" in result and "(post.content)|notr" in result
+    assert '{{ "Сохранить" }}' in result
+
+
+def test_colliding_profile_name_remains_original(alice, monkeypatch):
+    monkeypatch.setattr(i18n, "is_ready", lambda _: True)
+    alice.post("/settings/profile", data={"name": "Сохранить", "city": "Москва"})
+    alice.get("/lang/be", follow_redirects=False)
+    page = alice.get("/profile/alice").text
+    assert "Сохранить" in page
+
+
+def test_session_revoked_during_provider_call(alice, monkeypatch):
+    configured(monkeypatch)
+    pid = post(alice)
+    async def revoked(text, target):
+        with SessionLocal() as other:
+            uid = other.query(models.User).filter_by(username="alice").one().id
+            other.query(models.UserSession).filter_by(user_id=uid).update({"is_active": False})
+            other.commit()
+        return "Не показывать"
+    monkeypatch.setattr(TP, "translate_one", revoked)
+    assert request(alice, "post", pid).status_code == 401
