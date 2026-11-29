@@ -1,0 +1,10 @@
+{
+  "package": "ru.nvra.app",
+  "release": "android-v1.0.20",
+  "url": "https://github.com/ildarchikiziandk-ui/nuvora/releases/download/android-v1.0.20/Nuvora.apk",
+  "sha256": "d8255d90e67d8f3ab7141160dd41f7e9c78ce6e06a4a9b6dfd6080f009fdc34a",
+  "size_bytes": 13096490,
+  "source_repository": "https://github.com/ildarchikiziandk-ui/nuvora",
+  "signing": "preserve upstream signature; no resigning",
+  "min_sdk_expected": 24
+}

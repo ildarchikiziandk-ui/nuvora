@@ -1,0 +1,6 @@
+/build/
+*.keystore
+/prebuilts/*.apk
+/android/prebuilts/*.apk
+__pycache__/
+*.pyc

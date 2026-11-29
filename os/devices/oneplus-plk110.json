@@ -1,0 +1,36 @@
+{
+  "id": "oneplus-plk110",
+  "name": "OnePlus 15 PLK110",
+  "status": "port-research",
+  "boot_verified": false,
+  "flashable_image_available": false,
+  "ui": {
+    "width": 480,
+    "height": 800,
+    "continuous_animation": false,
+    "blur": false
+  },
+  "hardware": {
+    "display": "unverified",
+    "touch": "unverified",
+    "wifi": "unverified",
+    "modem": "unverified",
+    "audio": "unverified",
+    "camera": "unverified",
+    "suspend": "unverified"
+  },
+  "required_before_image": [
+    "confirm exact model and bootloader state",
+    "identify usable Linux kernel and device tree",
+    "verify GPU/display driver and DRM/KMS",
+    "implement Wayland/DRM backend if fbdev absent",
+    "check USB recovery before boot experiments",
+    "port touchscreen, storage, power management and modem"
+  ],
+  "notes": "No bootable phone image is supplied. A preinstall declaration does not provide kernels, vendor drivers or hardware support.",
+  "os_basis": "AOSP; requires a working device-specific Android base",
+  "nuvora_preinstalled": true,
+  "preinstalled_package": "ru.nvra.app",
+  "preinstalled_nuvora_min_api": 24,
+  "launcher_min_api": 16
+}

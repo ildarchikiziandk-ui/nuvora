@@ -1,0 +1,40 @@
+{
+  "id": "lg-p700",
+  "name": "LG Optimus L7 P700",
+  "status": "port-research",
+  "boot_verified": false,
+  "flashable_image_available": false,
+  "upstream_device": "lg-p700",
+  "upstream_basis": "Historical postmarketOS port retained only as research; not the selected AOSP base",
+  "ui": {
+    "width": 480,
+    "height": 800,
+    "continuous_animation": false,
+    "blur": false
+  },
+  "hardware": {
+    "display": "unverified",
+    "touch": "unverified",
+    "wifi": "unverified",
+    "modem": "unverified",
+    "audio": "unverified",
+    "camera": "unverified",
+    "suspend": "unverified"
+  },
+  "required_before_image": [
+    "inspect upstream kernel and architecture",
+    "reproducible kernel build",
+    "verify bootloader and recovery procedure",
+    "confirm framebuffer layout",
+    "capture touchscreen capabilities",
+    "test USB boot if device permits",
+    "battery and thermal validation"
+  ],
+  "os_basis": "AOSP; requires a working device-specific Android base",
+  "nuvora_preinstalled": true,
+  "preinstalled_package": "ru.nvra.app",
+  "preinstalled_nuvora_min_api": 24,
+  "launcher_min_api": 16,
+  "nuvora_app_compatibility": "blocked until an Android API 24+ device base is verified",
+  "notes": "No bootable phone image is supplied. A preinstall declaration does not provide kernels, vendor drivers or hardware support."
+}
