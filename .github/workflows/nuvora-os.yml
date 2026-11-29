@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: nuvora-os-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   site-checks:
     runs-on: ubuntu-24.04
@@ -38,8 +38,15 @@ jobs:
           fi
       - name: Build development APK
         run: os/tools/build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NuvoraHome-0.4-preview-APK
+          path: os/build/android/NuvoraHome-dev.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Android runtime test dependencies
-        run: mvn -q -Dmaven.wagon.http.retryHandler.count=3 -f os/tests/android/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$GITHUB_WORKSPACE/os/build/test-libs"
+        timeout-minutes: 4
+        run: mvn -q -Daether.connector.connectTimeout=15000 -Daether.connector.requestTimeout=45000 -Dmaven.wagon.http.retryHandler.count=3 -f os/tests/android/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$GITHUB_WORKSPACE/os/build/test-libs"
       - name: Android behavior tests and real screenshots
         env:
           NUVORA_TEST_LIBS: ${{ github.workspace }}/os/build/test-libs
@@ -51,9 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NuvoraHome-0.4-preview
-          path: |
-            os/build/android/NuvoraHome-dev.apk
-            os/build/android/screens/*.png
+          name: NuvoraHome-0.4-preview-screens
+          path: os/build/android/screens/*.png
           if-no-files-found: error
           retention-days: 30
