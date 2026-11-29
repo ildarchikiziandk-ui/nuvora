@@ -1,10 +1,10 @@
-# Проверка AOSP-направления Nuvora OS 0.2
+# Проверка AOSP-направления Nuvora OS 0.3
 
 Дата: 29 ноября 2026. Хост: Linux x86_64, Java 21. Полная прошивка не собиралась.
 
 ## Проверено
 
-* Android-приложение `pro.nuvora.os`, версия 0.2-dev, успешно собрано:
+* Android-приложение `pro.nuvora.os`, версия 0.3-dev, успешно собрано:
   AAPT2 35.0.0, Eclipse Java Compiler 3.40.0, D8, zipalign и apksigner.
   compile/target API 35, min API 16. Подпись итогового APK проверена.
 * Опубликованная Nuvora 1.0.20 (`ru.nvra.app`) скачана из релиза владельца.
@@ -68,3 +68,7 @@ python3 tests/test_android_inputs.py
 * Package visibility: https://developer.android.com/training/package-visibility/declaring
 * Системные intent установки: https://developer.android.com/reference/android/content/Intent#ACTION_INSTALL_PACKAGE
 * Опубликованный APK: https://github.com/ildarchikiziandk-ui/nuvora/releases/tag/android-v1.0.20
+
+Изменение 0.3: переработаны композиция домашнего экрана и его зоны нажатия.
+Сборка, проверка подписи и все четыре Android-теста повторно пройдены.
+Тестовый APK сохраняет сертификат разработки предыдущей версии 0.2.

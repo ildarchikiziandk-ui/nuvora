@@ -79,27 +79,36 @@ final class HomeView extends View {
         if(page==0)drawHome(canvas);else if(page==1)drawApps(canvas);else drawSettings(canvas);
         canvas.restore();
     }
-    private void drawHome(Canvas c){
-        txt(c,"NUVORA OS",28,40,14,muted,false);txt(c,"Твой мир рядом.",28,99,24,ink,true);
-        String time=new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date());
-        txt(c,time,23,211,88,ink,true);
-        String date=new SimpleDateFormat("d MMMM, EEEE",new Locale("ru")).format(new Date());
-        txt(c,date,30,245,18,muted,false);
-        block(c,28,278,424,130,26,accent);
-        txt(c,"Nuvora",49,330,29,Color.WHITE,true);txt(c,"Лента, чаты и истории",50,366,17,Color.WHITE,false);
-        logo(c,331,299,86,true);
-        txt(c,"НА КАЖДЫЙ ДЕНЬ",28,455,13,muted,false);
-        String[] labels={"Телефон","Сообщения","Браузер","Камера","Настройки","Файлы","Калькулятор","Тема"};
-        for(int i=0;i<8;i++){
-            float cx=80+(i%4)*107,y=480+(i/4)*116;
-            block(c,cx-29,y,58,58,18,card);symbol(c,cx-16,y+13,i,ink);
-            center(c,labels[i],cx,y+81,14,ink);
+    private void homeIcon(Canvas c,float cx,float y,String label,int kind,boolean nuvora){
+        block(c,cx-35,y,70,70,23,nuvora?accent:card);
+        if(nuvora)logo(c,cx-27,y+8,54,true);
+        else {
+            c.save();c.translate(cx-20,y+15);c.scale(1.25f,1.25f);
+            symbol(c,0,0,kind,ink);c.restore();
         }
+        center(c,label,cx,y+96,15,ink);
+    }
+    private void drawHome(Canvas c){
+        txt(c,"Nuvora",30,43,20,ink,true);
+        fill(accent);c.drawCircle(443,36,4,paint);
+        String time=new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date());
+        center(c,time,240,169,96,ink);
+        String date=new SimpleDateFormat("EEEE, d MMMM",new Locale("ru")).format(new Date());
+        if(!date.isEmpty())date=date.substring(0,1).toUpperCase(new Locale("ru"))+date.substring(1);
+        center(c,date,240,209,17,muted);
+        // Quiet, static brand artwork; no blur, gradients, or animation work.
+        if(whale!=null){
+            fill(accent);paint.setColorFilter(new PorterDuffColorFilter(accent,PorterDuff.Mode.SRC_IN));paint.setAlpha(32);
+            c.drawBitmap(whale,null,new RectF(149,251,331,433),paint);
+            paint.setAlpha(255);paint.setColorFilter(null);
+        }
+        String[] names={"Nuvora","Камера","Файлы","Настройки","Калькулятор","Браузер","Тема","Установить"};
+        int[] symbols={0,3,5,4,6,2,7,9};
+        for(int i=0;i<8;i++)homeIcon(c,78+(i%4)*108,414+(i/4)*132,names[i],symbols[i],i==0);
         float dock=Math.max(708,height-87);
-        block(c,28,dock,424,60,21,ink);symbol(c,48,dock+14,8,paper);
-        txt(c,"Приложения",98,dock+38,21,paper,false);
-        fill(muted);c.drawRect(296,dock+15,297,dock+45,paint);
-        symbol(c,319,dock+14,9,paper);txt(c,"APK",363,dock+38,18,paper,false);
+        block(c,28,dock,424,68,34,border);block(c,29,dock+1,422,66,33,card);
+        symbol(c,79,dock+18,0,ink);symbol(c,224,dock+18,1,ink);
+        block(c,348,dock+7,88,54,27,accent);symbol(c,376,dock+18,8,Color.WHITE);
     }
     private void drawApps(Canvas c){
         txt(c,"Приложения",28,68,28,ink,true);txt(c,"Все установленные приложения",28,102,17,muted,false);rule(c,28,128,424);
@@ -126,7 +135,7 @@ final class HomeView extends View {
         for(int i=0;i<titles.length;i++){
             float y=153+i*94;block(c,28,y,424,78,20,card);txt(c,titles[i],47,y+47,21,ink,false);txt(c,">",419,y+47,21,accent,false);
         }
-        txt(c,"Nuvora OS / прототип 0.2",28,600,16,muted,false);
+        txt(c,"Nuvora OS / прототип 0.3",28,600,16,muted,false);
         txt(c,"Это оболочка, а не готовая прошивка.",28,631,16,muted,false);
         txt(c,"Домой",28,height-36,18,accent,false);
     }
@@ -142,14 +151,21 @@ final class HomeView extends View {
         if(Math.abs(x-downX)>40)return true;performClick();
         if(page==0){
             float dock=Math.max(708,height-87);
-            if(x>=28&&x<452&&y>=278&&y<408)host.openNuvora();
-            else if(y>=480&&y<677){int row=y>=596?1:0,col=Math.min(3,Math.max(0,(int)((x-26)/107)));int item=row*4+col;
-                if(item<4)host.quickAction(item);
-                else if(item==4)page=2;
-                else if(item==5)host.open(new Intent("android.intent.action.VIEW_DOWNLOADS"));
-                else if(item==6)host.open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_CALCULATOR));
-                else host.toggleTheme();
-            }else if(y>=dock&&y<dock+60){if(x<297){page=1;offset=0;}else host.pickApk();}
+            int row=y>=414&&y<520?0:y>=546&&y<652?1:-1;
+            int col=(int)((x-24)/108);
+            if(row>=0&&x>=24&&x<456&&col>=0&&col<4){
+                int item=row*4+col;
+                if(item==0)host.openNuvora();
+                else if(item==1)host.quickAction(3);
+                else if(item==2)host.open(new Intent("android.intent.action.VIEW_DOWNLOADS"));
+                else if(item==3)page=2;
+                else if(item==4)host.open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_CALCULATOR));
+                else if(item==5)host.quickAction(2);
+                else if(item==6)host.toggleTheme();
+                else host.pickApk();
+            }else if(y>=dock&&y<dock+68&&x>=28&&x<452){
+                if(x<168)host.quickAction(0);else if(x<328)host.quickAction(1);else{page=1;offset=0;}
+            }
         }else if(page==1){
             int rows=Math.max(1,(int)((height-240)/128)),visible=rows*4;
             if(y>=height-82){if(x<150){page=0;}else if(x>330){offset+=visible;if(offset>=host.apps.size())offset=0;}}

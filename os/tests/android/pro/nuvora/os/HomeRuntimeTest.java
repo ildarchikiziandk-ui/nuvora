@@ -46,7 +46,7 @@ public class HomeRuntimeTest {
         HomeActivity activity=activity();HomeView view=view(activity);
         Bitmap image=Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888);
         view.draw(new Canvas(image));assertEquals(HomeView.PAPER,image.getPixel(0,0));
-        assertEquals(HomeView.TERRA,image.getPixel(40,320));
+        assertEquals(HomeView.TERRA,image.getPixel(78,440));
         new File("build/android/screens").mkdirs();
         try(FileOutputStream out=new FileOutputStream("build/android/screens/home-light.png")){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,out));}
         activity.toggleTheme();view.draw(new Canvas(image));assertEquals(0xff1d1916,image.getPixel(0,0));
@@ -57,7 +57,7 @@ public class HomeRuntimeTest {
     @Test public void apkButtonOpensSystemFilePicker(){
         HomeActivity activity=activity();HomeView view=view(activity);
         Bitmap image=Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888);view.draw(new Canvas(image));
-        tap(view,367,742);
+        tap(view,402,581);
         org.robolectric.shadows.ShadowActivity.IntentForResult started=Shadows.shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(started);assertEquals(Intent.ACTION_OPEN_DOCUMENT,started.intent.getAction());
         assertEquals("application/vnd.android.package-archive",started.intent.getType());
