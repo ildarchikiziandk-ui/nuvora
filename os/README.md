@@ -17,10 +17,13 @@
 пока не измерена.
 
 Автоматическая сборка и проверки: workflow **Nuvora OS preview**. Он сохраняет
-APK и реальные кадры Android Canvas в артефакте **NuvoraHome-0.4-preview**.
+APK и реальные кадры Android Canvas в артефактах **NuvoraHome-0.4-preview-APK** и **NuvoraHome-0.4-preview-screens**.
 Версия из Actions использует тестовый сертификат; он может отличаться от ключа
 предыдущей локальной версии. В таком случае требуется сначала удалить старую
 тестовую оболочку Nuvora Home. Приложение соцсети Nuvora удалять не нужно.
+
+Проверенная сборка 0.4: [APK и кадры интерфейса](https://github.com/ildarchikiziandk-ui/nuvora/actions/runs/46266784376).
+Результаты: [docs/SOFT_UI_04.md](docs/SOFT_UI_04.md).
 
 ## Что сделано
 
