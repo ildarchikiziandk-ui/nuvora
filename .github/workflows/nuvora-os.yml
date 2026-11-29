@@ -29,6 +29,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: maven
+          cache-dependency-path: os/tests/android/pom.xml
       - name: Android SDK
         run: |
           if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
@@ -37,7 +39,7 @@ jobs:
       - name: Build development APK
         run: os/tools/build-android.sh
       - name: Android runtime test dependencies
-        run: mvn -q -f os/tests/android/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$GITHUB_WORKSPACE/os/build/test-libs"
+        run: mvn -q -Dmaven.wagon.http.retryHandler.count=3 -f os/tests/android/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$GITHUB_WORKSPACE/os/build/test-libs"
       - name: Android behavior tests and real screenshots
         env:
           NUVORA_TEST_LIBS: ${{ github.workspace }}/os/build/test-libs
@@ -47,6 +49,7 @@ jobs:
           python3 os/tools/prepare-nuvora.py
           NUVORA_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" python3 os/tests/test_android_inputs.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: NuvoraHome-0.4-preview
           path: |

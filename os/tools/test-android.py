@@ -18,4 +18,7 @@ if shutil.which('javac'):
 else:
     command=['java','-jar',os.environ['NUVORA_ECJ_JAR'],'-1.8','-proc:none','-encoding','UTF-8','-classpath',classpath,'-d',str(out)]
 subprocess.run(command+list(map(str,sources)),check=True)
-subprocess.run(['java','-Xmx1536m','--add-opens=java.base/java.io=ALL-UNNAMED','-Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2','-cp',classpath+os.pathsep+str(out),'org.junit.runner.JUnitCore','pro.nuvora.os.HomeRuntimeTest'],cwd=root,check=True)
+sdk_options=['-Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2']
+if list(libs.glob('android-all-instrumented-*.jar')):
+    sdk_options=['-Drobolectric.offline=true','-Drobolectric.dependency.dir='+str(libs)]
+subprocess.run(['java','-Xmx1536m','--add-opens=java.base/java.io=ALL-UNNAMED']+sdk_options+['-cp',classpath+os.pathsep+str(out),'org.junit.runner.JUnitCore','pro.nuvora.os.HomeRuntimeTest'],cwd=root,check=True)
