@@ -83,8 +83,11 @@ final class HomeView extends View {
         dark=host.dark();paper=dark?0xff1d1916:PAPER;ink=dark?0xfff1e8dc:INK;
         card=dark?0xff302720:0xfffbf7f1;muted=dark?0xffc9b6a1:0xff665344;
         border=dark?0xff504135:0xffe5d2bd;accent=dark?0xffdc9269:TERRA;
-        canvas.drawColor(paper);canvas.save();canvas.translate(originX,0);canvas.scale(scale,scale);
-        wallpaper.draw(canvas,height,dark,paint);
+        canvas.drawColor(paper);
+        // Fill the whole display even when a short screen needs a narrower UI layout.
+        canvas.save();canvas.scale(getWidth()/480f,getHeight()/height);
+        wallpaper.draw(canvas,height,dark,paint);canvas.restore();
+        canvas.save();canvas.translate(originX,0);canvas.scale(scale,scale);
         if(page==0)drawHome(canvas);else if(page==1)drawApps(canvas);else drawSettings(canvas);
         canvas.restore();
     }
@@ -108,7 +111,7 @@ final class HomeView extends View {
         int[] dockKinds={SoftIcons.PHONE,SoftIcons.MESSAGES,SoftIcons.PHOTOS,SoftIcons.APPS};
         for(int i=0;i<4;i++)artwork(c,dockKinds[i],79+i*107,dock+7,101);
     }
-    private int appRows(){return Math.max(1,(int)((height-274)/138));}
+    private int appRows(){return Math.max(1,(int)((height-240)/138));}
     private void drawApps(Canvas c) {
         txt(c,"Приложения",28,64,27,ink,true);sheet(c,12,94,456,height-112,32);
         txt(c,"Все установленные приложения",32,134,17,muted,false);

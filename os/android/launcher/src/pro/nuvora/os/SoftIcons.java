@@ -22,7 +22,7 @@ final class SoftIcons {
         canvas.drawBitmap(cache[theme][kind],null,new RectF(cx-size/2,top,cx+size/2,top+size),output);
     }
     private static void fill(Paint p,int color) {
-        p.clearShadowLayer();p.setShader(null);p.setColor(color);p.setAlpha(255);p.setStyle(Paint.Style.FILL);
+        p.clearShadowLayer();p.setShader(null);p.setAlpha(255);p.setColor(color);p.setStyle(Paint.Style.FILL);
     }
     private static void stroke(Paint p,int color,float width) {
         fill(p,color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);

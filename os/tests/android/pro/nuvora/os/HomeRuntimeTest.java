@@ -74,10 +74,13 @@ public class HomeRuntimeTest {
         assertEquals(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,next.intent.getAction());
         assertEquals("package:"+activity.getPackageName(),next.intent.getData().toString());
     }
-    @Test public void shortDisplayKeepsInstallerReachable(){
+    @Test public void shortDisplayKeepsInstallerReachable() throws Exception {
         HomeActivity activity=activity();HomeView view=new HomeView(activity);
         view.measure(View.MeasureSpec.makeMeasureSpec(480,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(800,View.MeasureSpec.EXACTLY));
-        view.layout(0,0,480,800);view.draw(new Canvas(Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888)));
+        view.layout(0,0,480,800);
+        Bitmap small=Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888);view.draw(new Canvas(small));
+        new File("build/android/screens").mkdirs();
+        try(FileOutputStream out=new FileOutputStream("build/android/screens/home-480x800.png")){assertTrue(small.compress(Bitmap.CompressFormat.PNG,100,out));}
         tap(view,382.5f,562.5f);
         org.robolectric.shadows.ShadowActivity.IntentForResult next=Shadows.shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(next);assertEquals(Intent.ACTION_OPEN_DOCUMENT,next.intent.getAction());
