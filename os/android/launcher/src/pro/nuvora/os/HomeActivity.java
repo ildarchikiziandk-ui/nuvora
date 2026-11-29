@@ -44,11 +44,7 @@ public final class HomeActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (state!=null) { String uri=state.getString("pendingApk");if(uri!=null)pendingApk=Uri.parse(uri); }
-        if(Build.VERSION.SDK_INT>=21) {
-            getWindow().setStatusBarColor(HomeView.PAPER);
-            getWindow().setNavigationBarColor(HomeView.PAPER);
-        }
-        if(Build.VERSION.SDK_INT>=23)getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        applySystemBars();
         home=new HomeView(this);setContentView(home);
     }
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -74,7 +70,17 @@ public final class HomeActivity extends Activity {
         if(home!=null){home.refreshIcons();home.invalidate();}
     }
     boolean dark(){return getPreferences(0).getBoolean("dark",false);}
-    void toggleTheme(){getPreferences(0).edit().putBoolean("dark",!dark()).apply();home.invalidate();}
+    void toggleTheme(){getPreferences(0).edit().putBoolean("dark",!dark()).apply();applySystemBars();home.invalidate();}
+    private void applySystemBars(){
+        setTheme(dark()?R.style.Theme_NuvoraHome_Dark:R.style.Theme_NuvoraHome);
+        int paper=dark()?0xff1d1916:HomeView.PAPER;
+        if(Build.VERSION.SDK_INT>=21){getWindow().setStatusBarColor(paper);getWindow().setNavigationBarColor(paper);}
+        if(Build.VERSION.SDK_INT>=23){
+            int flags=dark()?0:android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if(Build.VERSION.SDK_INT>=26&&!dark())flags|=android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        }
+    }
     void message(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
     void openApp(ResolveInfo info){
         Intent intent=new Intent(Intent.ACTION_MAIN);intent.addCategory(Intent.CATEGORY_LAUNCHER);

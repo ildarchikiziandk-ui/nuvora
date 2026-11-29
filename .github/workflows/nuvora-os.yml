@@ -1,0 +1,56 @@
+name: Nuvora OS preview
+on:
+  push:
+    branches: [ildarrr, "codex/nuvora-os-*"]
+    paths: ["os/**", ".github/workflows/nuvora-os.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nuvora-os-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  site-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - name: Build development APK
+        run: os/tools/build-android.sh
+      - name: Android runtime test dependencies
+        run: mvn -q -f os/tests/android/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$GITHUB_WORKSPACE/os/build/test-libs"
+      - name: Android behavior tests and real screenshots
+        env:
+          NUVORA_TEST_LIBS: ${{ github.workspace }}/os/build/test-libs
+        run: python3 os/tools/test-android.py
+      - name: Verify bundled Nuvora input
+        run: |
+          python3 os/tools/prepare-nuvora.py
+          NUVORA_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" python3 os/tests/test_android_inputs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NuvoraHome-0.4-preview
+          path: |
+            os/build/android/NuvoraHome-dev.apk
+            os/build/android/screens/*.png
+          if-no-files-found: error
+          retention-days: 30

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pro.nuvora.os" android:versionCode="3" android:versionName="0.3-dev">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pro.nuvora.os" android:versionCode="4" android:versionName="0.4-dev">
     <uses-sdk android:minSdkVersion="16" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>
@@ -10,7 +10,7 @@
         <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="smsto"/></intent>
         <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA"/></intent>
     </queries>
-    <application android:label="Nuvora Home" android:icon="@drawable/nuvora_icon" android:allowBackup="false" android:theme="@android:style/Theme.Holo.Light.NoActionBar" android:hardwareAccelerated="true" android:supportsRtl="true">
+    <application android:label="Nuvora Home" android:icon="@drawable/nuvora_icon" android:allowBackup="false" android:theme="@style/Theme.NuvoraHome" android:hardwareAccelerated="true" android:supportsRtl="true">
         <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>

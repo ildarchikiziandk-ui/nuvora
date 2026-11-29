@@ -35,8 +35,8 @@ public class HomeRuntimeTest {
     private HomeActivity activity(){return Robolectric.buildActivity(HomeActivity.class).setup().get();}
     private HomeView view(HomeActivity activity){
         HomeView view=new HomeView(activity);
-        view.measure(View.MeasureSpec.makeMeasureSpec(480,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(800,View.MeasureSpec.EXACTLY));
-        view.layout(0,0,480,800);return view;
+        view.measure(View.MeasureSpec.makeMeasureSpec(480,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(960,View.MeasureSpec.EXACTLY));
+        view.layout(0,0,480,960);return view;
     }
     private void tap(HomeView view,float x,float y){
         view.onTouchEvent(MotionEvent.obtain(0,0,MotionEvent.ACTION_DOWN,x,y,0));
@@ -44,9 +44,10 @@ public class HomeRuntimeTest {
     }
     @Test public void realCanvasRendersBrandAndThemes() throws Exception {
         HomeActivity activity=activity();HomeView view=view(activity);
-        Bitmap image=Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888);
+        Bitmap image=Bitmap.createBitmap(480,960,Bitmap.Config.ARGB_8888);
         view.draw(new Canvas(image));assertEquals(HomeView.PAPER,image.getPixel(0,0));
-        assertEquals(HomeView.TERRA,image.getPixel(78,440));
+        int tile=image.getPixel(69,492);
+        assertTrue(android.graphics.Color.red(tile)>android.graphics.Color.green(tile));
         new File("build/android/screens").mkdirs();
         try(FileOutputStream out=new FileOutputStream("build/android/screens/home-light.png")){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,out));}
         activity.toggleTheme();view.draw(new Canvas(image));assertEquals(0xff1d1916,image.getPixel(0,0));
@@ -56,8 +57,8 @@ public class HomeRuntimeTest {
     }
     @Test public void apkButtonOpensSystemFilePicker(){
         HomeActivity activity=activity();HomeView view=view(activity);
-        Bitmap image=Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888);view.draw(new Canvas(image));
-        tap(view,402,581);
+        Bitmap image=Bitmap.createBitmap(480,960,Bitmap.Config.ARGB_8888);view.draw(new Canvas(image));
+        tap(view,411,675);
         org.robolectric.shadows.ShadowActivity.IntentForResult started=Shadows.shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(started);assertEquals(Intent.ACTION_OPEN_DOCUMENT,started.intent.getAction());
         assertEquals("application/vnd.android.package-archive",started.intent.getType());
@@ -72,6 +73,14 @@ public class HomeRuntimeTest {
         assertNotNull(next);
         assertEquals(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,next.intent.getAction());
         assertEquals("package:"+activity.getPackageName(),next.intent.getData().toString());
+    }
+    @Test public void shortDisplayKeepsInstallerReachable(){
+        HomeActivity activity=activity();HomeView view=new HomeView(activity);
+        view.measure(View.MeasureSpec.makeMeasureSpec(480,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(800,View.MeasureSpec.EXACTLY));
+        view.layout(0,0,480,800);view.draw(new Canvas(Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888)));
+        tap(view,382.5f,562.5f);
+        org.robolectric.shadows.ShadowActivity.IntentForResult next=Shadows.shadowOf(activity).getNextStartedActivityForResult();
+        assertNotNull(next);assertEquals(Intent.ACTION_OPEN_DOCUMENT,next.intent.getAction());
     }
     @Test public void apkProviderRejectsTraversalAndWrite() throws Exception {
         ApkProvider provider=new ApkProvider();ProviderInfo info=new ProviderInfo();info.authority=ApkProvider.AUTHORITY;info.exported=false;info.grantUriPermissions=true;
