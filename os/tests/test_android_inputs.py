@@ -14,6 +14,6 @@ assert "name='ru.nvra.app'" in badging and "minSdkVersion:'24'" in badging
 manifest=E.parse(root/'android/launcher/AndroidManifest.xml').getroot()
 ns='{http://schemas.android.com/apk/res/android}'
 assert manifest.attrib['package']=='pro.nuvora.os'
-assert {x.attrib[ns+'name'] for x in manifest.findall('uses-permission')}=={'android.permission.REQUEST_INSTALL_PACKAGES'}
+assert {x.attrib[ns+'name'] for x in manifest.findall('uses-permission')}=={'android.permission.REQUEST_INSTALL_PACKAGES','android.permission.REQUEST_DELETE_PACKAGES'}
 provider=manifest.find('application/provider');assert provider.attrib[ns+'exported']=='false'
 print('PASS: actual Nuvora APK digest, Android signature and package/min API; launcher permission/provider boundaries')
