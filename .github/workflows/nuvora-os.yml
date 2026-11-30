@@ -40,7 +40,7 @@ jobs:
         run: os/tools/build-android.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: NuvoraHome-0.7-preview-APK
+          name: NuvoraHome-0.8-preview-APK
           path: os/build/android/NuvoraHome-dev.apk
           if-no-files-found: error
           retention-days: 30
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NuvoraHome-0.7-preview-screens
+          name: NuvoraHome-0.8-preview-screens
           path: os/build/android/screens/*.png
           if-no-files-found: error
           retention-days: 30

@@ -1,0 +1,4 @@
+<resources>
+ <style name="Theme.NuvoraBrowser" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#b5562f</item><item name="android:windowBackground">#f8f6f2</item></style>
+ <style name="Theme.NuvoraBrowser.Dark" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#d89878</item><item name="android:windowBackground">#191b1d</item></style>
+</resources>

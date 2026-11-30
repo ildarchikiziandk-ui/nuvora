@@ -168,7 +168,7 @@ final class HomeView extends View {
         String[] titles={"Оформление","Избранное","Папки","Скрытые приложения","Быстрые действия","Копия и сброс","Установить APK","Настройки Android"};
         for(int i=0;i<titles.length;i++){float y=165+i*84;txt(c,titles[i],32,y+43,19,ink,false);txt(c,"›",428,y+43,23,muted,false);
             fill(dark?0xff39332d:0xffe7ded3);c.drawRect(32,y+73,448,y+74,paint);}
-        txt(c,"Nuvora Home 0.7",33,868,13,muted,false);
+        txt(c,"Nuvora Home 0.8",33,868,13,muted,false);
     }
 
     private boolean homeTap(float x,float y){
