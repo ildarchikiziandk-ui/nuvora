@@ -54,6 +54,11 @@ public final class HomeActivity extends Activity {
         menus=new LauncherMenus(this);
         applySystemBars();
         home=new HomeView(this);setContentView(home);
+        if(Build.VERSION.SDK_INT>=30)GestureInsets.attach(home);
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);setIntent(intent);
+        if(intent.hasCategory(Intent.CATEGORY_HOME)&&home!=null){home.page=0;home.offset=0;home.invalidate();}
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         if(pendingApk!=null)out.putString("pendingApk",pendingApk.toString());
@@ -104,6 +109,7 @@ public final class HomeActivity extends Activity {
             if(Build.VERSION.SDK_INT>=26&&!dark())flags|=android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             getWindow().getDecorView().setSystemUiVisibility(flags);
         }
+        if(Build.VERSION.SDK_INT>=30)GestureInsets.window(getWindow());
     }
     void message(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
     void openApp(ResolveInfo info){

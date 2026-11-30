@@ -85,4 +85,33 @@ public class LauncherFeaturesTest {
         a.state.set("columns",4);a.state.set("iconScale",1);a.state.set("textScale",1);a.state.createFolder("Учёба");a.state.createFolder("Инструменты");a.state.createFolder("Общение");a.state.set("note","Продолжить работу над Nuvora");v.page=3;v.draw(new Canvas(image));
         try(FileOutputStream out=new FileOutputStream("build/android/screens/folders.png")){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,out));}
     }
+    @Test public void systemHomeIntentAndBackReturnToHome(){
+        HomeActivity a=host();a.home.page=2;a.onNewIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));assertEquals(0,a.home.page);
+        a.home.page=3;a.onBackPressed();assertEquals(0,a.home.page);
+    }
+    @Test public void mandatoryBottomInsetIsReservedForAndroid(){
+        HomeActivity a=host();HomeView v=view(a);GestureInsets.attach(v);
+        android.view.WindowInsets insets=new android.view.WindowInsets.Builder().setInsets(android.view.WindowInsets.Type.systemBars(),android.graphics.Insets.of(0,24,0,32))
+            .setMandatorySystemGestureInsets(android.graphics.Insets.of(0,0,0,32)).build();
+        v.dispatchApplyWindowInsets(insets);v.draw(new Canvas(Bitmap.createBitmap(480,800,Bitmap.Config.ARGB_8888)));
+        assertFalse(v.onTouchEvent(MotionEvent.obtain(0,0,MotionEvent.ACTION_DOWN,240,790,0)));
+        assertTrue(v.onTouchEvent(MotionEvent.obtain(0,0,MotionEvent.ACTION_DOWN,240,700,0)));
+        v.onTouchEvent(MotionEvent.obtain(0,1,MotionEvent.ACTION_CANCEL,240,700,0));
+    }
+    @Test public void cancelledSwipeDoesNotLaunchAnApp(){
+        HomeActivity a=host();HomeView v=view(a);
+        v.onTouchEvent(MotionEvent.obtain(0,0,MotionEvent.ACTION_DOWN,70,470,0));
+        v.onTouchEvent(MotionEvent.obtain(0,10,MotionEvent.ACTION_MOVE,100,470,0));
+        v.onTouchEvent(MotionEvent.obtain(0,11,MotionEvent.ACTION_UP,100,470,0));
+        assertNull(Shadows.shadowOf(a).getNextStartedActivity());
+        v.page=1;v.onTouchEvent(MotionEvent.obtain(100,100,MotionEvent.ACTION_DOWN,240,150,0));
+        v.onTouchEvent(MotionEvent.obtain(100,120,MotionEvent.ACTION_UP,240,300,0));assertEquals(0,v.page);
+    }
+    @Test public void minimalMigrationPreservesFavoritesAndFolders(){
+        android.content.SharedPreferences prefs=RuntimeEnvironment.getApplication().getSharedPreferences("migration",0);
+        prefs.edit().putString("layout","{\"version\":1,\"wallpaper\":\"paper\",\"widgets\":true,\"favorites\":[\"org.example.alpha/.Main\"],\"folders\":[{\"name\":\"Учёба\",\"apps\":[]}]}").apply();
+        LauncherState s=new LauncherState(prefs);assertEquals("plain",s.wallpaper());assertFalse(s.widgets());assertEquals(Arrays.asList(A),s.favorites());assertEquals(Arrays.asList("Учёба"),s.folders());
+        s.set("wallpaper","paper");s.set("widgets",true);LauncherState next=new LauncherState(prefs);assertEquals("paper",next.wallpaper());assertTrue(next.widgets());
+    }
+
 }

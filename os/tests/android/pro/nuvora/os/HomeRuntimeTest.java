@@ -46,7 +46,7 @@ public class HomeRuntimeTest {
         HomeActivity activity=activity();HomeView view=view(activity);
         Bitmap image=Bitmap.createBitmap(480,960,Bitmap.Config.ARGB_8888);
         view.draw(new Canvas(image));assertEquals(HomeView.PAPER,image.getPixel(0,0));
-        int tile=image.getPixel(69,492);
+        int tile=image.getPixel(50,560);
         assertTrue(android.graphics.Color.red(tile)>android.graphics.Color.green(tile));
         new File("build/android/screens").mkdirs();
         try(FileOutputStream out=new FileOutputStream("build/android/screens/home-light.png")){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,out));}

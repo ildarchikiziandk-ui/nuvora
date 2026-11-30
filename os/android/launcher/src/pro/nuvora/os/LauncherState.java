@@ -20,11 +20,15 @@ final class LauncherState {
         this.preferences=preferences;
         try{data=validate(new JSONObject(preferences.getString("layout","{}")));}
         catch(Exception ignored){data=defaults();}
+        if(!preferences.getBoolean("minimal06",false)){
+            try{if(data.optString("wallpaper").equals("paper"))data.put("wallpaper","plain");if(data.optString("note").isEmpty())data.put("widgets",false);}catch(JSONException ignored){}
+            preferences.edit().putBoolean("minimal06",true).apply();save();
+        }
     }
     private static JSONObject defaults(){
         JSONObject d=new JSONObject();
         try{d.put("version",1).put("theme","light").put("columns",4).put("iconScale",1.0).put("textScale",1.0)
-            .put("labels",true).put("widgets",true).put("wallpaper","paper").put("clock","system").put("sort","alpha")
+            .put("labels",true).put("widgets",false).put("wallpaper","plain").put("clock","system").put("sort","alpha")
             .put("note","").put("favorites",new JSONArray()).put("hidden",new JSONArray()).put("folders",new JSONArray()).put("recent",new JSONObject());}
         catch(JSONException e){throw new IllegalStateException(e);}return d;
     }

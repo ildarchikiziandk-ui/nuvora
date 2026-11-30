@@ -108,11 +108,14 @@ final class LauncherMenus {
                 try{List<String> values=new ArrayList<String>();for(int i=0;i<available.size();i++)if(checked[i])values.add(HomeActivity.key(available.get(i)));host.state.replaceFolderApps(name,values);changed();}catch(IllegalArgumentException e){host.message(e.getMessage());}
             }}).show();
     }
-    void customize(){choose("Оформление рабочего стола",new String[]{"Тема","Обои","Сетка приложений","Размер значков","Размер подписей","Показывать подписи","Часы: формат","Виджеты заметки и заряда"},new Choice(){@Override public void select(int i){
+    void customize(){choose("Оформление рабочего стола",new String[]{"Тема","Обои","Сетка приложений","Размер значков","Размер подписей","Показывать подписи","Часы: формат","Виджеты заметки и заряда","Системные жесты снизу"},new Choice(){@Override public void select(int i){
         if(i==0)theme();else if(i==1)wallpaper();else if(i==2)columns();else if(i==3)iconSize();else if(i==4)textSize();
         else if(i==5){host.state.set("labels",!host.state.labels());changed();}
-        else if(i==6)clock();else{host.state.set("widgets",!host.state.widgets());changed();}
+        else if(i==6)clock();else if(i==7){host.state.set("widgets",!host.state.widgets());changed();}else navigation();
     }});}
+    void navigation(){new AlertDialog.Builder(host).setTitle("Навигация жестами")
+        .setMessage("Включи навигацию жестами в настройках Android. Снизу вверх — домой, вверх с удержанием — недавние приложения, от бокового края — назад. В оболочке свайп вверх открывает приложения, вниз по заголовку меню — рабочий стол. Оболочка не меняет системный режим навигации автоматически. На старой версии Android жесты могут отсутствовать.")
+        .setNegativeButton("Закрыть",null).setPositiveButton("Настройки Android",new DialogInterface.OnClickListener(){@Override public void onClick(DialogInterface d,int w){host.open(new Intent(Settings.ACTION_SETTINGS));}}).show();}
     void theme(){choose("Тема",new String[]{"Светлая","Тёмная","Как в системе"},new Choice(){@Override public void select(int i){host.state.set("theme",new String[]{"light","dark","system"}[i]);changed();}});}
     void wallpaper(){choose("Обои",new String[]{"Бумага","Песочный оттенок","Однотонный фон"},new Choice(){@Override public void select(int i){host.state.set("wallpaper",new String[]{"paper","sand","plain"}[i]);changed();}});}
     void columns(){choose("Столбцы значков",new String[]{"3 столбца","4 столбца","5 столбцов"},new Choice(){@Override public void select(int i){host.state.set("columns",i+3);changed();}});}
