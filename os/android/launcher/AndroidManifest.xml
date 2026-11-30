@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pro.nuvora.os" android:versionCode="6" android:versionName="0.6-dev">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pro.nuvora.os" android:versionCode="7" android:versionName="0.7-dev">
     <uses-sdk android:minSdkVersion="16" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.CALL_PHONE"/>
+    <uses-permission android:name="android.permission.READ_CALL_LOG"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <queries>
         <package android:name="ru.nvra.app" />
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
@@ -11,11 +22,34 @@
         <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="smsto"/></intent>
         <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA"/></intent>
     </queries>
-    <application android:label="Nuvora Home" android:icon="@drawable/nuvora_icon" android:allowBackup="false" android:theme="@style/Theme.NuvoraHome" android:hardwareAccelerated="true" android:supportsRtl="true">
+    <application android:label="Nuvora Home" android:icon="@drawable/nuvora_icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@style/Theme.NuvoraHome" android:hardwareAccelerated="true" android:supportsRtl="true">
         <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
         </activity>
+        <activity android:name=".PhoneActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode"/>
+        <activity android:name=".CallActivity" android:enabled="@bool/calls_supported" android:exported="false" android:screenOrientation="portrait" android:launchMode="singleTop"/>
+        <activity android:name=".AppsActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode"/>
+        <activity android:name=".BrowserActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode"/>
+        <activity android:name=".FilesActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode"/>
+        <activity android:name=".GalleryActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode"/>
+        <activity android:name=".CameraActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode"/>
+        <activity android:name=".StoreActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|uiMode"/>
+        <activity-alias android:name="pro.nuvora.os.apps.Calculator" android:targetActivity=".AppsActivity" android:exported="true" android:label="Калькулятор" android:icon="@drawable/nuvora_calculator"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Calendar" android:targetActivity=".AppsActivity" android:exported="true" android:label="Календарь" android:icon="@drawable/nuvora_calendar"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Stopwatch" android:targetActivity=".AppsActivity" android:exported="true" android:label="Секундомер" android:icon="@drawable/nuvora_stopwatch"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Phone" android:targetActivity=".PhoneActivity" android:exported="true" android:label="Телефон" android:icon="@drawable/nuvora_phone"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter><intent-filter><action android:name="android.intent.action.DIAL"/><category android:name="android.intent.category.DEFAULT"/></intent-filter><intent-filter><action android:name="android.intent.action.DIAL"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="tel"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Browser" android:targetActivity=".BrowserActivity" android:exported="true" android:label="Nuvora Browser" android:icon="@drawable/nuvora_browser"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Files" android:targetActivity=".FilesActivity" android:exported="true" android:label="Файлы" android:icon="@drawable/nuvora_files"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Gallery" android:targetActivity=".GalleryActivity" android:exported="true" android:label="Галерея" android:icon="@drawable/nuvora_photos"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter><intent-filter><action android:name="android.intent.action.GET_CONTENT"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.OPENABLE"/><data android:mimeType="image/*"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Camera" android:targetActivity=".CameraActivity" android:exported="true" android:label="Камера" android:icon="@drawable/nuvora_camera"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <activity-alias android:name="pro.nuvora.os.apps.Store" android:targetActivity=".StoreActivity" android:exported="true" android:label="Nuvora Store" android:icon="@drawable/nuvora_store"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+        <service android:name=".CallsService" android:enabled="@bool/calls_supported" android:exported="true" android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
+            <meta-data android:name="android.telecom.IN_CALL_SERVICE_RINGING" android:value="false"/>
+            <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
+        </service>
+        <provider android:name=".PhotoProvider" android:authorities="pro.nuvora.os.photos" android:exported="false" android:grantUriPermissions="true"/>
         <provider android:name=".ApkProvider" android:authorities="pro.nuvora.os.packages" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

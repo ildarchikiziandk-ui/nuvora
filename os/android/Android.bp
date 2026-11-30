@@ -8,7 +8,7 @@ android_app {
     min_sdk_version: "16",
     target_sdk_version: "35",
     product_specific: true,
-    overrides: ["Launcher3", "Launcher3QuickStep"],
+    // Keep the platform launcher/Quickstep: this preview does not implement Recents.
     optimize: { enabled: true },
 }
 

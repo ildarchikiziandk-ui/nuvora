@@ -1,0 +1,30 @@
+package pro.nuvora.os;
+import android.Manifest;
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.net.Uri;
+import android.os.*;
+import android.telecom.TelecomManager;
+import android.widget.*;
+import android.database.Cursor;
+
+/** Dial pad, optional default-dialer role and system call history. Never silently obtains a role. */
+public class PhoneActivity extends AppBase {
+    EditText number;LinearLayout history;
+    @Override public void onCreate(Bundle b){super.onCreate(b);title("Телефон");number=input("Номер телефона");number.setSingleLine(true);number.setInputType(android.text.InputType.TYPE_CLASS_PHONE);number.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(100)});root.addView(number);readIntent();if(b!=null)number.setText(b.getString("number",number.getText().toString()));String[] keys={"1","2","3","4","5","6","7","8","9","*","0","#"};for(int r=0;r<4;r++){LinearLayout row=new LinearLayout(this);for(int j=0;j<3;j++){final String key=keys[r*3+j];row.addView(button(key,new Action(){public void run(){number.getText().append(key);}}),new LinearLayout.LayoutParams(0,dp(52),1));}root.addView(row);}LinearLayout actions=new LinearLayout(this);actions.addView(button("⌫",new Action(){public void run(){int n=number.length();if(n>0)number.getText().delete(n-1,n);}}),new LinearLayout.LayoutParams(0,-2,1));actions.addView(button("Позвонить",new Action(){public void run(){dial();}}),new LinearLayout.LayoutParams(0,-2,2));root.addView(actions);
+        root.addView(button("Выбрать телефоном по умолчанию",new Action(){public void run(){role();}}));root.addView(button("Текущий звонок",new Action(){public void run(){if(Build.VERSION.SDK_INT>=23)open(new Intent(PhoneActivity.this,CallActivity.class));else message("Экран звонка обслуживает система");}}));scroll();history=body;refreshHistory();}
+    void readIntent(){Uri uri=getIntent().getData();if(uri!=null&&"tel".equals(uri.getScheme()))number.setText(uri.getSchemeSpecificPart());}
+    boolean defaultPhone(){if(Build.VERSION.SDK_INT<23)return false;TelecomManager t=(TelecomManager)getSystemService(TELECOM_SERVICE);return t!=null&&getPackageName().equals(t.getDefaultDialerPackage());}
+    void role(){try{if(Build.VERSION.SDK_INT<23){message("На этой версии Android звонки обслуживает штатный телефон");return;}if(defaultPhone()){permissions();return;}Intent request;if(Build.VERSION.SDK_INT>=29){android.app.role.RoleManager manager=(android.app.role.RoleManager)getSystemService(ROLE_SERVICE);if(!manager.isRoleAvailable(android.app.role.RoleManager.ROLE_DIALER)){message("На устройстве нет роли телефона");return;}request=manager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_DIALER);}else request=new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER).putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME,getPackageName());startActivityForResult(request,94);}catch(Exception e){message("Выбор телефона недоступен");}}
+    void permissions(){if(Build.VERSION.SDK_INT>=23){java.util.ArrayList<String> list=new java.util.ArrayList<String>();for(String p:new String[]{Manifest.permission.CALL_PHONE,Manifest.permission.READ_CALL_LOG})if(checkSelfPermission(p)!=0)list.add(p);if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)list.add("android.permission.POST_NOTIFICATIONS");if(!list.isEmpty())requestPermissions(list.toArray(new String[list.size()]),95);}}
+    static boolean valid(String n){return n!=null&&n.matches("[+0-9*# (),;-]{1,100}");}
+    void dial(){String n=number.getText().toString().trim();if(!valid(n)){message("Проверь номер");return;}Uri tel=Uri.fromParts("tel",n,null);try{if(defaultPhone()){if(checkSelfPermission(Manifest.permission.CALL_PHONE)!=0){permissions();return;}((TelecomManager)getSystemService(TELECOM_SERVICE)).placeCall(tel,new Bundle());}
+        else{Intent i=new Intent(Intent.ACTION_DIAL,tel);String pkg=null;if(Build.VERSION.SDK_INT>=23){TelecomManager t=(TelecomManager)getSystemService(TELECOM_SERVICE);if(t!=null)pkg=t.getDefaultDialerPackage();}if(pkg!=null&&!pkg.equals(getPackageName()))i.setPackage(pkg);else{for(ResolveInfo info:getPackageManager().queryIntentActivities(i,0))if(!getPackageName().equals(info.activityInfo.packageName)){i.setClassName(info.activityInfo.packageName,info.activityInfo.name);break;}}if(i.getComponent()==null&&i.getPackage()==null){message("Выбери телефон по умолчанию, чтобы совершать звонки");return;}open(i);}}
+        catch(Exception e){message("Звонок недоступен. Проверь SIM и разрешения телефона.");}}
+    void refreshHistory(){if(history==null)return;history.removeAllViews();history.addView(text("Недавние",18));if(Build.VERSION.SDK_INT<23||checkSelfPermission(Manifest.permission.READ_CALL_LOG)!=0){history.addView(text("История доступна после выбора Nuvora телефоном по умолчанию и выдачи разрешения.",13));return;}try(Cursor c=getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI.buildUpon().appendQueryParameter("limit","50").build(),new String[]{"number","date","type"},null,null,"date DESC")){int n=0;if(c!=null)while(c.moveToNext()&&n++<50){final String value=c.getString(0);String date=new java.text.SimpleDateFormat("dd.MM HH:mm",java.util.Locale.ROOT).format(new java.util.Date(c.getLong(1)));history.addView(button((value==null||value.isEmpty()?"Скрытый номер":value)+" · "+date,new Action(){public void run(){number.setText(value);}}));}if(n==0)history.addView(text("Звонков пока нет",14));}catch(Exception e){history.addView(text("История недоступна",14));}}
+    @Override protected void onSaveInstanceState(Bundle b){b.putString("number",number.getText().toString());super.onSaveInstanceState(b);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==94&&result==RESULT_OK&&defaultPhone())permissions();}
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);refreshHistory();}
+    @Override protected void onResume(){super.onResume();refreshHistory();}
+}

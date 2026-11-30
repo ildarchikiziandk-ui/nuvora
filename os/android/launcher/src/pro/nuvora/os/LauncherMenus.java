@@ -51,7 +51,7 @@ final class LauncherMenus {
         actions.add("Открыть");actions.add(host.state.favorite(key)?"Убрать из избранного":"В избранное");actions.add("В начало избранного");actions.add("Добавить в папку");
         actions.add("О приложении");actions.add("Поделиться названием");
         if(!HomeActivity.NUVORA.equals(app.activityInfo.packageName))actions.add("Скрыть из меню");
-        actions.add("Удалить через Android");
+        if(!host.getPackageName().equals(app.activityInfo.packageName))actions.add("Удалить через Android");
         choose(host.label(app),actions.toArray(new String[actions.size()]),new Choice(){@Override public void select(int i){
             String action=actions.get(i);
             try{
@@ -128,9 +128,9 @@ final class LauncherMenus {
             .setNeutralButton("Копировать",new DialogInterface.OnClickListener(){@Override public void onClick(DialogInterface d,int w){ClipboardManager manager=(ClipboardManager)host.getSystemService(android.content.Context.CLIPBOARD_SERVICE);manager.setPrimaryClip(ClipData.newPlainText("Nuvora",input.getText().toString()));}})
             .setPositiveButton("Сохранить",new DialogInterface.OnClickListener(){@Override public void onClick(DialogInterface d,int w){host.state.set("note",input.getText().toString());changed();}}).show();
     }
-    void quickActions(){choose("Быстрые действия",new String[]{"Wi-Fi","Bluetooth","Экран и яркость","Звук","Батарея","Хранилище","Календарь","Домашний экран по умолчанию","Каталог F-Droid"},new Choice(){@Override public void select(int i){
+    void quickActions(){choose("Быстрые действия",new String[]{"Wi-Fi","Bluetooth","Экран и яркость","Звук","Батарея","Хранилище","Календарь","Домашний экран по умолчанию","Nuvora Store"},new Choice(){@Override public void select(int i){
         String[] actions={Settings.ACTION_WIFI_SETTINGS,Settings.ACTION_BLUETOOTH_SETTINGS,Settings.ACTION_DISPLAY_SETTINGS,Settings.ACTION_SOUND_SETTINGS,"android.intent.action.POWER_USAGE_SUMMARY",Settings.ACTION_INTERNAL_STORAGE_SETTINGS};
-        if(i<actions.length)host.open(new Intent(actions[i]));else if(i==6)host.open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_CALENDAR));else if(i==7)host.open(new Intent("android.settings.HOME_SETTINGS"));else host.open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://f-droid.org")));
+        if(i<actions.length)host.open(new Intent(actions[i]));else if(i==6)AppBase.launch(host,"Calendar");else if(i==7)host.open(new Intent("android.settings.HOME_SETTINGS"));else AppBase.launch(host,"Store");
     }});}
     void backup(){choose("Копия рабочего стола",new String[]{"Экспорт настроек и заметки","Импорт копии","Отменить последний импорт/сброс","Сбросить рабочий стол"},new Choice(){@Override public void select(int i){
         if(i==0){if(Build.VERSION.SDK_INT<19){host.message("Экспорт файла доступен с Android 4.4");return;}Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType("application/json");intent.putExtra(Intent.EXTRA_TITLE,"Nuvora-layout.json");pick(intent,EXPORT);}

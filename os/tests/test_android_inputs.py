@@ -14,6 +14,11 @@ assert "name='ru.nvra.app'" in badging and "minSdkVersion:'24'" in badging
 manifest=E.parse(root/'android/launcher/AndroidManifest.xml').getroot()
 ns='{http://schemas.android.com/apk/res/android}'
 assert manifest.attrib['package']=='pro.nuvora.os'
-assert {x.attrib[ns+'name'] for x in manifest.findall('uses-permission')}=={'android.permission.REQUEST_INSTALL_PACKAGES','android.permission.REQUEST_DELETE_PACKAGES'}
-provider=manifest.find('application/provider');assert provider.attrib[ns+'exported']=='false'
+assert {x.attrib[ns+'name'] for x in manifest.findall('uses-permission')}=={'android.permission.REQUEST_INSTALL_PACKAGES','android.permission.REQUEST_DELETE_PACKAGES','android.permission.INTERNET','android.permission.ACCESS_NETWORK_STATE','android.permission.CAMERA','android.permission.CALL_PHONE','android.permission.READ_CALL_LOG','android.permission.POST_NOTIFICATIONS','android.permission.USE_FULL_SCREEN_INTENT'}
+providers=manifest.findall('application/provider');assert len(providers)==2 and all(p.attrib[ns+'exported']=='false' and p.attrib[ns+'grantUriPermissions']=='true' for p in providers)
+service=manifest.find('application/service');assert service.attrib[ns+'permission']=='android.permission.BIND_INCALL_SERVICE'
+aliases=manifest.findall('application/activity-alias')
+assert len(aliases)==9
+permissions={x.attrib[ns+'name'] for x in manifest.findall('uses-permission')}
+assert 'android.permission.MANAGE_EXTERNAL_STORAGE' not in permissions and 'android.permission.RECORD_AUDIO' not in permissions
 print('PASS: actual Nuvora APK digest, Android signature and package/min API; launcher permission/provider boundaries')

@@ -55,9 +55,11 @@ public final class HomeActivity extends Activity {
         applySystemBars();
         home=new HomeView(this);setContentView(home);
         if(Build.VERSION.SDK_INT>=30)GestureInsets.attach(home);
+        receiveInstall(getIntent());
     }
+    void receiveInstall(Intent intent){if(copying){message("Подготовка APK ещё идёт");return;}if(intent!=null&&"pro.nuvora.os.INSTALL_SELECTED".equals(intent.getAction())&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))copyApk(intent.getData());}
     @Override protected void onNewIntent(Intent intent){
-        super.onNewIntent(intent);setIntent(intent);
+        super.onNewIntent(intent);setIntent(intent);receiveInstall(intent);
         if(intent.hasCategory(Intent.CATEGORY_HOME)&&home!=null){home.page=0;home.offset=0;home.invalidate();}
     }
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -79,7 +81,7 @@ public final class HomeActivity extends Activity {
         Intent main=new Intent(Intent.ACTION_MAIN);main.addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> found=getPackageManager().queryIntentActivities(main,0);
         allApps.clear();labels.clear();
-        for(ResolveInfo info:found)if(!getPackageName().equals(info.activityInfo.packageName)){allApps.add(info);labels.put(key(info),info.loadLabel(getPackageManager()).toString());}
+        for(ResolveInfo info:found)if(!HomeActivity.class.getName().equals(info.activityInfo.name)){allApps.add(info);labels.put(key(info),info.loadLabel(getPackageManager()).toString());}
         Collections.sort(allApps,new Comparator<ResolveInfo>(){@Override public int compare(ResolveInfo a,ResolveInfo b){return LauncherState.normalized(label(a)).compareTo(LauncherState.normalized(label(b)));}});
         rebuildApps();if(home!=null)home.refreshIcons();
     }
@@ -123,10 +125,10 @@ public final class HomeActivity extends Activity {
     }
     boolean open(Intent intent){try{startActivity(intent);return true;}catch(Exception e){message("Подходящее приложение не установлено");return false;}}
     void quickAction(int item){
-        if(item==0)open(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:")));
+        if(item==0)AppBase.launch(this,"Phone");
         else if(item==1)open(new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:")));
-        else if(item==2)open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://nvra.pro")));
-        else open(new Intent("android.media.action.STILL_IMAGE_CAMERA"));
+        else if(item==2)AppBase.launch(this,"Browser");
+        else AppBase.launch(this,"Camera");
     }
     void pickApk(){
         if(copying){message("Подготовка файла ещё идёт");return;}

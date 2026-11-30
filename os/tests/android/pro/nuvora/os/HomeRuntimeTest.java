@@ -58,7 +58,7 @@ public class HomeRuntimeTest {
     @Test public void apkButtonOpensSystemFilePicker(){
         HomeActivity activity=activity();HomeView view=view(activity);
         Bitmap image=Bitmap.createBitmap(480,960,Bitmap.Config.ARGB_8888);view.draw(new Canvas(image));
-        tap(view,411,675);
+        view.page=2;tap(view,200,699);
         org.robolectric.shadows.ShadowActivity.IntentForResult started=Shadows.shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(started);assertEquals(Intent.ACTION_OPEN_DOCUMENT,started.intent.getAction());
         assertEquals("application/vnd.android.package-archive",started.intent.getType());
@@ -82,8 +82,8 @@ public class HomeRuntimeTest {
         new File("build/android/screens").mkdirs();
         try(FileOutputStream out=new FileOutputStream("build/android/screens/home-480x800.png")){assertTrue(small.compress(Bitmap.CompressFormat.PNG,100,out));}
         tap(view,382.5f,562.5f);
-        org.robolectric.shadows.ShadowActivity.IntentForResult next=Shadows.shadowOf(activity).getNextStartedActivityForResult();
-        assertNotNull(next);assertEquals(Intent.ACTION_OPEN_DOCUMENT,next.intent.getAction());
+        Intent next=Shadows.shadowOf(activity).getNextStartedActivity();
+        assertNotNull(next);assertEquals("pro.nuvora.os.apps.Store",next.getComponent().getClassName());
     }
     @Test public void apkProviderRejectsTraversalAndWrite() throws Exception {
         ApkProvider provider=new ApkProvider();ProviderInfo info=new ProviderInfo();info.authority=ApkProvider.AUTHORITY;info.exported=false;info.grantUriPermissions=true;

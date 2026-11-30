@@ -123,8 +123,8 @@ final class HomeView extends View {
             txt(c,cut(note,184,15),42,344,15,ink,false);
             int battery=host.battery();center(c,battery>=0?"Заряд "+battery+"%":"Приложений: "+host.allApps.size(),352,344,15,ink);
         }
-        String[] names={"Nuvora","Камера","Файлы","Настройки","Браузер","Калькулятор","Часы","Установить"};
-        int[] kinds={SoftIcons.NUVORA,SoftIcons.CAMERA,SoftIcons.FILES,SoftIcons.SETTINGS,SoftIcons.BROWSER,SoftIcons.CALCULATOR,SoftIcons.CLOCK,SoftIcons.INSTALL};
+        String[] names={"Nuvora","Камера","Файлы","Настройки","Браузер","Калькулятор","Секундомер","Магазин"};
+        int[] kinds={SoftIcons.NUVORA,SoftIcons.CAMERA,SoftIcons.FILES,SoftIcons.SETTINGS,SoftIcons.BROWSER,SoftIcons.CALCULATOR,SoftIcons.STOPWATCH,SoftIcons.STORE};
         float cell=456f/columns(),size=homeSize();
         for(int i=0;i<8;i++){float cx=12+(i%columns()+.5f)*cell,y=gridTop()+(i/columns())*homeStep();ResolveInfo favorite=favoriteAt(i);
             if(favorite==null)artwork(c,kinds[i],cx,y,size);else appArt(c,favorite,cx,y,size);
@@ -168,17 +168,17 @@ final class HomeView extends View {
         String[] titles={"Оформление","Избранное","Папки","Скрытые приложения","Быстрые действия","Копия и сброс","Установить APK","Настройки Android"};
         for(int i=0;i<titles.length;i++){float y=165+i*84;txt(c,titles[i],32,y+43,19,ink,false);txt(c,"›",428,y+43,23,muted,false);
             fill(dark?0xff39332d:0xffe7ded3);c.drawRect(32,y+73,448,y+74,paint);}
-        txt(c,"Nuvora Home 0.6",33,868,13,muted,false);
+        txt(c,"Nuvora Home 0.7",33,868,13,muted,false);
     }
 
     private boolean homeTap(float x,float y){
         if(host.state.widgets()&&y>=315&&y<361){if(x>=28&&x<241){host.menus.note();return true;}if(x>=253&&x<452){host.menus.quickActions();return true;}}
         int item=homeItem(x,y);
         if(item>=0){ResolveInfo favorite=favoriteAt(item);if(favorite!=null)host.openApp(favorite);
-            else if(item==0)host.openNuvora();else if(item==1)host.quickAction(3);else if(item==2)host.open(new Intent("android.intent.action.VIEW_DOWNLOADS"));else if(item==3)page=2;
-            else if(item==4)host.quickAction(2);else if(item==5)host.open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_CALCULATOR));else if(item==6)host.open(new Intent("android.intent.action.SHOW_ALARMS"));else host.pickApk();return true;
+            else if(item==0)host.openNuvora();else if(item==1)host.quickAction(3);else if(item==2)AppBase.launch(host,"Files");else if(item==3)page=2;
+            else if(item==4)host.quickAction(2);else if(item==5)AppBase.launch(host,"Calculator");else if(item==6)AppBase.launch(host,"Stopwatch");else AppBase.launch(host,"Store");return true;
         }
-        if(y>=height-142&&y<height-28&&x>=18&&x<462){int dock=Math.max(0,Math.min(3,(int)((x-25)/107)));if(dock==0)host.quickAction(0);else if(dock==1)host.quickAction(1);else if(dock==2)host.open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_GALLERY));else{page=1;offset=0;}return true;}return false;
+        if(y>=height-142&&y<height-28&&x>=18&&x<462){int dock=Math.max(0,Math.min(3,(int)((x-25)/107)));if(dock==0)host.quickAction(0);else if(dock==1)host.quickAction(1);else if(dock==2)AppBase.launch(host,"Gallery");else{page=1;offset=0;}return true;}return false;
     }
     private boolean longPress(float x,float y){
         if(page==0){int item=homeItem(x,y);ResolveInfo app=favoriteAt(item);

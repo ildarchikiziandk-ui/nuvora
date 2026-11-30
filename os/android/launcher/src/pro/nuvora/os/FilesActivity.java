@@ -1,0 +1,32 @@
+package pro.nuvora.os;
+
+import android.app.AlertDialog;
+import android.content.*;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.*;
+import android.provider.DocumentsContract;
+import android.view.View;
+import android.widget.*;
+import java.util.*;
+
+/** SAF-scoped file manager. No broad storage permission or root access. */
+public class FilesActivity extends AppBase {
+    Uri tree,current;ArrayList<Uri> parents=new ArrayList<Uri>();TextView path;ListView listing;
+    @Override public void onCreate(Bundle b){super.onCreate(b);title("Файлы");root.addView(button("Выбрать папку",new Action(){public void run(){pick();}}));root.addView(button("↑ На уровень выше",new Action(){public void run(){if(!parents.isEmpty()){current=parents.remove(parents.size()-1);refresh();}}}));root.addView(button("+ Папка",new Action(){public void run(){if(current!=null)nameDialog(null);else pick();}}));path=text("Выбери папку и разреши доступ к ней",13);root.addView(path);listing=new ListView(this);root.addView(listing,new LinearLayout.LayoutParams(-1,0,1));
+        if(Build.VERSION.SDK_INT>=21){String saved=getSharedPreferences("files",0).getString("tree",null);if(saved!=null){try{tree=Uri.parse(saved);current=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));refresh();}catch(Exception e){message("Выбери папку повторно");}}}}
+    void pick(){try{if(Build.VERSION.SDK_INT<21){startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*"),82);message("На этой версии Android доступен системный выбор файлов");return;}startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),81);}catch(Exception e){message("Выбор папки недоступен");}}
+    @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);if(result!=RESULT_OK||intent==null||intent.getData()==null)return;if(request==81&&Build.VERSION.SDK_INT>=21){try{tree=intent.getData();int flags=intent.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);getContentResolver().takePersistableUriPermission(tree,flags);getSharedPreferences("files",0).edit().putString("tree",tree.toString()).apply();current=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));parents.clear();refresh();}catch(Exception e){message("Доступ к папке не сохранён");}}else if(request==82)showFile(intent.getData(),"*/*");}
+    static final class Entry{Uri uri;String name,mime;long size;boolean directory;}
+    void refresh(){if(current==null||Build.VERSION.SDK_INT<21)return;listing.setAdapter(null);try{Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(current));ArrayList<Entry> entries=new ArrayList<Entry>();try(Cursor c=getContentResolver().query(children,new String[]{"document_id","_display_name","mime_type","_size"},null,null,null)){if(c!=null)while(c.moveToNext()&&entries.size()<1000){Entry e=new Entry();e.uri=DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0));e.name=c.getString(1);e.mime=c.getString(2);e.directory=DocumentsContract.Document.MIME_TYPE_DIR.equals(e.mime);e.size=c.getLong(3);entries.add(e);}}
+        Collections.sort(entries,new Comparator<Entry>(){public int compare(Entry a,Entry b){if(a.directory!=b.directory)return a.directory?-1:1;return a.name.compareToIgnoreCase(b.name);}});path.setText("Файлов и папок: "+entries.size()+" · удерживай для действий");
+        final ArrayList<Entry> shown=entries;ArrayList<String> names=new ArrayList<String>();for(Entry e:shown)names.add((e.directory?"▸  ":"")+e.name+(e.directory?"":"  ·  "+(e.size/1024)+" КБ"));
+        listing.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,names));
+        listing.setOnItemClickListener(new AdapterView.OnItemClickListener(){public void onItemClick(AdapterView<?> parent,View v,int position,long id){Entry e=shown.get(position);if(e.directory){parents.add(current);current=e.uri;refresh();}else showFile(e.uri,e.mime);}});
+        listing.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener(){public boolean onItemLongClick(AdapterView<?> parent,View v,int position,long id){final Entry e=shown.get(position);new AlertDialog.Builder(FilesActivity.this).setTitle(e.name).setItems(new String[]{"Переименовать","Удалить"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(w==0)nameDialog(e);else confirm("Удалить «"+e.name+"»?","Удаление выполняет выбранный провайдер файлов. Отмена удаления не предусмотрена.",new Action(){public void run(){try{if(!DocumentsContract.deleteDocument(getContentResolver(),e.uri))throw new Exception();refresh();}catch(Exception ex){message("Удаление не поддерживается или запрещено");}}});}}).show();return true;}});
+        if(entries.isEmpty())path.setText("Папка пуста");
+
+    }catch(Exception e){path.setText("Нет доступа. Выбери папку повторно.");}}
+    void nameDialog(final Entry e){final EditText name=input("Имя");if(e!=null)name.setText(e.name);final AlertDialog d=new AlertDialog.Builder(this).setTitle(e==null?"Новая папка":"Переименовать").setView(name).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create();d.show();d.getButton(-1).setOnClickListener(new View.OnClickListener(){public void onClick(View v){String value=name.getText().toString().trim();if(value.isEmpty()||value.length()>180||value.contains("/")||value.equals(".")||value.equals("..")){name.setError("Проверь имя");return;}try{Uri made=e==null?DocumentsContract.createDocument(getContentResolver(),current,DocumentsContract.Document.MIME_TYPE_DIR,value):DocumentsContract.renameDocument(getContentResolver(),e.uri,value);if(made==null)throw new Exception();refresh();d.dismiss();}catch(Exception ex){name.setError("Провайдер не разрешил изменение");}}});}
+    void showFile(Uri uri,String mime){if("application/vnd.android.package-archive".equals(mime)){startActivity(new Intent(this,HomeActivity.class).setAction("pro.nuvora.os.INSTALL_SELECTED").setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));return;}open(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,mime==null?"*/*":mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}
+}

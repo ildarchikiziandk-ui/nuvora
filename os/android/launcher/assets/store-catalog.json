@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "repo": "https://f-droid.org/repo/",
+  "repoSignerSha256": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+  "indexJarSha256": "d5246cc3b0514986cdd67776850b90d8049b26a42ca532e945aa6e01a2226516",
+  "timestamp": 1795901290851,
+  "apps": [
+    {
+      "package": "org.fdroid.fdroid",
+      "name": "F-Droid",
+      "license": "GPL-3.0-or-later",
+      "source": "https://gitlab.com/fdroid/fdroidclient",
+      "website": "https://f-droid.org/packages/org.fdroid.fdroid/",
+      "versions": [
+        {
+          "versionCode": 2000053,
+          "versionName": "2.0.3",
+          "hash": "dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959",
+          "size": 12774751,
+          "minSdkVersion": 24,
+          "apkName": "org.fdroid.fdroid_2000053.apk",
+          "signer": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 2000052,
+          "versionName": "2.0.2",
+          "hash": "19d51fad482239f6df6a99120e34513667e9a86d136dafdc4a211a68c3327b52",
+          "size": 12569951,
+          "minSdkVersion": 24,
+          "apkName": "org.fdroid.fdroid_2000052.apk",
+          "signer": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 2000051,
+          "versionName": "2.0.1",
+          "hash": "83d3fe522281c3cb89fce3bc05038f81b3c3b32c108536941f184c5f9bb53778",
+          "size": 12537183,
+          "minSdkVersion": 24,
+          "apkName": "org.fdroid.fdroid_2000051.apk",
+          "signer": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "org.fossify.notes",
+      "name": "Fossify Notes",
+      "license": "GPL-3.0-only",
+      "source": "https://github.com/FossifyOrg/Notes",
+      "website": "https://f-droid.org/packages/org.fossify.notes/",
+      "versions": [
+        {
+          "versionCode": 13,
+          "versionName": "1.7.0",
+          "hash": "5a56e0e39cc488e1f3b947d3801006d3b7450ec73c67f03195c64c5fd3b6bced",
+          "size": 9528948,
+          "minSdkVersion": 26,
+          "apkName": "org.fossify.notes_13.apk",
+          "signer": "affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 12,
+          "versionName": "1.6.0",
+          "hash": "7dd0d7188a57d9678dffa8d0742a3a493c4d779c8238ffaa7da999ab62172daf",
+          "size": 9449454,
+          "minSdkVersion": 26,
+          "apkName": "org.fossify.notes_12.apk",
+          "signer": "affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 11,
+          "versionName": "1.5.0",
+          "hash": "ab76d38b928e2fbc1a1835eb698b3d09251c7f22781323aa7fe4cae9bdf05445",
+          "size": 9239740,
+          "minSdkVersion": 26,
+          "apkName": "org.fossify.notes_11.apk",
+          "signer": "affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "org.fossify.musicplayer",
+      "name": "Fossify Music",
+      "license": "GPL-3.0-only",
+      "source": "https://github.com/FossifyOrg/Music-Player",
+      "website": "https://f-droid.org/packages/org.fossify.musicplayer/",
+      "versions": [
+        {
+          "versionCode": 19,
+          "versionName": "1.8.6",
+          "hash": "bdc2adc4e75399838eebda71b53906902ab7db2df8674d9f8700bb85b17c7b92",
+          "size": 11115855,
+          "minSdkVersion": 26,
+          "apkName": "org.fossify.musicplayer_19.apk",
+          "signer": "affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 18,
+          "versionName": "1.8.5",
+          "hash": "61fdf0bb71cb3a809960e59a5872030f16c799a0c0f285115a6f40f7fa5012c0",
+          "size": 11148309,
+          "minSdkVersion": 26,
+          "apkName": "org.fossify.musicplayer_18.apk",
+          "signer": "affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 17,
+          "versionName": "1.8.4",
+          "hash": "ddac49843267914b39c6340c2b050c0d6a597232d8586a34166cac34d095b1fc",
+          "size": 11147453,
+          "minSdkVersion": 26,
+          "apkName": "org.fossify.musicplayer_17.apk",
+          "signer": "affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "com.termux",
+      "name": "Termux",
+      "license": "GPL-3.0-only",
+      "source": "https://github.com/termux/termux-app",
+      "website": "https://f-droid.org/packages/com.termux/",
+      "versions": [
+        {
+          "versionCode": 1002,
+          "versionName": "0.118.3",
+          "hash": "e6265a57eb5ca363808488e3b01955958bed93bc0c8a0d281849b363b11027ec",
+          "size": 113880067,
+          "minSdkVersion": 24,
+          "apkName": "com.termux_1002.apk",
+          "signer": "228fb2cfe90831c1499ec3ccaf61e96e8e1ce70766b9474672ce427334d41c42",
+          "abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "org.videolan.vlc",
+      "name": "VLC",
+      "license": "GPL-3.0-only",
+      "source": "https://code.videolan.org/videolan/vlc-android",
+      "website": "https://f-droid.org/packages/org.videolan.vlc/",
+      "versions": [
+        {
+          "versionCode": 13070208,
+          "versionName": "3.7.2",
+          "hash": "727693d59c4d678c046386812a103209a25423460c9d22e38e12460f12402ab6",
+          "size": 51460280,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070208.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 13070207,
+          "versionName": "3.7.2",
+          "hash": "36c6a0be51248cfaa471c28d3160c7106bbc64e4bc71e8455e3d4bf4bf2a05f8",
+          "size": 49592492,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070207.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "x86"
+          ]
+        },
+        {
+          "versionCode": 13070206,
+          "versionName": "3.7.2",
+          "hash": "e748c3e0bb9ec447f3e49f71d5c73e0b48c2c0309faa7fb79806d3afb5601b66",
+          "size": 49645764,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070206.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "arm64-v8a"
+          ]
+        },
+        {
+          "versionCode": 13070205,
+          "versionName": "3.7.2",
+          "hash": "e8ff40c4a1ebc377ec32e22aec69b617c5b25677c1b4735c06b96322257f1aa8",
+          "size": 48048332,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070205.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "armeabi-v7a"
+          ]
+        },
+        {
+          "versionCode": 13070108,
+          "versionName": "3.7.1",
+          "hash": "4a9144fadfd8606cc5c0e9db892fd24846b7b2efeb1630db5377955d1612b119",
+          "size": 49444910,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070108.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 13070107,
+          "versionName": "3.7.1",
+          "hash": "44d46c60f74ac8aa3c94db1ba2b57fc147e26a2b7ef0c33ffae0b7b1d845bd2e",
+          "size": 48158754,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070107.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "x86"
+          ]
+        },
+        {
+          "versionCode": 13070106,
+          "versionName": "3.7.1",
+          "hash": "355ff246a0348c094a256926ea31cbec92701a2faca3d41d49170798c550ee3b",
+          "size": 47990842,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070106.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "arm64-v8a"
+          ]
+        },
+        {
+          "versionCode": 13070105,
+          "versionName": "3.7.1",
+          "hash": "0c316a06fdb44efbdaa9ba7f39c7fd7d5b4efc0e61b2b7a94a008e7625f699cd",
+          "size": 47073346,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070105.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "armeabi-v7a"
+          ]
+        },
+        {
+          "versionCode": 13070008,
+          "versionName": "3.7.0",
+          "hash": "a60901b1273bbed35ec2aa9e29c9ec27c15cb0b341a786622644639d0773c55f",
+          "size": 51394470,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070008.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "x86_64"
+          ]
+        },
+        {
+          "versionCode": 13070007,
+          "versionName": "3.7.0",
+          "hash": "a689ead7608050a577163fa8a12458afd82bfaa5eb3ac663ae3c2ea2add34436",
+          "size": 48220058,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070007.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "x86"
+          ]
+        },
+        {
+          "versionCode": 13070006,
+          "versionName": "3.7.0",
+          "hash": "0c1671a5cb9048dccffcaa0740e9a78d76d83dc924ff7a7d92d37e82ecc24499",
+          "size": 49960882,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070006.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "arm64-v8a"
+          ]
+        },
+        {
+          "versionCode": 13070005,
+          "versionName": "3.7.0",
+          "hash": "dc2a7b4a8c3195292b4d8424f62fa31cdb68dd528c16b034fe8d4a7557faa0c9",
+          "size": 47208378,
+          "minSdkVersion": 17,
+          "apkName": "org.videolan.vlc_13070005.apk",
+          "signer": "80535be61eedb9a03b0476a6f493d496c3498770404339ea7a8000f5e61d22c0",
+          "abis": [
+            "armeabi-v7a"
+          ]
+        }
+      ]
+    }
+  ]
+}

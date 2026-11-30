@@ -80,7 +80,7 @@ public class LauncherFeaturesTest {
             java.lang.reflect.Method top=HomeView.class.getDeclaredMethod("gridTop");top.setAccessible(true);java.lang.reflect.Method step=HomeView.class.getDeclaredMethod("homeStep");step.setAccessible(true);
             float x=(12+(7%cols+.5f)*456/cols)*800/960f+40;float y=((Float)top.invoke(v)+(7/cols)*(Float)step.invoke(v)+20)*800/960f;
             v.onTouchEvent(MotionEvent.obtain(0,0,MotionEvent.ACTION_DOWN,x,y,0));v.onTouchEvent(MotionEvent.obtain(0,1,MotionEvent.ACTION_UP,x,y,0));
-            assertEquals(Intent.ACTION_OPEN_DOCUMENT,Shadows.shadowOf(a).getNextStartedActivityForResult().intent.getAction());
+            assertEquals("pro.nuvora.os.apps.Store",Shadows.shadowOf(a).getNextStartedActivity().getComponent().getClassName());
         }
         a.state.set("columns",4);a.state.set("iconScale",1);a.state.set("textScale",1);a.state.createFolder("Учёба");a.state.createFolder("Инструменты");a.state.createFolder("Общение");a.state.set("note","Продолжить работу над Nuvora");v.page=3;v.draw(new Canvas(image));
         try(FileOutputStream out=new FileOutputStream("build/android/screens/folders.png")){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,out));}

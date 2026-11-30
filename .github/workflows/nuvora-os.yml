@@ -40,7 +40,7 @@ jobs:
         run: os/tools/build-android.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: NuvoraHome-0.6-preview-APK
+          name: NuvoraHome-0.7-preview-APK
           path: os/build/android/NuvoraHome-dev.apk
           if-no-files-found: error
           retention-days: 30
@@ -53,12 +53,13 @@ jobs:
         run: python3 os/tools/test-android.py
       - name: Verify bundled Nuvora input
         run: |
+          python3 os/tests/test_store_input.py
           python3 os/tools/prepare-nuvora.py
           NUVORA_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" python3 os/tests/test_android_inputs.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NuvoraHome-0.6-preview-screens
+          name: NuvoraHome-0.7-preview-screens
           path: os/build/android/screens/*.png
           if-no-files-found: error
           retention-days: 30
