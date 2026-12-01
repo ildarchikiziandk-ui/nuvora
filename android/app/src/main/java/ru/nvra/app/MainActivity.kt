@@ -47,8 +47,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
-/** Свои домены: nvurl.ru (новый сервер после аварии Beget) и nvra.ru (основной) — открываются внутри приложения. */
-private val OWN_HOSTS = setOf("nvra.ru", "www.nvra.ru", "nvurl.ru", "www.nvurl.ru")
+/** Основной домен nvra.pro и прежние адреса Nuvora открываются внутри приложения. */
+private val OWN_HOSTS = setOf("nvra.pro", "www.nvra.pro", "nvra.ru", "www.nvra.ru", "nvurl.ru", "www.nvurl.ru")
 
 class MainActivity : AppCompatActivity() {
 
@@ -141,6 +141,7 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
+                if (openBrowserLink(uri)) return true
                 if (isOwn(uri) || isAuthHost(uri)) return false  // вход через Яндекс идёт внутри приложения, чтобы cookie остались здесь
                 openExternal(uri)
                 return true
@@ -259,7 +260,11 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState)
         } else {
-            web.loadUrl(startUrl(intent))
+            val initial = Uri.parse(startUrl(intent))
+            if (isOwn(initial) && initial.path == "/browser") {
+                web.loadUrl(BuildConfig.SITE_URL)
+                web.post { openBrowserLink(initial) }
+            } else web.loadUrl(initial.toString())
         }
 
         if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) {
@@ -289,6 +294,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         handleCall(intent)
         val data = intent.data
+        if (data != null && openBrowserLink(data)) return
         if (data != null && isOwn(data)) web.loadUrl(data.toString())
         else safePath(intent.getStringExtra(NotifyWorker.EXTRA_PATH))?.let { web.loadUrl(it) }
     }
@@ -392,9 +398,22 @@ class MainActivity : AppCompatActivity() {
         return if (isOwn(Uri.parse(url))) url else null
     }
 
+    private fun openBrowserLink(uri: Uri): Boolean {
+        if (!isOwn(uri) || uri.path != "/browser") return false
+        val browser = Intent(this, ru.nvra.app.browser.BrowserActivity::class.java)
+        uri.getQueryParameter("url")?.let { raw ->
+            val target = Uri.parse(raw)
+            if (target.scheme in setOf("http", "https") && target.host != null && target.userInfo == null) browser.data = target
+        }
+        startActivity(browser)
+        return true
+    }
+
     private fun openExternal(uri: Uri) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            if (uri.scheme in setOf("http", "https")) {
+                startActivity(Intent(this, ru.nvra.app.browser.BrowserActivity::class.java).setData(uri))
+            } else startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show()
         }

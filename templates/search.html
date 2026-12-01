@@ -2,6 +2,7 @@
 {% from "partials/macros.html" import post_card, user_row %}
 {% block title %}{% if query %}«{{ query }}» — {% endif %}Поиск — {{ brand }}{% endblock %}
 {% block content %}
+<a class="chip" href="/find?q={{ query|urlencode }}">{{ icon("globe", "i in") }} Искать в интернете · Nuvora Search</a>
 <form method="get" action="/search" class="card"><div class="row"><input type="search" name="q" value="{{ query }}" placeholder="Люди, посты, #теги…" autofocus style="margin:0"><input type="hidden" name="type" value="{{ type }}"><button class="btn">Найти</button></div></form>
 <div class="tabs">{% for k, l in [("all","Всё"),("users","Люди"),("posts","Посты"),("tags","Теги")] %}<a href="/search?q={{ query|urlencode }}&type={{ k }}" class="{% if type == k %}active{% endif %}">{{ l }}</a>{% endfor %}</div>
 {% if query and type in ("all", "posts") %}

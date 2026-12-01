@@ -1,0 +1,13 @@
+services:
+  searxng:
+    image: searxng/searxng@sha256:7d1e975e820c560e7779ed6b6e60d813027211b43114f2cc2b41ce4b065f5f23
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./runtime:/etc/searxng:rw
+      - search-cache:/var/cache/searxng:rw
+    mem_limit: 512m
+    cpus: 1.0
+volumes:
+  search-cache:

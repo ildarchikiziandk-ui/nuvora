@@ -28,3 +28,10 @@ static/packs/v3/map/tiles/
 static/packs/v3/map/tiles.tmp/
 static/packs/v3/map/tiles.old/
 map-tiles.log
+
+# Nuvora Search runtime index and crawler state
+data/search/
+# Generated SearXNG secrets/config
+/deploy/search/runtime/
+
+/browser/build/

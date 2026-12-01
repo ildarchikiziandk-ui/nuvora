@@ -20,14 +20,25 @@
 
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Nuvora">
 
+        <activity android:name=".browser.BrowserActivity" android:label="Nuvora Browser" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/><data android:scheme="https"/>
+            </intent-filter>
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.APP_BROWSER"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+        </activity>
+        <activity android:name=".browser.InstallActivity" android:exported="false"/>
+        <provider android:name=".browser.BrowserPackagesProvider" android:authorities="${applicationId}.browser.packages" android:exported="false" android:grantUriPermissions="true"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -42,6 +53,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="nvra.pro" />
                 <data android:scheme="https" android:host="nvra.ru" />
                 <data android:scheme="https" android:host="www.nvra.ru" />
                 <data android:scheme="https" android:host="nvurl.ru" />
