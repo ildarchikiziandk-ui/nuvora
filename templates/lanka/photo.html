@@ -1,0 +1,13 @@
+{% extends "lanka/base.html" %}
+{% block body %}
+<a class="back" href="/lanka/gallery">← Фотоальбомы</a>
+<header class="heading"><div><h1>{{ photo.title }}</h1><p>{{ photo.album }}</p></div></header>
+<figure class="photo-view"><img src="/lanka/files/{{ photo.id }}" alt="{{ photo.title }}"><figcaption>{{ photo.caption }}</figcaption></figure>
+<div class="actions">
+{% if photo.downloadable or photo.member_id == member.id or member.role == 'admin' %}<a class="button secondary" href="/lanka/files/{{ photo.id }}?save=true">Скачать</a>{% endif %}
+<form method="post" action="/lanka/favorite/photo/{{ photo.id }}">{{ token() }}<button class="button secondary" name="{{ 'remove' if favorite else 'add' }}" value="1">{{ 'Убрать из избранного' if favorite else 'В избранное' }}</button></form>
+{% if photo.member_id == member.id or member.role == 'admin' %}<form method="post" action="/lanka/files/{{ photo.id }}/remove" data-confirm="Удалить эту фотографию?">{{ token() }}<button class="link-button">Удалить</button></form>{% endif %}
+</div>
+<section class="card"><h2>Комментарии</h2>{% for body, author in comments %}<article class="line"><div><b>{{ author }}</b><p>{{ body }}</p></div></article>{% endfor %}
+<form method="post" class="stack">{{ token() }}<label>Комментарий<textarea name="body" maxlength="1000" required></textarea></label><button class="button">Опубликовать комментарий</button></form></section>
+{% endblock %}

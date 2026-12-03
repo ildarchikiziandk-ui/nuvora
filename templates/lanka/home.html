@@ -1,0 +1,35 @@
+{% extends "lanka/base.html" %}
+{% from "lanka/macros.html" import card %}
+{% block body %}
+<section class="hero">
+  <picture><source media="(max-width: 700px)" srcset="/static/lanka/galle-740.webp"><img src="/static/lanka/galle-1500.webp" alt="Побережье Галле" fetchpriority="high"></picture>
+  <div class="hero-copy"><p>Private Family Travel Guide</p><h1>Sri Lanka 2027</h1>
+  {% if state.trip %}<p class="dates">{{ state.trip.starts.strftime('%d.%m') }} — {{ state.trip.ends.strftime('%d.%m.%Y') }}</p>{% endif %}</div>
+  <a class="credit" href="https://commons.wikimedia.org/wiki/File:Galle_Lighthouse_1.jpg" rel="noopener noreferrer">Philip Nalangan · CC BY 4.0 · кадрирование</a>
+</section>
+<header class="heading"><div><h2>{{ member.name }}, {% if state.phase == 'after' %}добро пожаловать в архив{% else %}добро пожаловать{% endif %}</h2>
+<p>{{ family.name + ' · ' if family else '' }}{{ member.starts.strftime('%d.%m') }} — {{ member.ends.strftime('%d.%m.%Y') }}</p></div><time data-colombo>Шри-Ланка</time></header>
+{% if state.phase == "before" %}
+<div class="dashboard">
+<section class="card"><span class="muted">До начала вашего путешествия</span><strong class="metric">{{ state.days_left }}</strong><span>дней</span></section>
+{% if route_ok and state.next_row %}<section class="card"><span class="muted">Ближайшее событие</span><h3><a href="/lanka/item/{{ state.next_row.id }}">{{ state.next_row.title }}</a></h3><time>{{ state.next_row.day.strftime('%d.%m') }}</time></section>{% endif %}
+{% if allowed(member,'checklists') %}<section class="card"><span class="muted">Подготовка</span><strong class="metric">{{ done }} / {{ total }}</strong><a href="/lanka/checklists">Открыть чек-листы</a></section>{% endif %}
+</div>
+{% if route_ok and state.days_left <= 15 and state.next_row and state.next_row.data.lat %}
+<section class="card" data-weather><span class="muted">Прогноз на ближайший день маршрута</span><p>Загружаем прогноз…</p><a href="https://open-meteo.com/" rel="noopener noreferrer">Open-Meteo</a></section>{% endif %}
+{% elif state.phase == "travel" %}
+<div class="dashboard">
+<section class="card"><span class="muted">День путешествия</span><strong class="metric">{{ state.day_index }}</strong>{% if route_ok %}{% for row in state.today_rows %}<p>{{ row.data.area|default(row.title) }}</p>{% endfor %}{% endif %}</section>
+{% if route_ok and state.today_rows and state.today_rows[0].data.lat %}<section class="card" data-weather><span class="muted">Погода по маршруту</span><p>Загружаем прогноз…</p><a href="https://open-meteo.com/" rel="noopener noreferrer">Open-Meteo</a></section>{% endif %}
+<section class="card"><h3>Быстрые действия</h3>{% if allowed(member,'map') %}<p><a href="/lanka/map">Карта</a></p>{% endif %}
+{% for driver in drivers %}<p><a href="/lanka/item/{{ driver.id }}">Связаться с водителем · {{ driver.title }}</a></p>{% endfor %}
+{% if allowed(member,'hotels') %}<p><a href="/lanka/hotels">Отели и контакты</a></p>{% endif %}</section>
+</div>
+{% if route_ok %}<div class="columns"><section><h2>Сегодня</h2>{% for row in state.today_rows %}{{ card(row,statuses) }}{% else %}<p>Событий нет.</p>{% endfor %}</section><section><h2>Завтра</h2>{% for row in state.tomorrow_rows %}{{ card(row,statuses) }}{% else %}<p>Событий нет.</p>{% endfor %}</section></div>{% endif %}
+{% elif state.phase == "after" %}
+<div class="actions">{% for key in ['route','gallery','budget','profile'] if allowed(member,key) %}<a class="button secondary" href="{{ path(key) }}">{{ nav[key] }}</a>{% endfor %}</div>
+{% else %}<p class="notice">После загрузки программы здесь появится план поездки.</p>{% endif %}
+{% if stays %}<section><h2>Где останавливаемся</h2><div class="dashboard">{% for row in stays %}{{ card(row,statuses) }}{% endfor %}</div></section>{% endif %}
+{% if excursions and state.phase == 'travel' %}<section><h2>Ближайшие экскурсии</h2><div class="dashboard">{% for row in excursions %}{{ card(row,statuses) }}{% endfor %}</div></section>{% endif %}
+{% if announcements %}<section><h2>Последние объявления</h2>{% if unread %}<p><a href="/lanka/announcements">Новых объявлений: {{ unread }}</a></p>{% endif %}<div class="dashboard">{% for row in announcements %}{{ card(row,statuses) }}{% endfor %}</div></section>{% endif %}
+{% endblock %}

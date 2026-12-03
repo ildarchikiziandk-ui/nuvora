@@ -1,0 +1,23 @@
+{% extends "lanka/base.html" %}
+{% block title %}Вход{% endblock %}
+{% block main_class %}login{% endblock %}
+{% block body %}
+<figure class="login-art">
+  <picture><source media="(max-width: 700px)" srcset="/static/lanka/galle-740.webp"><img src="/static/lanka/galle-1500.webp" alt="Маяк на побережье Галле, Шри-Ланка" fetchpriority="high"></picture>
+  <figcaption>Галле, Шри-Ланка · <a href="https://commons.wikimedia.org/wiki/File:Galle_Lighthouse_1.jpg" rel="noopener noreferrer">Philip Nalangan</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. Кадрирование.</figcaption>
+</figure>
+<section class="login-panel">
+  <div class="brand">Sri Lanka <span>2027</span><small>Private Family Travel Guide</small></div>
+  <h1>Вход в путеводитель</h1>
+  {% if error %}<p role="alert" class="notice">{{ error }}</p>{% endif %}
+  <form method="post" action="/lanka/login" class="stack">
+    {{ token() }}
+    <label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required autofocus></label>
+    <label>Пароль<input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+    <button class="link-button" type="button" data-password="login-password" aria-controls="login-password">Показать пароль</button>
+    <label class="inline"><input name="remember" type="checkbox" value="1"> Запомнить меня</label>
+    <button class="button" type="submit">Войти</button>
+  </form>
+  <label class="theme-label">Тема <select data-theme-select><option value="auto">Как на устройстве</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
+</section>
+{% endblock %}

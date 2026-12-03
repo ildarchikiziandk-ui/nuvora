@@ -152,6 +152,12 @@ async def security_middleware(request: Request, call_next):
     if not config.SECRET_CHATS_ENABLED and request.url.path in ("/static/js/gost.js", "/static/js/secret.js"):
         return PlainTextResponse("Not found", status_code=404)
     path = request.url.path
+    lanka = path == "/lanka" or path.startswith("/lanka/") or path == "/admin/lanka"
+    if lanka and request.method == "POST":
+        size = request.headers.get("content-length", "")
+        if not re.fullmatch(r"[0-9]{1,9}", size) or int(size) > 9 * 1024 * 1024:
+            return PlainTextResponse("Размер запроса превышает допустимый.", status_code=413,
+                                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
     if config.SHORT_DOMAIN and _norm_host(request.headers.get("host", "")) == config.SHORT_DOMAIN:
         return RedirectResponse(short_target(path, request.url.query), status_code=302)
     from packs.v3 import site
@@ -201,7 +207,7 @@ async def security_middleware(request: Request, call_next):
     age_allowed = {"/signup/finish", "/logout", "/login", "/privacy", "/terms", "/consent",
                    "/consent/accept", "/consent/public", "/consent/public/accept", "/support",
                    "/delete-account", "/settings/delete_account", "/settings/data", "/export-data"}
-    if request.cookies.get(AUTH_COOKIE) and path not in age_allowed and not path.startswith(("/static/", "/i18n/")):
+    if request.cookies.get(AUTH_COOKIE) and path not in age_allowed and not path.startswith(("/static/", "/i18n/")) and (not lanka or path == "/admin/lanka"):
         with SessionLocal() as age_db:
             unfinished = incomplete(auth_routes.auth._resolve_user(request, age_db))
         if unfinished:
@@ -210,6 +216,17 @@ async def security_middleware(request: Request, call_next):
             return JSONResponse({"ok": False, "error": "Завершите регистрацию и укажите дату рождения.",
                                  "next": "/signup/finish"}, status_code=403)
     response = await call_next(request)
+    if lanka:
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: https:; connect-src 'self'; object-src 'none'; "
+            "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        )
+        if path == "/lanka/map":
+            response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self)"
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -290,6 +307,15 @@ def _error_page(request: Request, code: int, title: str, text: str):
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error(request: Request, exc: StarletteHTTPException):
+    path = request.url.path
+    if path == "/lanka" or path.startswith("/lanka/") or path == "/admin/lanka":
+        message = {401: "Войдите в путеводитель.", 403: "Обновите страницу и повторите действие.",
+                   404: "Страница недоступна.", 409: "Это действие сейчас недоступно.",
+                   503: "Файл временно недоступен."}.get(exc.status_code, "Не удалось обработать запрос.")
+        if path.startswith(("/lanka/api/", "/lanka/files/")):
+            return JSONResponse({"error": message}, status_code=exc.status_code, headers=exc.headers)
+        from packs.lanka.web import fail
+        return fail(request, None, message, exc.status_code)
     if exc.status_code == 404:
         return _error_page(request, 404, "Страница не найдена", "Возможно, её удалили или ссылка неверна.")
     if exc.status_code == 405:

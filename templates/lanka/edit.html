@@ -1,0 +1,24 @@
+{% extends "lanka/base.html" %}
+{% block title %}Редактор программы{% endblock %}
+{% block body %}
+<a class="back" href="/lanka/admin/{{ kind }}">← {{ kinds[kind] }}</a>
+<header class="heading"><div><h1>{{ entry.title if entry else 'Новая запись' }}</h1>{% if entry %}<p>Запись №{{ entry.id }}{% if entry.draft %} · черновик{% endif %}</p>{% endif %}</div>{% if entry and entry.published %}<a href="/lanka/item/{{ entry.id }}">Открыть опубликованную</a>{% endif %}</header>
+<form method="post" action="/lanka/admin/edit/{{ kind }}/{{ entry.id if entry else 0 }}" class="stack card">{{ token() }}
+<input type="hidden" name="version" value="{{ entry.version if entry else 0 }}">
+<div class="field-grid"><label>Название<input name="title" value="{{ state.title|default('') }}" maxlength="180" required></label>
+<label>Дата<input name="day" type="date" value="{{ state.day|default('') }}"></label>
+{% if member.role == 'admin' %}<label>Доступ семьи<select name="family_id"><option value="">Все семьи</option>{% for family in families %}<option value="{{ family.id }}" {% if state.family_id == family.id %}selected{% endif %}>{{ family.name }}</option>{% endfor %}</select></label>{% endif %}
+<label>Статус<select name="status">{% for key,label in statuses.items() %}<option value="{{ key }}" {% if state.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></div>
+<label>Описание<textarea name="body" rows="8" maxlength="20000">{{ state.body|default('') }}</textarea></label>
+<div class="field-grid">{% for key,label in fields.items() %}
+<label>{{ label }}{% if key in ['options','waypoints','rain','rest','food','bring','safety','nearby','options','phrase'] %}<textarea name="field_{{ key }}" rows="2" maxlength="3000">{{ state.data.get(key,'') }}</textarea>{% else %}<input name="field_{{ key }}" value="{{ state.data.get(key,'') }}" maxlength="3000">{% endif %}</label>
+{% endfor %}</div>
+<h2>Источник и проверка</h2><div class="field-grid">
+<label>Источник<input name="source" value="{{ state.source|default('') }}" maxlength="180"></label>
+<label>Ссылка<input name="source_url" value="{{ state.source_url|default('') }}" type="url" maxlength="1000"></label>
+<label>Дата проверки<input name="checked" value="{{ state.checked|default('') }}" type="date"></label>
+<label>Примечание<textarea name="note" rows="2" maxlength="3000">{{ state.note|default('') }}</textarea></label>
+</div><label>Видимость после сохранения<select name="published"><option value="1" {% if state.published|default(true) %}selected{% endif %}>Опубликовать</option><option value="0" {% if not state.published|default(true) %}selected{% endif %}>Скрыть запись</option></select></label>
+<div class="actions"><button name="operation" value="publish" class="button">Сохранить изменения</button><button name="operation" value="draft" class="button secondary">Сохранить черновик</button></div></form>
+{% if versions %}<section class="card"><h2>Предыдущие версии</h2>{% for version in versions %}<form method="post" action="/lanka/admin/edit/{{ kind }}/{{ entry.id }}" class="line" data-confirm="Восстановить эту версию?">{{ token() }}<input type="hidden" name="version" value="{{ entry.version }}"><input type="hidden" name="revision" value="{{ version.id }}"><span>{{ version.created.strftime('%d.%m.%Y %H:%M') }} (UTC) · {{ version.snapshot.title }}</span><button class="button secondary" name="operation" value="restore">Восстановить</button></form>{% endfor %}</section>{% endif %}
+{% endblock %}

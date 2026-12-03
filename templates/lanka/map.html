@@ -1,0 +1,11 @@
+{% extends "lanka/base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/lanka/leaflet.css"><script defer src="/static/lanka/leaflet.js"></script><script defer src="/static/lanka/map.js?v={{ static_v }}"></script>{% endblock %}
+{% block body %}
+<header class="heading"><div><h1>Карта Шри-Ланки</h1><p>Места и маршруты поездки</p></div><button class="button secondary" type="button" data-locate>Моё местоположение</button></header>
+<div class="map-layout">
+<section aria-label="Карта"><div id="map" data-map="{{ map_data|tojson|forceescape }}"></div><p data-map-status role="status"></p></section>
+<aside class="card stack map-controls"><label>Категория<select data-map-filter><option value="">Все места</option>{% for key,value in map_types.items() %}<option value="{{ key }}">{{ value }}</option>{% endfor %}</select></label>
+<label>Маршрут<select data-map-route><option value="">Выбрать маршрут</option>{% for row in map_data.routes %}<option value="{{ row.id }}">{{ row.title }}</option>{% endfor %}</select></label><label class="inline"><input type="checkbox" data-map-return disabled> Обратное направление</label><button class="button" type="button" data-map-show>Проложить по дорогам</button>
+<ul class="legend">{% for key,value in directions.items() %}<li><i data-color="{{ key }}"></i>{{ value }}</li>{% endfor %}</ul></aside>
+</div>
+{% endblock %}

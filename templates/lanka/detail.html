@@ -1,0 +1,44 @@
+{% extends "lanka/base.html" %}
+{% from "lanka/macros.html" import image %}
+{% block title %}{{ row.title }}{% endblock %}
+{% block body %}
+<a class="back" href="{{ path(section) }}">← {{ nav[section] }}</a>
+<header class="heading"><div><h1>{{ row.title }}</h1><p>{% if row.day %}{{ row.day.strftime('%d.%m.%Y') }} · {% endif %}{{ statuses[row.status] }}</p></div>
+{% if member.role == 'admin' or (member.role == 'organizer' and row.kind in ['route','excursions','announcements','polls','transport','places'] and not row.family_id) %}
+<a class="button secondary" href="/lanka/admin/edit/{{ row.kind }}/{{ row.id }}">Редактировать</a>{% endif %}</header>
+{% if row.kind == 'route' and not personal_day %}<p class="notice">Другая часть маршрута, вне вашей личной программы.</p>{% endif %}
+{{ image(row) }}
+{% if row.body %}<div class="card prose">{{ row.body }}</div>{% endif %}
+{% if row.kind == 'route' and allowed(member,'map') %}
+<div class="actions">{% for transfer in map_routes %}<a class="button secondary" href="/lanka/map?route={{ transfer.id }}">{{ transfer.title }}</a>{% else %}<a class="button secondary" href="/lanka/map">К карте путешествия</a>{% endfor %}</div>{% endif %}
+{% if related %}<section class="card"><h2>Места и занятия</h2><ul>{% for item in related %}<li><a href="/lanka/item/{{ item.id }}">{{ item.title }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% if directions %}<div class="actions"><a class="button secondary" href="{{ directions }}" rel="noopener noreferrer">Маршрут в Google Maps</a>{% if allowed(member,'map') and row.kind != 'route' and row.data.lat %}<a href="/lanka/map?selected={{ row.id }}">На карте портала</a>{% endif %}</div>{% endif %}
+{% if leave_at %}<section class="card"><h2>Рекомендуемое время выезда</h2><p>{{ leave_at.strftime('%d.%m.%Y %H:%M') }} по времени Шри-Ланки</p></section>{% endif %}
+{% if row.data %}
+<dl class="facts">{% for key,label in fields.items() if row.data.get(key) and key not in ['lat','lon','map_order','waypoints','return','color','profile','english','flight_id','transport_id','candidate','place_ids','image','image_url','credit','options','multiple','closed','for_children','exclude_families'] %}
+<div><dt>{{ 'Примерное время' if key == 'time' else label }}</dt><dd>{% if key.endswith('_url') %}<a href="{{ row.data[key] }}" rel="noopener noreferrer">Открыть</a>
+{% elif key == 'phrase' %}<span id="phrase">{{ row.data[key] }}</span> <button class="link-button" type="button" data-copy="phrase">Скопировать</button>
+{% elif key == 'phone' and row.data[key].replace('+','').replace(' ','').replace('-','').isdigit() %}<a href="tel:{{ row.data[key]|replace(' ','')|replace('-','') }}">{{ row.data[key] }}</a>
+{% else %}{{ row.data[key] }}{% endif %}</dd></div>{% endfor %}</dl>
+{% endif %}
+{% if row.kind == 'polls' %}
+<section class="card"><h2>Голосование</h2><p>Проголосовало: {{ voters }}</p>
+<form method="post" action="/lanka/choice/{{ row.id }}" class="stack">{{ token() }}
+{% for option in options %}<label class="line"><span class="inline"><input name="value" type="{{ 'checkbox' if yes(row.data.multiple) else 'radio' }}" value="{{ option }}" {% if option in mine %}checked{% endif %} {% if yes(row.data.closed) or row.status == 'cancelled' %}disabled{% endif %}>{{ option }}</span><b>{{ votes[option] }}</b></label>{% endfor %}
+{% if not yes(row.data.closed) and row.status != 'cancelled' %}<button class="button">Сохранить голос</button>{% else %}<p>Голосование завершено.</p>{% endif %}</form></section>
+{% elif row.kind == 'excursions' %}
+<section class="card"><h2>Участие</h2>
+{% if not member.child and row.status != 'cancelled' and (not row.day or member.starts <= row.day <= member.ends) %}
+<form method="post" action="/lanka/choice/{{ row.id }}" class="actions">{{ token() }}{% for value,label in rsvp.items() %}<button class="button {{ '' if mine == value else 'secondary' }}" name="value" value="{{ value }}">{{ label }}</button>{% endfor %}</form>{% endif %}
+<p>Записались: {{ adults }} взрослых, {{ children }} детей</p>
+{% if not member.child and registered %}<ul>{% for name, child in registered %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
+{% if member.role in ['admin','organizer'] and estimate is not none %}<p>Предварительно на группу: {{ estimate }} ₽</p>{% endif %}
+{% if eligible and row.status != 'cancelled' %}<details><summary>Обновить участие за члена группы</summary><form method="post" action="/lanka/choice/{{ row.id }}" class="actions">{{ token() }}<label>Участник<select name="participant">{% for id,name,child in eligible %}<option value="{{ id }}">{{ name }}{{ ' · ребёнок' if child else '' }}</option>{% endfor %}</select></label><label>Решение<select name="value">{% for value,label in rsvp.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label><button class="button secondary">Сохранить</button></form></details>{% endif %}</section>
+{% elif row.kind == 'restaurants' %}
+<section class="card"><h2>Моя оценка</h2><form method="post" action="/lanka/favorite/restaurant/{{ row.id }}" class="actions">{{ token() }}
+<label>Оценка<select name="rating"><option value="">Выбрать</option>{% for n in range(1,6) %}<option {% if favorite and favorite.rating == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+<button class="button">Сохранить в избранное</button>{% if favorite %}<button name="remove" value="1" class="link-button">Убрать из избранного</button>{% endif %}</form></section>
+{% endif %}
+{% if row.source or row.source_url or row.checked or row.note %}
+<section class="source"><h2>Источник и проверка</h2><p>{% if row.source_url %}<a href="{{ row.source_url }}" rel="noopener noreferrer">{{ row.source or 'Открыть источник' }}</a>{% else %}{{ row.source }}{% endif %}{% if row.checked %} · {{ row.checked.strftime('%d.%m.%Y') }}{% endif %}</p><p>{{ row.note }}</p></section>{% endif %}
+{% endblock %}

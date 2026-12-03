@@ -1,0 +1,13 @@
+{% macro image(row) %}
+{% if row.data.image %}<figure class="entry-image"><img src="{{ row.data.image }}" alt="{{ row.title }}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+<figcaption><a href="{{ row.data.image_url }}" rel="noopener noreferrer">{{ row.data.credit }}</a></figcaption></figure>{% endif %}
+{% endmacro %}
+{% macro card(row, statuses) %}
+<article class="card record" data-filter="{{ row.data.category|default('') }} {{ row.data.area|default('') }}" data-rating="{{ row.data.rating|default('') }}" data-nightly="{{ row.data.nightly|default('') }}">
+  {% if row.day %}<time datetime="{{ row.day.isoformat() }}">{{ row.day.strftime('%d.%m') }}</time>{% endif %}
+  <h3><a href="/lanka/item/{{ row.id }}">{{ row.title }}</a></h3>
+  {% if row.data.area %}<p class="muted">{{ row.data.area }}</p>{% endif %}
+  {% if row.body %}<p>{{ row.body|truncate(210, true) }}</p>{% endif %}
+  {% if row.status != 'confirmed' %}<span class="status">{{ statuses[row.status] }}</span>{% endif %}
+</article>
+{% endmacro %}

@@ -28,6 +28,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname === '/lanka' || url.pathname.startsWith('/lanka/') || url.pathname === '/admin/lanka') return;
   if (req.headers.has('range') || url.pathname.startsWith('/static/promo/') || url.pathname.startsWith('/download/')) return;  // видео и скачивания — напрямую
   if (url.pathname.startsWith('/static/') || (url.pathname.startsWith('/i18n/') && url.search)) {
     // статика (и переведённые скрипты с ?v=): сначала кэш, потом сеть

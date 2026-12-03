@@ -1,0 +1,11 @@
+{% extends "lanka/base.html" %}
+{% block main_class %}single{% endblock %}
+{% block body %}
+<a class="back" href="/admin">← Админ-панель Nuvora</a>
+<section class="card"><h1>Первый администратор Sri Lanka 2027</h1>
+<form method="post" action="/admin/lanka" class="stack">{{ token() }}
+<label>Имя и фамилия<input name="name" maxlength="100" required></label><label>Логин<input name="login" minlength="3" maxlength="40" required autocomplete="off"></label>
+<label>Временный пароль<input name="password" type="password" minlength="12" maxlength="72" required autocomplete="new-password"></label>
+<div class="field-grid"><label>Начало участия<input name="starts" type="date" value="{{ trip.starts if trip else '' }}" required></label><label>Окончание участия<input name="ends" type="date" value="{{ trip.ends if trip else '' }}" required></label></div>
+<button class="button">Создать администратора</button></form></section>
+{% endblock %}

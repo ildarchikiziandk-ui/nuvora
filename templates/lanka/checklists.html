@@ -1,0 +1,13 @@
+{% extends "lanka/base.html" %}
+{% block body %}
+<header class="heading"><div><h1>Чек-листы</h1><p>{{ rows|selectattr('done')|list|length }} из {{ rows|length }} выполнено</p></div></header>
+<details class="card"><summary>Добавить задачу</summary><form method="post" class="stack">{{ token() }}<label>Задача<input name="title" maxlength="200" required></label><label>Категория<input name="category" maxlength="50"></label>
+{% if people and not member.child %}<label class="inline"><input type="checkbox" name="family" value="1"> Для семьи</label><label>Ответственный<select name="responsible"><option value="">Без назначения</option>{% for id,name in people.items() %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select></label>{% endif %}
+<button class="button">Добавить</button></form></details>
+{% for category, tasks in rows|groupby('category') %}
+<details class="card" {% if loop.first %}open{% endif %}><summary>{{ category }} · {{ tasks|selectattr('done')|list|length }}/{{ tasks|length }}</summary>
+{% for row in tasks %}<form method="post" class="line">{{ token() }}<input type="hidden" name="id" value="{{ row.id }}"><div>{{ row.title }}{% if row.family_id %}<small>Семья{% if row.responsible_id %} · {{ people.get(row.responsible_id,'') }}{% endif %}</small>{% endif %}</div><div class="actions">
+<button class="button secondary" name="done" value="{{ '0' if row.done else '1' }}" aria-pressed="{{ 'true' if row.done else 'false' }}">{{ '✓ Готово' if row.done else 'Отметить' }}</button>
+{% if row.member_id == member.id %}<button class="link-button" name="remove" value="1" aria-label="Удалить {{ row.title }}">Удалить</button>{% endif %}</div></form>{% endfor %}
+</details>{% endfor %}
+{% endblock %}

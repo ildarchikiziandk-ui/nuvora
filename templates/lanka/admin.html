@@ -1,0 +1,65 @@
+{% extends "lanka/base.html" %}
+{% block title %}Управление путешествием{% endblock %}
+{% macro member_form(target=None) %}
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% if target %}<input type="hidden" name="member_id" value="{{ target.id }}">{% endif %}
+<div class="field-grid">
+<label>Имя и фамилия<input name="name" value="{{ target.name if target else '' }}" maxlength="100" required></label>
+<label>Логин<input name="login" value="{{ target.login if target else '' }}" minlength="3" maxlength="40" autocomplete="off" required></label>
+{% if not target %}<label>Временный пароль<input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>{% endif %}
+<label>Роль<select name="role">{% for key,label in roles.items() %}<option value="{{ key }}" {% if (target and target.role == key) or (not target and key == 'adult') %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Семья<select name="family_id"><option value="">Без семьи</option>{% for family in families %}<option value="{{ family.id }}" {% if target and target.family_id == family.id %}selected{% endif %}>{{ family.name }}</option>{% endfor %}</select></label>
+<label>Начало участия<input name="starts" type="date" value="{{ target.starts if target else (trip.starts if trip else '') }}" required></label>
+<label>Окончание участия<input name="ends" type="date" value="{{ target.ends if target else (trip.ends if trip else '') }}" required></label>
+</div>
+<details><summary>Ограничить доступ к разделам</summary><div class="field-grid">{% for key,label in nav.items() if key not in ['home','profile'] %}<label class="inline"><input name="disabled" type="checkbox" value="{{ key }}" {% if target and key in target.disabled %}checked{% endif %}> {{ label }}</label>{% endfor %}</div></details>
+<button class="button" name="operation" value="edit">{{ 'Сохранить' if target else 'Создать участника' }}</button>
+{% endmacro %}
+{% macro family_form(target=None) %}
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% if target %}<input type="hidden" name="family_id" value="{{ target.id }}">{% endif %}
+<div class="field-grid">
+<label>Семья<input name="name" value="{{ target.name if target else '' }}" maxlength="100" required></label>
+<label>За ночь, ₽<input type="number" name="nightly" min="0" value="{{ target.nightly if target else '' }}" required></label>
+<label>Начало<input type="date" name="starts" value="{{ target.starts if target else '' }}" required></label>
+<label>Окончание<input type="date" name="ends" value="{{ target.ends if target else '' }}" required></label>
+<label>Три сценария в ₽ через запятую<input name="scenarios" value="{{ target.scenarios|join(', ') if target else '' }}"></label>
+</div><button class="button">Сохранить семью</button>
+{% endmacro %}
+{% block body %}
+<header class="heading"><div><h1>Управление путешествием</h1><p>{{ roles[member.role] }}</p></div><a href="/lanka">Открыть путеводитель</a></header>
+<nav class="admin-tabs" aria-label="Управление">
+<a href="/lanka/admin" {% if view == 'overview' %}aria-current="page"{% endif %}>Обзор</a>
+{% if member.role == 'admin' %}
+{% for key,label in [('members','Участники'),('families','Семьи'),('sources','Источники'),('settings','Настройки'),('log','Журнал')] %}<a href="/lanka/admin/{{ key }}" {% if key == view %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% for key in ['budget','documents','checklists','gallery','map'] %}<a href="/lanka/{{ key }}">{{ nav[key] }}</a>{% endfor %}
+{% endif %}
+{% for key,label in editable.items() %}<a href="/lanka/admin/{{ key }}" {% if view == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if view == 'overview' %}
+<section class="card"><h2>Путешествие</h2>{% if trip %}<p>{{ trip.starts.strftime('%d.%m.%Y') }} — {{ trip.ends.strftime('%d.%m.%Y') }}</p>{% else %}<p>Даты и программа пока не загружены.</p>{% endif %}</section>
+{% if member.role == 'admin' and not trip %}<section class="card"><h2>Загрузить исходный путеводитель</h2><form class="stack" method="post" enctype="multipart/form-data" action="/lanka/admin/import">{{ token() }}<label>Файл программы JSON<input name="data" type="file" accept=".json,application/json" required></label><button class="button">Загрузить программу и семьи</button></form></section>{% endif %}
+{% elif view == 'members' %}
+<details class="card"><summary>Создать участника</summary><form method="post" action="/lanka/admin/members/save" class="stack">{{ member_form() }}</form></details>
+{% for target in members %}
+<details class="card"><summary>{{ target.name }} · {{ target.login }} · {{ roles[target.role] }}{% if target.blocked %} · заблокирован{% endif %}</summary>
+<p>Последний вход (UTC): {{ target.last_login.strftime('%d.%m.%Y %H:%M') if target.last_login else 'ещё не входил' }}</p>
+<form method="post" action="/lanka/admin/members/save" class="stack">{{ member_form(target) }}</form>
+<hr><form method="post" action="/lanka/admin/members/save" class="actions">{{ token() }}<input type="hidden" name="member_id" value="{{ target.id }}">
+<button class="button secondary" name="operation" value="revoke">Завершить все сеансы</button>
+{% if target.id != 1 %}<button class="button secondary" name="operation" value="{{ 'unblock' if target.blocked else 'block' }}">{{ 'Разблокировать' if target.blocked else 'Заблокировать' }}</button>{% endif %}</form>
+<form method="post" action="/lanka/admin/members/save" class="actions">{{ token() }}<input type="hidden" name="member_id" value="{{ target.id }}"><label>Новый временный пароль<input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label><button class="button secondary" name="operation" value="reset">Сбросить пароль</button></form>
+{% if target.id != 1 %}<form method="post" action="/lanka/admin/members/save" class="actions" data-confirm="Удалить эту учётную запись?">{{ token() }}<input type="hidden" name="member_id" value="{{ target.id }}"><label>Подтвердите текущий логин<input name="confirmation" required autocomplete="off"></label><button class="button danger" name="operation" value="remove">Удалить аккаунт</button></form>{% endif %}
+</details>{% endfor %}
+{% elif view == 'families' %}
+<details class="card"><summary>Добавить семью</summary><form method="post" action="/lanka/admin/families/save" class="stack">{{ family_form() }}</form></details>
+{% for target in families %}<details class="card"><summary>{{ target.name }}</summary><form method="post" action="/lanka/admin/families/save" class="stack">{{ family_form(target) }}</form></details>{% endfor %}
+{% elif view == 'settings' %}
+<section class="card"><h2>Даты путешествия</h2><form method="post" action="/lanka/admin/settings/save" class="field-grid">{{ token() }}<label>Начало<input name="starts" type="date" required value="{{ trip.starts if trip else '' }}"></label><label>Окончание<input name="ends" type="date" required value="{{ trip.ends if trip else '' }}"></label><button class="button">Сохранить даты</button></form></section>
+{% elif view == 'log' %}
+<div class="table-wrap card"><table><thead><tr><th>Время (UTC)</th><th>Участник</th><th>Действие</th><th>Запись</th></tr></thead><tbody>{% for row in audit_rows %}<tr><td>{{ row.created.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ row.member_id }}</td><td>{{ row.action }}</td><td>{{ row.target }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}
+{% if view in editable %}<div class="actions"><a href="/lanka/admin/edit/{{ view }}" class="button">Добавить запись</a></div>{% endif %}
+<div class="table-wrap card"><table><thead><tr><th>ID</th><th>Запись</th><th>Дата</th><th>Статус</th><th>{{ 'Проверено' if view == 'sources' else 'Публикация' }}</th></tr></thead>
+<tbody>{% for row in entries %}<tr><td>{{ row.id }}</td><td><a href="/lanka/admin/edit/{{ row.kind }}/{{ row.id }}">{{ row.title }}</a></td><td>{{ row.day or '—' }}</td><td>{{ statuses[row.status] }}</td><td>{% if view == 'sources' %}{{ row.checked or 'Требуется проверка' }}{% else %}{{ 'Опубликовано' if row.published else 'Скрыто' }}{% if row.draft %} · есть черновик{% endif %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}
