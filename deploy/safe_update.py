@@ -32,7 +32,9 @@ class Stop(Exception):
 
 
 def run(args, cwd=None, env=None, check=True):
-    with subprocess.Popen([str(x) for x in args], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+    # Git пишет метаданные читаемыми для службы; секретные бэкапы остаются в root 0700.
+    child_umask = 0o022 if str(args[0]) == 'git' else -1
+    with subprocess.Popen([str(x) for x in args], cwd=cwd, env=env, umask=child_umask, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
         start = time.monotonic()
         try:
             while True:

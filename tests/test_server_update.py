@@ -141,6 +141,8 @@ def test_cutover_and_failed_boot_preserve_data_and_server_code(tmp_path, monkeyp
         assert (app/'new.py').exists()
         assert (app/'a.py').read_text() == 'server-only edit\nnew feature\n'
         assert shell(app, 'rev-parse', 'HEAD') == merged
+        assert (app/'.git/index').stat().st_mode & 0o044 == 0o044
+        assert (app/'.git/refs/heads/ildarrr').stat().st_mode & 0o044 == 0o044
     else:
         with pytest.raises(updater.Stop):
             updater.deploy(app, stage, snapshot, merged, folder, cfg)
