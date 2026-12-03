@@ -291,10 +291,69 @@ def deploy(app, stage, snapshot, merged, folder, config):
         raise
 
 
+
+def runtime_smoke(app, stage, folder, config, interpreter=None):
+    """Проверяет настоящий сервер на SQLite-копии, без фоновых задач и внешних ключей."""
+    copy = folder / 'runtime.sqlite'
+    sqlite_backup(Path(config['database']), copy)
+    import shlex
+    values = {}
+    for line in (app / '.env').read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith('#') and '=' in line:
+            key, value = line.split('=', 1)
+            values[key.strip()] = value.strip().strip('"').strip("'")
+    values.update(os.environ)
+    settings = run(['systemctl', 'show', 'nuvora', '-p', 'Environment', '--value']).stdout.decode()
+    values.update(dict(item.split('=', 1) for item in shlex.split(settings) if '=' in item))
+    secret = values.get('SECRET_KEY') or ((app/'.secret_key').read_text().strip() if (app/'.secret_key').exists() else '')
+    if len(secret) < 20:
+        raise Stop('Не найден действующий ключ для проверки копии базы.')
+    env = {key: value for key, value in os.environ.items() if key in {'PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR'}}
+    env.update(DATABASE_URL='sqlite:///'+str(copy), SECRET_KEY=secret,
+               SITE_URL='https://nvra.pro', COOKIE_SECURE='1', VAPID_AUTO='0',
+               SMTP_USER='', SMTP_PASSWORD='', SEMANTIC_REVIEW_ENABLED='0',
+               UPLOAD_DIR=str(folder/'empty-uploads'), APP_CACHE_DIR=str(folder/'runtime-cache'))
+    for key in ('MESSAGE_KEY', 'LANKA_FILE_KEY'):
+        if values.get(key):
+            env[key] = values[key]
+    log_path = folder/'runtime.log'
+    process = None
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener, log_path.open('wb') as log:
+            listener.bind(('127.0.0.1', 0))
+            listener.listen(128)
+            port = listener.getsockname()[1]
+            process = subprocess.Popen([str(interpreter or app/'venv/bin/python'), '-m', 'uvicorn',
+                'main:app', '--fd', str(listener.fileno()), '--lifespan', 'off', '--no-access-log'],
+                cwd=stage, env=env, pass_fds=(listener.fileno(),), stdout=log, stderr=log)
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline and process.poll() is None:
+                try:
+                    statuses = [response(port, path)[0] for path in ('/healthz', '/')]
+                    status, headers = response(port, '/lanka')
+                    if statuses == [200, 200] and status == 200 and 'no-store' in headers.get('cache-control', '') and 'noindex' in headers.get('x-robots-tag', ''):
+                        print('Запуск на копии базы: главная, /healthz и /lanka — OK.', flush=True)
+                        return
+                except (OSError, http.client.HTTPException):
+                    pass
+                time.sleep(1)
+        raise Stop(f'Подготовленная версия не запустилась на копии базы. Рабочий сайт не изменён. Журнал: {log_path}')
+    finally:
+        if process and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
 def main():
     global LOG
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage', type=Path, default=Path('/root/nuvora-update-qisraa4s/candidate'))
+    parser.add_argument('--runtime-check', action='store_true', help='Разовый выпуск с проверкой запуска на копии рабочей базы вместо pytest')
     args = parser.parse_args()
     if os.geteuid() != 0 or socket.gethostname().split('.')[0] != 'mtdcxvxamn':
         raise Stop('Запустите от root на новом сервере mtdcxvxamn.')
@@ -339,17 +398,21 @@ def main():
     for name in tree_paths(stage, merged):
         if name.endswith('.py'):
             ast.parse((stage / name).read_text(), filename=name)
-    print('Код объединён. Проверяем его в отдельном окружении и тестовой базе…', flush=True)
-    test_env = folder / 'test-venv'
-    run([sys.executable, '-m', 'venv', test_env])
-    run([test_env/'bin/python', '-m', 'pip', 'install', '-q', '-r', stage/'requirements.txt', 'pytest'])
-    env = {key: value for key, value in os.environ.items() if key in {'PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'SSL_CERT_FILE', 'SSL_CERT_DIR'}}
-    env.update(VAPID_AUTO='0', SMTP_USER='', SMTP_PASSWORD='', YANDEX_TRANSLATE_API_KEY='', YANDEX_TRANSLATE_FOLDER_ID='', NUVORA_TRANSLATOR_CONFIG=str(folder/'no-live-translator.json'))
-    tests = run([test_env/'bin/python', '-m', 'pytest', '-q', '-x', '--tb=short'], cwd=stage, env=env, check=False)
-    (folder / 'tests.log').write_bytes(tests.stdout + tests.stderr)
-    if tests.returncode:
-        print('\n'.join((tests.stdout + tests.stderr).decode(errors='replace').splitlines()[-40:]), flush=True)
-        raise Stop('Тесты объединённой версии не прошли. Работающий сайт не изменён.')
+    if args.runtime_check:
+        print('Проверяем запуск подготовленного сайта на копии базы…', flush=True)
+        runtime_smoke(app, stage, folder, cfg)
+    else:
+        print('Код объединён. Проверяем его в отдельном окружении и тестовой базе…', flush=True)
+        test_env = folder / 'test-venv'
+        run([sys.executable, '-m', 'venv', test_env])
+        run([test_env/'bin/python', '-m', 'pip', 'install', '-q', '-r', stage/'requirements.txt', 'pytest'])
+        env = {key: value for key, value in os.environ.items() if key in {'PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'SSL_CERT_FILE', 'SSL_CERT_DIR'}}
+        env.update(VAPID_AUTO='0', SMTP_USER='', SMTP_PASSWORD='', YANDEX_TRANSLATE_API_KEY='', YANDEX_TRANSLATE_FOLDER_ID='', NUVORA_TRANSLATOR_CONFIG=str(folder/'no-live-translator.json'))
+        tests = run([test_env/'bin/python', '-m', 'pytest', '-q', '-x', '--tb=short'], cwd=stage, env=env, check=False)
+        (folder / 'tests.log').write_bytes(tests.stdout + tests.stderr)
+        if tests.returncode:
+            print('\n'.join((tests.stdout + tests.stderr).decode(errors='replace').splitlines()[-40:]), flush=True)
+            raise Stop('Тесты объединённой версии не прошли. Работающий сайт не изменён.')
     live_matches(app, stage, snapshot, folder / 'check-ready.index')
     git(stage, 'bundle', 'create', str(folder/'release.bundle'), 'HEAD')
     print('Проверки пройдены. Создаём резервную копию данных и переключаем код…', flush=True)
