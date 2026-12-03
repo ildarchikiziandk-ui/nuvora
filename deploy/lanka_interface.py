@@ -44,6 +44,35 @@ def allowed_prior(relative, current, expected):
     return current == re.sub(rb"{% block head %}.*?{% endblock %}", OLD_OPENLAYERS_HEAD, expected, count=1, flags=re.S)
 
 
+def openlayers_available():
+    assets = APP / "static" / "lanka"
+    return all((assets / f"openlayers-10.11.0.{ext}").is_file() for ext in ("js", "css"))
+
+
+def merge_leaflet(current, prior, release):
+    if current is None:
+        return release
+    # Some earlier installations suppressed the Leaflet attribution prefix
+    # directly after creating the map. The release already contains that change.
+    original_init = b"const map = L.map(container).setView([7.75, 80.72], 7);\n"
+    for value in (b"false", b"''", b'""'):
+        prefix = b"map.attributionControl.setPrefix(" + value + b");\n"
+        current = current.replace(original_init + prefix, original_init, 1)
+    with tempfile.TemporaryDirectory(prefix="lanka-map-merge-") as directory:
+        inputs = []
+        for name, contents in (("current", current), ("base", prior), ("release", release)):
+            path = Path(directory) / name
+            path.write_bytes(contents)
+            inputs.append(str(path))
+        result = subprocess.run(["git", "merge-file", "-p", *inputs], capture_output=True)
+    if result.returncode:
+        raise SystemExit(
+            "Локальные правки Leaflet пересекаются с обновлением. "
+            "Сайт не изменён. Нужен вывод git diff eb0fea5 -- static/lanka/map.js из /opt/nuvora."
+        )
+    return result.stdout
+
+
 def write_atomic(path, contents, mode, owner):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         temporary = Path(handle.name)
@@ -98,7 +127,14 @@ def main():
             continue
         prior = None if relative == "static/lanka/choices.js" else git_file(BASE, relative)
         if not allowed_prior(relative, original, prior):
-            raise SystemExit(f"Локальная версия {relative} отличается. Сайт не изменён.")
+            if relative != "static/lanka/map.js":
+                raise SystemExit(f"Локальная версия {relative} отличается. Сайт не изменён.")
+            if original is not None and openlayers_available():
+                print("Активная карта OpenLayers будет обновлена. Локальный файл резервной карты Leaflet сохранён.")
+                continue
+            new = merge_leaflet(original, prior, new)
+            if new == original:
+                continue
         if path.suffix == ".py":
             compile(new, str(path), "exec")
         metadata = path.stat() if original is not None else path.parent.stat()
