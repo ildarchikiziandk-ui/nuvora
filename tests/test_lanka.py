@@ -24,7 +24,7 @@ def post(client, source, url, data, files=None):
 
 
 def login(client, login, password=PERMANENT):
-    return post(client, "/lanka", "/lanka/login", {"login": login, "password": password, "remember": "1"})
+    return post(client, "/lanka", "/lanka/login", {"login": login, "password": password})
 
 
 def change_password(client, new=PERMANENT):
@@ -41,9 +41,12 @@ def bootstrap(owner):
     assert result.status_code == 303 and result.headers["location"] == "/lanka/password"
     assert "HttpOnly" in result.headers["set-cookie"]
     assert "SameSite=strict" in result.headers["set-cookie"]
+    assert "Max-Age=2592000" in result.headers["set-cookie"]
     blocked = administrator.get("/lanka/api/route/1")
     assert blocked.status_code == 403
-    assert change_password(administrator).status_code == 303
+    changed = change_password(administrator)
+    assert changed.status_code == 303
+    assert "Max-Age=2592000" in changed.headers["set-cookie"]
     return administrator
 
 

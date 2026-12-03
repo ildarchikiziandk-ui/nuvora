@@ -1,7 +1,15 @@
 'use strict';
 const container = document.getElementById('map');
 const state = JSON.parse(container.dataset.map);
-const map = L.map(container).setView([7.75, 80.72], 7);
+const island = [[5.89, 79.64], [9.85, 82.02]];
+const map = L.map(container, {scrollWheelZoom: false});
+map.attributionControl.setPrefix(false);
+function showIsland() {
+  map.closePopup();
+  map.fitBounds(island, {padding: [16, 16], animate: false});
+}
+showIsland();
+document.querySelector('[data-map-reset]')?.addEventListener('click', showIsland);
 L.tileLayer(state.tiles, {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',

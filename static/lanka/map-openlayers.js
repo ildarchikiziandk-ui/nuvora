@@ -11,13 +11,21 @@ const map = new ol.Map({target: container, layers: [
     attributions: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'})}),
   new ol.layer.Vector({source: routeDisplay}), new ol.layer.Vector({source: layers}),
   new ol.layer.Vector({source: locationSource})
-], view: new ol.View({center: project([7.75, 80.72]), zoom: 7, maxZoom: 19})});
+], interactions: ol.interaction.defaults.defaults({mouseWheelZoom: false}),
+view: new ol.View({center: project([7.75, 80.72]), zoom: 7, maxZoom: 19})});
+const island = ol.extent.boundingExtent([project([5.89, 79.64]), project([9.85, 82.02])]);
+function showIsland() {
+  overlay.setPosition(undefined);
+  map.getView().fit(island, {padding: [16, 16, 16, 16]});
+}
 const popup = document.createElement('div');
-popup.style.cssText = 'background:var(--card,#fff);color:var(--ink,#172629);padding:14px;border-radius:12px;box-shadow:0 3px 20px #0005;width:240px;max-height:300px;overflow:auto';
+popup.className = 'map-overlay';
 const overlay = new ol.Overlay({element: popup, positioning: 'bottom-center', offset: [0,-15], autoPan: {animation: {duration: 200}}});
 map.addOverlay(overlay);
+showIsland();
+document.querySelector('[data-map-reset]')?.addEventListener('click', showIsland);
 function openPoint(feature) {
-  const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Закрыть';
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'button secondary'; close.textContent = 'Закрыть';
   close.addEventListener('click', () => overlay.setPosition(undefined));
   popup.replaceChildren(close, makePopup(feature.get('point')));
   overlay.setPosition(feature.getGeometry().getCoordinates());

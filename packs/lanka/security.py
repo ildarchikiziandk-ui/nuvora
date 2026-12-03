@@ -118,9 +118,9 @@ def verify(db, login, password, ip):
     return member
 
 
-def start(response, db, member_id, generation, remember, previous=None):
+def start(response, db, member_id, generation, previous=None):
     raw = secrets.token_urlsafe(32)
-    lifetime = timedelta(days=30) if remember else timedelta(hours=12)
+    lifetime = timedelta(days=30)
     now = utcnow()
     touched = db.execute(update(Member).where(
         Member.id == member_id, Member.generation == generation, Member.blocked.is_(False), Member.removed.is_(False),
@@ -136,7 +136,7 @@ def start(response, db, member_id, generation, remember, previous=None):
     ))
     db.commit()
     response.set_cookie(SESSION, raw, secure=config.COOKIE_SECURE, httponly=True, samesite="strict",
-                        path="/lanka", max_age=int(lifetime.total_seconds()) if remember else None)
+                        path="/lanka", max_age=int(lifetime.total_seconds()))
     return True
 
 

@@ -1,11 +1,34 @@
 {% extends "lanka/base.html" %}
-{% block head %}<link rel="stylesheet" href="/static/lanka/leaflet.css"><script defer src="/static/lanka/leaflet.js"></script><script defer src="/static/lanka/map.js?v={{ static_v }}"></script>{% endblock %}
+{% block head %}
+{% if openlayers %}
+<link rel="stylesheet" href="/static/lanka/openlayers-10.11.0.css?v={{ static_v }}">
+<script defer src="/static/lanka/openlayers-10.11.0.js?v={{ static_v }}"></script>
+<script defer src="/static/lanka/map-openlayers.js?v={{ static_v }}"></script>
+{% else %}
+<link rel="stylesheet" href="/static/lanka/leaflet.css">
+<script defer src="/static/lanka/leaflet.js"></script>
+<script defer src="/static/lanka/map.js?v={{ static_v }}"></script>
+{% endif %}
+{% endblock %}
 {% block body %}
-<header class="heading"><div><h1>Карта Шри-Ланки</h1><p>Места и маршруты поездки</p></div><button class="button secondary" type="button" data-locate>Моё местоположение</button></header>
+<header class="heading"><div><h1>Карта Шри-Ланки</h1><p>Места и маршруты поездки</p></div></header>
 <div class="map-layout">
-<section aria-label="Карта"><div id="map" data-map="{{ map_data|tojson|forceescape }}"></div><p data-map-status role="status"></p></section>
-<aside class="card stack map-controls"><label>Категория<select data-map-filter><option value="">Все места</option>{% for key,value in map_types.items() %}<option value="{{ key }}">{{ value }}</option>{% endfor %}</select></label>
-<label>Маршрут<select data-map-route><option value="">Выбрать маршрут</option>{% for row in map_data.routes %}<option value="{{ row.id }}">{{ row.title }}</option>{% endfor %}</select></label><label class="inline"><input type="checkbox" data-map-return disabled> Обратное направление</label><button class="button" type="button" data-map-show>Проложить по дорогам</button>
-<ul class="legend">{% for key,value in directions.items() %}<li><i data-color="{{ key }}"></i>{{ value }}</li>{% endfor %}</ul></aside>
+<section aria-label="Карта">
+  <div class="map-stage">
+    <div id="map" aria-label="Интерактивная карта Шри-Ланки" data-map="{{ map_data|tojson|forceescape }}"></div>
+    <div class="map-tools" aria-label="Управление картой">
+      <button class="map-tool" type="button" data-map-reset aria-label="Показать весь остров" title="Показать весь остров">{{ icon('map') }}</button>
+      <button class="map-tool" type="button" data-locate aria-label="Моё местоположение" title="Моё местоположение">{{ icon('compass') }}</button>
+    </div>
+  </div>
+  <p data-map-status role="status"></p>
+</section>
+<aside class="card stack map-controls">
+  <label>Категория<select data-map-filter><option value="">Все места</option>{% for key,value in map_types.items() %}<option value="{{ key }}">{{ value }}</option>{% endfor %}</select></label>
+  <label>Маршрут<select data-map-route><option value="">Выбрать маршрут</option>{% for row in map_data.routes %}<option value="{{ row.id }}">{{ row.title }}</option>{% endfor %}</select></label>
+  <label class="inline"><input type="checkbox" data-map-return disabled> Обратное направление</label>
+  <button class="button" type="button" data-map-show>Проложить по дорогам</button>
+  <ul class="legend">{% for key,value in directions.items() %}<li><i data-color="{{ key }}"></i>{{ value }}</li>{% endfor %}</ul>
+</aside>
 </div>
 {% endblock %}

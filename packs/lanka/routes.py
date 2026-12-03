@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -66,7 +67,7 @@ async def login(request: Request, db=Depends(get_db)):
         return page(request, "login", status=401, error="Проверьте логин и пароль.")
     response = redirect(ROOT + "/password" if member.change_password else ROOT)
     success = await run_in_threadpool(start, response, db, member.id, member.generation,
-                                      yes(form.get("remember")), request.cookies.get(SESSION))
+                                      request.cookies.get(SESSION))
     if not success:
         return page(request, "login", status=401, error="Проверьте логин и пароль.")
     return response
@@ -103,7 +104,7 @@ async def password_save(request: Request, db=Depends(get_db)):
         db.rollback()
         return redirect(ROOT)
     response = redirect()
-    await run_in_threadpool(start, response, db, member_id, generation + 1, False, request.cookies.get(SESSION))
+    await run_in_threadpool(start, response, db, member_id, generation + 1, request.cookies.get(SESSION))
     return response
 
 
@@ -201,7 +202,9 @@ def map_page(request: Request, selected: int = 0, route: int = 0, db=Depends(get
                         "address": data.get("address", ""), "image": data.get("image", ""), "credit": data.get("credit", ""),
                         "source": data.get("image_url", ""), "description": row.body[:230],
                         "distance": data.get("distance", ""), "duration": data.get("duration", "")})
-    return page(request, "map", member, "map", map_types=MAP_TYPES, directions=DIRECTION_STYLES,
+    assets = Path(config.BASE_DIR) / "static" / "lanka"
+    openlayers = all((assets / f"openlayers-10.11.0.{ext}").is_file() for ext in ("js", "css"))
+    return page(request, "map", member, "map", openlayers=openlayers, map_types=MAP_TYPES, directions=DIRECTION_STYLES,
                 map_data={"markers": markers, "routes": routes, "selected": selected, "selected_route": route,
                           "tiles": config.env("LANKA_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")})
 
