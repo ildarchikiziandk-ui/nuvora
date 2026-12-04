@@ -1,0 +1,16 @@
+{% if section == 'appearance' %}
+{% set nv_palette = nv_accent_palette(user) %}
+<div class="card">
+  <div class="card-title">Цвет всего приложения</div>
+  <p class="small muted">Выбранный акцент применяется к кнопкам, ссылкам, навигации, системным значкам, вставкам, рамкам и вашим сообщениям. Логотип тоже меняет цвет.</p>
+  {% if nv_palette %}
+  <div class="nv-accent-preview">
+    <img data-nv-brand="mark" src="/appearance/brand/mark/{{ nv_palette.color[1:] }}.svg" alt="Логотип Nuvora">
+    <img class="nv-icon" src="/appearance/brand/icon/{{ nv_palette.color[1:] }}.png" alt="Иконка Nuvora">
+    <div class="grow"><b>{{ nv_accent_name(nv_palette.color) }}</b><p class="small muted">Так выглядят логотип, иконка и цветная вставка.</p></div>
+    <a class="btn" href="/create">Написать пост</a>
+  </div>
+  <div class="nv-brand-download"><a class="btn soft sm" href="/appearance/brand/mark/{{ nv_palette.color[1:] }}.svg" download="Nuvora-logo.svg">Скачать логотип</a><a class="btn soft sm" href="/appearance/brand/icon/{{ nv_palette.color[1:] }}.png" download="Nuvora-icon.png">Скачать иконку</a></div>
+  {% else %}<p class="small muted">Выберите акцент выше, чтобы увидеть его на логотипе и элементах интерфейса.</p>{% endif %}
+</div>
+{% endif %}

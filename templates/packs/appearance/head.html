@@ -1,0 +1,5 @@
+{% set nv_palette = nv_accent_palette(user) %}
+{% if nv_palette %}
+<style id="nv-accent-vars">{{ nv_accent_style(user) }}</style>
+<script>document.documentElement.classList.add('nv-accent');document.documentElement.dataset.accent={{ nv_palette.color|tojson }};</script>
+{% endif %}

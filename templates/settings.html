@@ -143,7 +143,7 @@ else if(location.search.indexOf('section=')>=0){var t2=document.querySelector('.
   <div class="card-title">Акцентный цвет</div>
   <div class="row wrap mb">
     <label class="chip {% if not user.accent_color %}active{% endif %}"><input type="radio" name="accent_color" value="" class="hidden" onchange="this.form.submit()" {% if not user.accent_color %}checked{% endif %}>По умолчанию</label>
-    {% for c in accents + (plus_accents if is_plus else []) %}<label title="{{ c }}" style="cursor:pointer"><input type="radio" name="accent_color" value="{{ c }}" class="hidden" onchange="this.form.submit()" {% if user.accent_color == c %}checked{% endif %}><span style="display:inline-block;width:30px;height:30px;border-radius:50%;background:{{ c }};{% if user.accent_color == c %}box-shadow:0 0 0 3px var(--card),0 0 0 5px {{ c }};{% endif %}"></span></label>{% endfor %}
+    {% for c in accents + (plus_accents if is_plus else []) %}<label class="nv-colour-option" title="{{ nv_accent_name(c) }}" style="--swatch:{{ c }}"><input type="radio" name="accent_color" value="{{ c }}" aria-label="{{ nv_accent_name(c) }}" onchange="this.form.submit()" {% if user.accent_color == c %}checked{% endif %}><span aria-hidden="true"></span></label>{% endfor %}
   </div>
   <noscript><button class="btn">Сохранить</button></noscript>
 </form>

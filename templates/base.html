@@ -31,7 +31,7 @@
 {% block head %}{% endblock %}
 <link rel="preload" href="/static/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/static/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 {% for c in pack_css %}<link rel="stylesheet" href="/static/{{ c }}?v={{ static_v }}">{% endfor %}
-<link rel="stylesheet" href="/static/css/editorial.css?v=20261204-1">
+{% include "packs/appearance/head.html" %}
 </head>
 {% set EV = events_state() %}<body class="{% block body_class %}{% endblock %}{% for k in EV.on %} ev-{{ k }}{% endfor %}"{% if user %} data-me="{{ user.username }}"{% endif %} data-ev="{{ EV.on|join(" ") }}">
 <a class="skip-link" href="#main">Перейти к содержимому</a>

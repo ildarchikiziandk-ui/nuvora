@@ -13,7 +13,6 @@
   <script defer src="/static/lanka/portal.js?v={{ static_v }}"></script>
   <script defer src="/static/lanka/choices.js?v={{ static_v }}"></script>
   {% block head %}{% endblock %}
-<link rel="stylesheet" href="/static/lanka/editorial.css?v=20261204-1">
 </head>
 <body class="{% if member and not member.change_password %}portal{% else %}public{% endif %}">
 {% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
