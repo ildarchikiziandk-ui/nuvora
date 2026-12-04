@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import and_, func, or_
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, joinedload
 
 import config
 import models
@@ -100,13 +100,12 @@ def messages_list(request: Request, db: Session = Depends(get_db)):
         models.Message.group_id == None, models.Message.scheduled_pending != True).group_by(models.Message.sender_id).all())
     pinned = {p.pinned_user_id for p in db.query(models.PinnedChat).filter_by(user_id=user.id) if p.pinned_user_id}
     muted = {m.muted_user_id for m in db.query(models.MutedChat).filter_by(user_id=user.id) if m.muted_user_id}
-    hidden_cleared = set()
+    peer_ids = {m.receiver_id if m.sender_id == user.id else m.sender_id for m in last_msgs}
+    peers = {p.id: p for p in db.query(models.User).filter(models.User.id.in_(peer_ids or {-1})).all()}
     chats = []
     for m in last_msgs:
         other_id = m.receiver_id if m.sender_id == user.id else m.sender_id
-        if other_id in hidden_cleared:
-            continue
-        other = db.get(models.User, other_id)
+        other = peers.get(other_id)
         if not other:
             continue
         chats.append({"other": other, "preview": preview_of(m), "mine": m.sender_id == user.id, "time": m.created_at,
@@ -125,11 +124,16 @@ def messages_list(request: Request, db: Session = Depends(get_db)):
     for c in chats:
         c["streak"] = fires.get(c["other"].id)
     groups = []
-    for gm in db.query(models.GroupMember).filter_by(user_id=user.id).all():
+    memberships = db.query(models.GroupMember).options(joinedload(models.GroupMember.group)).filter_by(user_id=user.id).all()
+    group_ids = [gm.group_id for gm in memberships if gm.group]
+    last_ids = (db.query(func.max(models.GroupMessage.id)).filter(models.GroupMessage.group_id.in_(group_ids or {-1}))
+                .group_by(models.GroupMessage.group_id))
+    group_last = {m.group_id: m for m in db.query(models.GroupMessage).filter(models.GroupMessage.id.in_(last_ids)).all()}
+    for gm in memberships:
         g = gm.group
         if not g:
             continue
-        last = db.query(models.GroupMessage).filter_by(group_id=g.id).order_by(models.GroupMessage.id.desc()).first()
+        last = group_last.get(g.id)
         groups.append({"group": g, "last": last, "time": last.created_at if last else g.created_at})
     groups.sort(key=lambda x: -x["time"].timestamp())
     contacts = db.query(models.User).filter(models.User.id.in_(social.following_ids(db, user) or {-1})).limit(30).all()

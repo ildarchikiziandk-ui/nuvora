@@ -17,6 +17,8 @@
 Всё считается за один проход по SQL без тяжёлых библиотек; профиль кэшируется на минуту.
 """
 import math
+from collections import OrderedDict
+from threading import RLock
 import re
 import time
 import zlib
@@ -34,7 +36,25 @@ _WORD = re.compile(r"[а-яёa-z]{4,}", re.I)
 # вес сигнала: насколько действие говорит об интересе
 W_LIKE, W_REACT, W_WHALE, W_COMMENT, W_BOOKMARK, W_REPOST, W_NOT = 1.0, 1.0, 1.5, 2.0, 3.0, 3.0, -4.0
 HALF_LIFE_DAYS = 30
-_cache = {}
+_cache = OrderedDict()
+_CACHE_LIMIT = 2048
+_cache_lock = RLock()
+
+
+def _cache_read(key):
+    with _cache_lock:
+        value = _cache.get(key)
+        if value is not None:
+            _cache.move_to_end(key)
+        return value
+
+
+def _cache_write(key, value):
+    with _cache_lock:
+        _cache[key] = value
+        _cache.move_to_end(key)
+        while len(_cache) > _CACHE_LIMIT:
+            _cache.popitem(last=False)
 
 
 def tokens(text):
@@ -52,7 +72,7 @@ def _norm(d):
 
 def interest_profile(db, user):
     """{'authors': {...}, 'tags': {...}, 'tokens': {...}, 'media': x, 'n': число сигналов}"""
-    hit = _cache.get(user.id)
+    hit = _cache_read(user.id)
     if hit and time.time() - hit[0] < 60:
         return hit[1]
     signals = []  # (post_id, weight)
@@ -91,7 +111,7 @@ def interest_profile(db, user):
     total = sum(1 for _, w in signals if w > 0) + len(tags)
     prof = {"authors": _norm(authors), "tags": _norm(tags), "tokens": _norm(toks), "media": max(-1.0, min(1.0, media / (total or 1))),
             "n": total, "not_posts": {n.post_id for n in nots}, "not_authors": {n.author_id for n in nots}}
-    _cache[user.id] = (time.time(), prof)
+    _cache_write(user.id, (time.time(), prof))
     return prof
 
 
@@ -101,7 +121,8 @@ def _user_interests(user):
 
 
 def invalidate(user_id):
-    _cache.pop(user_id, None)
+    with _cache_lock:
+        _cache.pop(user_id, None)
 
 
 def _noise(user_id, post_id):
@@ -109,11 +130,11 @@ def _noise(user_id, post_id):
 
 
 def _cached(key, ttl, fn):
-    hit = _cache.get(key)
+    hit = _cache_read(key)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
     v = fn()
-    _cache[key] = (time.time(), v)
+    _cache_write(key, (time.time(), v))
     return v
 
 
@@ -181,6 +202,22 @@ FRESH = {"fresh": (1.0, 0.25), "normal": (0.6, 0.45), "popular": (0.3, 0.8)}
 EXPLORE = {"low": 0.05, "normal": 0.18, "high": 0.4}
 
 
+def engagement_scores(db, pool):
+    """Aggregate ranking signals in SQL; do not instantiate every reaction/comment."""
+    from sqlalchemy import func
+    scores = {p.id: 0.0 for p in pool}
+    if not scores:
+        return scores
+    ids = list(scores)
+    for model, weight in ((models.Like, 1), (models.Comment, 2), (models.Whale, 1.5), (models.Reaction, 1)):
+        for pid, count in (db.query(model.post_id, func.count(model.id)).filter(model.post_id.in_(ids))
+                           .group_by(model.post_id)):
+            scores[pid] += count * weight
+    for p in pool:
+        scores[p.id] += (p.views or 0) * .02
+    return scores
+
+
 def rank(db, user, pool, fids):
     """Возвращает [(post, score, reason)] по убыванию интереса."""
     now = datetime.utcnow()
@@ -197,7 +234,7 @@ def rank(db, user, pool, fids):
                 if s.created_at < cutoff:
                     seen[s.post_id] = seen.get(s.post_id, 0) + 1
         liked = {r.post_id for r in db.query(models.Like.post_id).filter(models.Like.user_id == user.id, models.Like.post_id.in_(ids or [-1]))}
-    eng = {p.id: len(p.likes) * 1 + len(p.comments) * 2 + len(p.whales) * 1.5 + len(p.reactions) + (p.views or 0) * 0.02 for p in pool}
+    eng = engagement_scores(db, pool)
     max_q = max([math.log1p(e) for e in eng.values()] + [1.0])
     ids = [p.id for p in pool] or [-1]
     from sqlalchemy import func
@@ -287,15 +324,16 @@ def diversify(ranked, window=4):
     """Жадно собирает ленту: штраф за автора/тему, которые только что были."""
     result, recent = [], []
     pool = list(ranked)
+    tags_by_id = {p.id: extract_hashtags(p.content) for p, _, _ in pool}
     while pool:
         best_i, best_s = 0, None
         for i, (p, s, _) in enumerate(pool[:30]):
-            tags = extract_hashtags(p.content)
+            tags = tags_by_id[p.id]
             pen = 1.0
             for q in recent:
                 if q.user_id == p.user_id:
                     pen *= 0.55
-                if tags & extract_hashtags(q.content):
+                if tags & tags_by_id[q.id]:
                     pen *= 0.8
             if best_s is None or s * pen > best_s:
                 best_i, best_s = i, s * pen

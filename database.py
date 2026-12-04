@@ -19,6 +19,9 @@ if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine, "connect")
     def _sqlite_tuning(dbapi_conn, _record):
         """WAL: чтение не ждёт записи (много людей одновременно); остальное — меньше обращений к диску."""
+        dbapi_conn.create_function('nv_casefold', 1,
+                                  lambda value: value.casefold() if isinstance(value, str) else value,
+                                  deterministic=True)
         cur = dbapi_conn.cursor()
         for pragma in ("journal_mode=WAL", "synchronous=NORMAL", "temp_store=MEMORY", "cache_size=-20000", "busy_timeout=5000"):
             try:

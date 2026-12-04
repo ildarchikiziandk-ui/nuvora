@@ -471,15 +471,30 @@
   const composer = $('#composer');
   if (composer) {
     const ta = $('textarea[name=content]', composer), input = $('#composer-files'), previews = $('#composer-previews');
+    const draftKey = Number.isSafeInteger(ME.prefs?._account_id) ? 'nv:composer:' + ME.prefs._account_id : null;
     const counter = $('#composer-counter'), max = +ta.getAttribute('maxlength') || 5000;
     let files = [];
     const autosize = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 420) + 'px'; };
     ta.addEventListener('input', () => {
       autosize(); const left = max - ta.value.length;
       counter.textContent = ta.value.length ? left : ''; counter.className = 'counter' + (left < 0 ? ' over' : left < 200 ? ' warn' : '');
-      try { localStorage.setItem('composer-draft', ta.value); } catch (e) {}
+      try { if (draftKey) localStorage.setItem(draftKey, ta.value); } catch (e) {}
     });
-    try { const saved = localStorage.getItem('composer-draft'); if (saved && !ta.value) { ta.value = saved; autosize(); } } catch (e) {}
+    try { const saved = draftKey ? localStorage.getItem(draftKey) : null; if (saved && !ta.value) { ta.value = saved; autosize(); } } catch (e) {}
+    // Old releases used one shared key. Never silently show it in another account.
+    try {
+      const legacy = localStorage.getItem('composer-draft');
+      if (legacy && !ta.value) {
+        const box = document.createElement('div'); box.className = 'alert info small';
+        const label = document.createElement('p'); label.textContent = 'На этом устройстве остался черновик старой версии. Он мог быть создан в другом аккаунте.';
+        const restore = document.createElement('button'); restore.type = 'button'; restore.className = 'btn soft sm'; restore.textContent = 'Добавить старый черновик';
+        const discard = document.createElement('button'); discard.type = 'button'; discard.className = 'btn ghost sm'; discard.textContent = 'Удалить';
+        restore.onclick = () => { ta.value = ta.value && ta.value !== legacy ? ta.value + '\n\n' + legacy : legacy; ta.dispatchEvent(new Event('input')); try { if (draftKey && localStorage.getItem(draftKey) === ta.value) localStorage.removeItem('composer-draft'); } catch (_) {} box.remove(); };
+        discard.onclick = () => { if (!confirm('Удалить старый черновик с этого устройства?')) return; try { localStorage.removeItem('composer-draft'); } catch (_) {} box.remove(); };
+        box.append(label, restore, discard); composer.before(box);
+      }
+    } catch (_) { /* Storage can be unavailable in private mode. */ }
+
     function drawPreviews() {
       previews.innerHTML = '';
       files.forEach((f, i) => {
@@ -517,7 +532,7 @@
     $('#save-draft')?.addEventListener('click', async () => {
       if (!ta.value.trim()) return toast('Черновик пустой', true);
       await api('/drafts/save', { content: ta.value, draft_id: $('[name=draft_id]', composer).value });
-      try { localStorage.removeItem('composer-draft'); } catch (e) {}
+      try { if (draftKey) localStorage.removeItem(draftKey); } catch (e) {}
       toast('Черновик сохранён'); ta.value = ''; ta.dispatchEvent(new Event('input'));
     });
     composer.addEventListener('submit', async (e) => {
@@ -526,7 +541,7 @@
       const btn = $('#composer-submit'); btn.disabled = true; btn.textContent = files.length ? 'Загрузка…' : 'Публикуем…';
       try {
         const r = await api('/post/create', fd);
-        try { localStorage.removeItem('composer-draft'); } catch (er) {}
+        try { if (draftKey) localStorage.removeItem(draftKey); } catch (er) {}
         toast(r.held ? r.message : r.scheduled ? 'Пост запланирован' : 'Опубликовано');
         setTimeout(() => location.href = r.scheduled ? '/drafts' : (composer.dataset.back || `/post/${r.post_id}`), 400);
       } catch (err) { btn.disabled = false; btn.textContent = 'Опубликовать'; }

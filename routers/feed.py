@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 import models
 from database import get_db
-from deps import current_user, login_redirect, redirect, render, templates
+from deps import current_user, login_redirect, redirect, render, templates, base_context
 from services import feed, prefs, recommend, social
 
 router = APIRouter()
@@ -27,10 +27,12 @@ def home(request: Request, tab: str = "", db: Session = Depends(get_db)):
     tab = tab if tab in TABS else "following"
     if tab == "following" and not user:
         tab = "foryou"
+    ctx = base_context(request, db)
     posts, has_more, reasons = feed.get_feed(db, user, tab, 1)
     from services import extras
-    resp = render(request, db, "home.html", tab=tab, has_more=has_more, page=1, memories_n=len(extras.memories(db, user)) if user else 0,
-                  story_groups=_stories_strip(db, user), **feed.feed_context(db, user, posts, reasons))
+    ctx.update(tab=tab, has_more=has_more, page=1, memories_n=len(extras.memories(db, user)) if user else 0,
+               story_groups=_stories_strip(db, user), **feed.feed_context(db, user, posts, reasons))
+    resp = templates.TemplateResponse(request, "home.html", ctx)
     if tab == "foryou":  # после отрисовки: commit сбросил бы уже загруженные посты и страница грузила бы их заново по одному
         recommend.mark_seen(db, user, posts)
     return resp

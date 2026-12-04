@@ -22,7 +22,7 @@ def get_feed(db, user, tab="foryou", page=1):
     from services import recommend
     per = config.POSTS_PER_PAGE
     now = datetime.utcnow()
-    q = recommend.guests_hidden_filter(recommend.apply_filters(with_loads(social.visible_posts(db, user)), user), user)
+    q = recommend.guests_hidden_filter(recommend.apply_filters(social.visible_posts(db, user), user), user)
     if tab == "following" and user:
         # «Подписки и подписчики»: посты тех, на кого вы подписаны, и тех, кто подписан на вас
         fids = social.following_ids(db, user) | social.follower_ids(db, user) | {user.id}
@@ -41,7 +41,7 @@ def get_feed(db, user, tab="foryou", page=1):
         from sqlalchemy import or_ as _or2
         liked = db.query(models.Like.post_id).filter(models.Like.user_id == user.id, _or2(
             models.Like.created_at == None, models.Like.created_at < now - timedelta(minutes=30)))  # noqa: E711
-        posts = (q.filter(cond).order_by(models.Post.id.in_(liked).asc(), models.Post.created_at.desc())
+        posts = (with_loads(q).filter(cond).order_by(models.Post.id.in_(liked).asc(), models.Post.created_at.desc())
                  .offset((page - 1) * per).limit(per * 2 + 1).all())
         posts = recommend.post_filter(db, user, posts)
         return posts[:per], len(posts) > per, {}
@@ -49,6 +49,7 @@ def get_feed(db, user, tab="foryou", page=1):
     q = q.filter(~((models.Post.is_repost == True) & ((models.Post.original_comment == "") | (models.Post.original_comment == None))))
     if user and prefs.get(user, "rec_hide_own"):
         q = q.filter(models.Post.user_id != user.id)
+    q = q.options(selectinload(models.Post.author))
     pool = q.filter(models.Post.created_at > now - timedelta(days=21)).order_by(models.Post.created_at.desc()).limit(500).all()
     if len(pool) < 40:
         pool = q.order_by(models.Post.created_at.desc()).limit(500).all()
@@ -62,7 +63,12 @@ def get_feed(db, user, tab="foryou", page=1):
     show_reasons = user and prefs.get(user, "rec_reasons")
     reasons = {p.id: r for p, _, r in chunk if r and show_reasons}
     posts = [p for p, _, _ in chunk]
-    return posts[:per], len(posts) > per, reasons
+    # Hydrate full cards only for the page actually being displayed.
+    selected = posts[:per]
+    if selected:
+        cards = {p.id: p for p in with_loads(db.query(models.Post)).filter(models.Post.id.in_([p.id for p in selected])).all()}
+        selected = [cards[p.id] for p in selected if p.id in cards]
+    return selected, len(posts) > per, reasons
 
 
 def post_state(db, user, posts):

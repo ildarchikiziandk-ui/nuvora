@@ -141,7 +141,7 @@ INDEXES = [
     ("comments", "post_id, created_at"), ("comments", "user_id"), ("comments", "parent_id"),
     ("messages", "receiver_id, is_read"), ("messages", "sender_id, receiver_id"), ("messages", "group_id"), ("messages", "reply_to_id"),
     ("group_members", "group_id"), ("group_members", "user_id"), ("group_messages", "group_id, id"),
-    ("notifications", "user_id, is_read"), ("notifications", "user_id, id"),
+    ("notifications", "user_id, is_read"), ("notifications", "user_id, id"), ("notifications", "user_id, created_at, id"),
     ("stories", "user_id"), ("story_views", "story_id"), ("story_views", "user_id"),
     ("poll_votes", "poll_id, user_id"), ("bookmarks", "user_id, post_id"), ("user_sessions", "user_id"),
     ("user_blocks", "blocker_id"), ("user_blocks", "blocked_id"), ("typing_status", "target_id"),
