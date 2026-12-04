@@ -546,18 +546,39 @@
       sentinel.addEventListener('click', () => load([{ isIntersecting: true }]));
     }
     const load = async (entries) => {
-      if (!entries[0].isIntersecting || sentinel.dataset.loading) return;
+      if (!entries[0].isIntersecting || sentinel.dataset.loading || sentinel.dataset.done) return;
       sentinel.dataset.loading = 1;
+      sentinel.setAttribute('aria-busy', 'true');
+      sentinel.innerHTML = '<div class="feed-loading" aria-hidden="true"><span></span><span></span><span></span><span></span></div><span class="sr-only" role="status">Загрузка публикаций</span>';
       try {
         const res = await fetch(sentinel.dataset.more, { headers: { 'X-Requested-With': 'fetch' } });
+        if (!res.ok) throw new Error('feed request failed');
         const html = await res.text();
         const tmp = document.createElement('div'); tmp.innerHTML = html;
         const next = $('[data-more]', tmp);
         sentinel.before(...Array.from(tmp.childNodes).filter(n => n !== next));
-        if (next) { sentinel.dataset.more = next.dataset.more; delete sentinel.dataset.loading; }
-        else { if (io) io.disconnect(); sentinel.textContent = 'Вы всё посмотрели'; }
+        if (next) {
+          sentinel.dataset.more = next.dataset.more;
+          sentinel.innerHTML = manual ? '<button class="btn soft manual-more">Показать ещё</button>' : '<span class="muted">Загрузка…</span>';
+        } else {
+          sentinel.dataset.done = '1';
+          if (io) io.disconnect();
+          sentinel.textContent = 'Вы всё посмотрели';
+        }
         document.dispatchEvent(new Event('app:content'));
-      } catch (e) { delete sentinel.dataset.loading; }
+      } catch (e) {
+        if (io) io.unobserve(sentinel);
+        sentinel.innerHTML = '<p class="load-error" role="status">Не удалось загрузить публикации. Проверьте соединение.</p><button class="btn soft manual-more">Повторить</button>';
+        if (!manual) {
+          sentinel.querySelector('button').addEventListener('click', async () => {
+            await load([{ isIntersecting: true }]);
+            if (!sentinel.querySelector('.load-error') && !sentinel.dataset.done) io.observe(sentinel);
+          }, { once: true });
+        }
+      } finally {
+        delete sentinel.dataset.loading;
+        sentinel.setAttribute('aria-busy', 'false');
+      }
     };
     const io = manual ? null : new IntersectionObserver(load, { rootMargin: '600px' });
     if (io) io.observe(sentinel);

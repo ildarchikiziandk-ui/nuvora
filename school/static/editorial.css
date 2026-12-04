@@ -1,0 +1,7 @@
+/* School retains semantic grade colours and its established navigation. */
+:root { --radius: 7px; --shadow: none; }
+.card { box-shadow: none; }
+.btn, input, select, textarea { border-radius: 5px; }
+.nav a, .nav button { border-radius: 4px; }
+.page-head { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

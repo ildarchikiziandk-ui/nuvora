@@ -1,0 +1,11 @@
+/* Keep the guide's own colours and map; remove floating dashboard ornament. */
+:root { --r-card: 7px; --r-control: 5px; --r-chip: 4px; --shadow: none; }
+.hero { border-radius: 8px; box-shadow: none; }
+.card { box-shadow: none; }
+.dashboard > .card { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding-left: 0; padding-right: 0; }
+.sidebar nav a, .mobile-menu nav a { border-radius: 4px; }
+.metric { font-weight: 550; letter-spacing: -.035em; }
+.record h3 { line-height: 1.4; }
+.button { box-shadow: none; }
+.button:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }

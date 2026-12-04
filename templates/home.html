@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import avatar %}{% from "partials/icons.html" import icon %}
 {% block content %}
+{% if user %}
+<header class="feed-heading"><h1>Лента</h1><p>Новые записи и разговоры.</p></header>
+<div class="feed-compose">{{ avatar(user, 36) }}<a class="feed-write" href="/create">Чем хотите поделиться?</a><a class="btn sm" href="/create">Написать</a></div>
+{% endif %}
 {% if story_groups or user %}
 <div class="card stories-card" style="padding:12px 14px">
   <div class="stories">
@@ -18,12 +22,12 @@
 {% endif %}
 
 {% if not user %}
-<div class="card hero center" style="padding:34px 22px">
-  <img src="/static/brand/logo-180.png" alt="" style="width:64px;height:64px;border-radius:18px;margin-bottom:12px">
-  <h2 style="font-size:26px;font-weight:800;letter-spacing:-.6px">Добро пожаловать в {{ brand }}</h2>
-  <p class="muted" style="margin:6px 0 18px">{{ brand_tagline }}. Посты, истории, чаты и группы — в одном месте.</p>
-  <div class="row" style="justify-content:center"><a href="/register" class="btn">Создать аккаунт</a><a href="/login" class="btn ghost">Войти</a></div>
-</div>
+<section class="welcome" aria-labelledby="welcome-title">
+  <div class="welcome-label">{{ brand }}</div>
+  <h1 id="welcome-title">Место для своих.</h1>
+  <p>Пишите о том, что вам интересно. Делитесь историями, находите людей и продолжайте разговор в чатах.</p>
+  <div class="row"><a href="/register" class="btn">Создать аккаунт</a><a href="/login" class="btn ghost">Войти</a></div>
+</section>
 {% endif %}
 
 {% for _s in pack_slot("home_top") %}{% include _s %}{% endfor %}
