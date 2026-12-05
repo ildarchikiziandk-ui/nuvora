@@ -1,5 +1,6 @@
 """Install the cumulative Nuvora 4 experience package, preserving local server changes."""
 import http.client
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,11 @@ BASE = '27c40922513fb20528d711716ed5f51ca8007a2f'
 KNOWN_RELEASES = ('824ad95bf0851fdcf388681302f5150ce2f84993',
                   'e0531595c94c27158b52dcf0a372a27c23972da9', BASE)
 SIGNATURES = ('packs/v4/__init__.py', 'static/packs/v4/tools.js')
+# Exact server snapshot supplied by the owner; every fix is included in this release.
+# Unknown variants still go through conflict-protected merging.
+RECONCILED_SERVER_FILES = {
+    'static/packs/v3/events.js': 'b9dd1a5091acb852563bc485ae9ef449f2bbcf0418f26754c6c67907a20ac154',
+}
 FILES = ('database.py', 'migrations.py', 'routers/feed.py', 'routers/messages.py', 'routers/notifications.py',
          'services/feed.py', 'services/recommend.py', 'static/js/app.js', 'templates/notifications.html',
          'packs/v4/__init__.py', 'static/packs/v4/tools.js', 'auth.py', 'templates/partials/macros.html',
@@ -52,6 +58,8 @@ def installed_base():
 
 def prepare(current, target, name, baseline):
     if current==target:return target
+    if current is not None and hashlib.sha256(current).hexdigest()==RECONCILED_SERVER_FILES.get(name):
+        return target
     # An exact published file has no private modifications to lose. This also
     # supports cumulative installation over a partially older set of files.
     for revision in KNOWN_RELEASES:

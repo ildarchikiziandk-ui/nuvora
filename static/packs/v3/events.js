@@ -7,7 +7,8 @@
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const toast = m => (window.App && window.App.toast ? window.App.toast(m) : alert(m));
   const post = (u, body) => fetch(u, { method: 'POST', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
-    .then(r => r.json().catch(() => ({ ok: false, error: 'Ошибка' })));
+    .then(r => r.json().catch(() => ({ ok: false, error: 'Ошибка' })))
+    .catch(() => ({ ok: false, error: 'Нет связи. Попробуйте ещё раз.' }));
 
   // заставка
   const sp = document.getElementById('ev-splash');
@@ -44,26 +45,32 @@
   // «Первый снег»: золотые снежинки — поймай 10
   if (has('snow1') && B.dataset.me) fetch('/prazdniki/state.json', { credentials: 'same-origin' }).then(r => r.json()).then(st => {
     if (!st.snow) return;
-    const key = 'nv_snow1_' + new Date().getFullYear(); let n = +(ls(key) || 0), live = 0;
+    const key = 'nv_snow1_' + (st.snow_user ?? B.dataset.me) + '_' + (st.snow_tag ?? new Date().getFullYear()); let n = +(ls(key) || 0), live = 0;
     const spawn = () => {
       if (n >= 10 || live >= 2 || document.hidden) return;
       const f = document.createElement('div'); f.className = 'ev-flake'; f.textContent = '❄'; live++;
       const x = 10 + Math.random() * (innerWidth - 70), dur = 9000 + Math.random() * 5000, t0 = performance.now(), sway = 20 + Math.random() * 30;
       f.style.left = x + 'px'; document.body.appendChild(f);
-      const step = t => { if (document.hidden) { f.remove(); live--; return; } if (!moving()) { f.style.transform = 'translateY(120px)'; return; } const p = (t - t0) / dur; if (p >= 1 || f.classList.contains('caught')) { if (!f.classList.contains('caught')) { f.remove(); live--; } return; }
+      const step = t => { if (f.classList.contains('caught')) return; if (document.hidden) { f.remove(); live--; return; } if (!moving()) { f.style.transform = 'translateY(120px)'; return; } const p = (t - t0) / dur; if (p >= 1 || f.classList.contains('caught')) { if (!f.classList.contains('caught')) { f.remove(); live--; } return; }
         f.style.transform = `translate(${Math.sin(p * 9) * sway}px, ${p * (innerHeight + 120)}px) rotate(${p * 360}deg)`; requestAnimationFrame(step); };
       requestAnimationFrame(step);
       f.addEventListener('pointerdown', () => {
+        if (f.classList.contains('caught')) return;
         f.classList.add('caught'); live--; setTimeout(() => f.remove(), 400); n++; ls(key, n);
         if (n >= 10) post('/prazdniki/snow1/catch').then(r => { toast(r.ok ? '❄ 10 снежинок! ' + r.text : r.error); if (r.ok) confetti(['#f0b400', '#fff', '#9fd3ff']); });
         else toast(`❄ Снежинок: ${n} из 10`);
       });
     };
+    if (n >= 10) post('/prazdniki/snow1/catch').then(r => { if (r.ok) toast('❄ ' + r.text); });
     setInterval(spawn, 4000); setTimeout(spawn, 1200);
-  });
+  }).catch(() => {});
 
   // Новый год: салют 1 января
-  if (has('nynight')) { const d = new Date(); if (d.getMonth() === 0 && !ss('nv_fw')) { ss('nv_fw', '1'); fireworks(); } }
+  if (has('nynight')) fetch('/prazdniki/state.json', { credentials: 'same-origin' }).then(r => r.json()).then(st => {
+    const key = 'nv_fw_' + (st.snow_tag ?? new Date().getFullYear());
+    const allowed = st.fireworks ?? (new Date().getMonth() === 0);
+    if (allowed && !ss(key)) { ss(key, '1'); fireworks(); }
+  }).catch(() => {});
 
   // 1 апреля: кит плавает по экрану
   if (has('apr1') && moving()) { const w = document.createElement('img'); w.src = '/static/brand/logo-mark-warm.png'; w.className = 'ev-whale'; w.alt = ''; document.body.appendChild(w);
@@ -73,14 +80,14 @@
   function canvas() { const c = document.createElement('canvas'); c.className = 'ev-canvas'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c); return c; }
   function confetti(cols) {
     if (!moving()) return;
-    const c = canvas(), x = c.getContext('2d'), C = cols || ['#b5562f', '#f0c24a', '#2f7a4a', '#1f6fb8', '#d6336c'];
+    const c = canvas(), x = c.getContext('2d'); if (!x) { c.remove(); return; } const C = cols || ['#b5562f', '#f0c24a', '#2f7a4a', '#1f6fb8', '#d6336c'];
     const P = Array.from({ length: 90 }, () => ({ x: innerWidth / 2, y: innerHeight * .4, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6, c: C[Math.random() * C.length | 0], a: Math.random() * 6 }));
     let t = 0; const f = () => { if (!moving()) { c.remove(); return; } x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-4, -2, 8, 4 + p.r); x.restore(); });
       if (++t < 110) requestAnimationFrame(f); else c.remove(); }; f();
   }
   function fireworks() {
     if (!moving()) return;
-    const c = canvas(), x = c.getContext('2d'), P = []; let t = 0;
+    const c = canvas(), x = c.getContext('2d'); if (!x) { c.remove(); return; } const P = []; let t = 0;
     const boom = () => { const cx = innerWidth * (.2 + Math.random() * .6), cy = innerHeight * (.15 + Math.random() * .35), col = `hsl(${Math.random() * 360},90%,60%)`;
       for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, s = 2 + Math.random() * 4; P.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 60, c: col }); } };
     const f = () => { if (!moving()) { c.remove(); return; } if (t % 25 === 0 && t < 200) boom(); x.fillStyle = 'rgba(0,0,0,0.12)'; x.clearRect(0, 0, c.width, c.height);

@@ -79,3 +79,18 @@ def test_old_install_and_already_updated_files_are_supported(tmp_path,monkeypatc
     assert up.installed_base()==up.BASE
     assert up.prepare(None,b'new module\n','packs/v4/new.py',up.BASE)==b'new module\n'
     assert up.prepare(b'already updated\n',b'already updated\n','services/feed.py',up.BASE)==b'already updated\n'
+
+
+def test_exact_reported_event_script_is_reconciled_without_losing_fixes(monkeypatch):
+    root=Path(__file__).parents[1]
+    current=(root/'tests/fixtures/v4_deploy/events-server-6598417.js.txt').read_bytes()
+    target=(root/'static/packs/v3/events.js').read_bytes()
+    assert b'st.snow_user' in target and b'st.snow_tag' in target
+    assert b"if (f.classList.contains('caught')) return;" in target
+    assert 'Нет связи'.encode() in target and b'if (!x)' in target
+    assert b'st.fireworks' in target and b'if (!moving())' in target
+    monkeypatch.setattr(up,'revision_file',lambda revision,name:b'unrelated base\n')
+    assert up.prepare(current,target,'static/packs/v3/events.js',up.BASE)==target
+    import pytest
+    with pytest.raises(RuntimeError):
+        up.prepare(current+b'\n// Additional unknown private change\n',target,'static/packs/v3/events.js',up.BASE)
