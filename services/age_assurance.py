@@ -129,8 +129,8 @@ def review_assessments(db, user_ids):
     sources = {}
     for kind,model in (('post',models.Post),('story',models.Story)):
         ids = list({r.source_id for r in rows if r.source_kind==kind})
+        allowed=eligible if kind=='post' else {uid for uid in eligible if users[uid].who_can_see_stories=='all'}
         for start in range(0,len(ids),500):
-            allowed=eligible if kind=='post' else {uid for uid in eligible if users[uid].who_can_see_stories=='all'}
             query=db.query(model).filter(model.id.in_(ids[start:start+500]),model.user_id.in_(allowed))
             if kind=='post':
                 query=query.filter(model.visibility=='all',model.is_published==True,

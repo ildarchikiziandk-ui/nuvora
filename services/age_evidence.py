@@ -14,16 +14,25 @@ EN_NUMBERS = dict(zip('one two three four five six seven eight nine ten eleven t
 EN_NUMBERS.update(dict(zip('twenty thirty forty fifty sixty seventy eighty ninety'.split(),range(20,100,10))))
 NUMBER = r'(?:\d{1,2}|' + '|'.join(sorted(NUMBERS, key=len, reverse=True)) + r')(?:\s+(?:один|два|три|четыре|пять|шесть|семь|восемь|девять))?'
 EN_NUMBER = r'(?:\d{1,2}|'+ '|'.join(sorted(EN_NUMBERS,key=len,reverse=True))+r')(?:[-\s]+(?:one|two|three|four|five|six|seven|eight|nine))?'
-EN_AGE = re.compile(r"(?<!\w)i(?:\s+am|['’]m)\s+("+EN_NUMBER+r")\s+years?\s+old\b", re.I)
+FILLER = r'(?:(?:уже|всего|только|сейчас|лишь)\s+)*'
+EN_FILLER = r'(?:(?:only|just|already)\s+)*'
+YEAR = r'(19\d{2}|20\d{2})'
+EN_AGE = re.compile(r"(?<!\w)i(?:\s+am|['’]m)\s+"+EN_FILLER+r'('+EN_NUMBER+r")\s+years?\s+old\b", re.I)
+EN_IM_AGE = re.compile(r"(?<!\w)im\s+"+EN_FILLER+r'('+EN_NUMBER+r')\s+years?\s+old\b', re.I)
+EN_MY_AGE = re.compile(r"(?<!\w)my\s+age\s+is\s+"+EN_FILLER+r'('+EN_NUMBER+r')(?:\s+years?\s+old)?(?=$|[\s.,!;?])', re.I)
+EN_JUST_TURNED = re.compile(r'(?<!\w)i\s+just\s+turned\s+('+EN_NUMBER+r')(?=$|[\s.,!;?])', re.I)
 EN_BIRTHDAY = re.compile(r'(?<!\w)i\s+turned\s+('+EN_NUMBER+r')(?:\s+years?\s+old)?\s+today\b',re.I)
 EN_BIRTHDAY_PREFIX = re.compile(r'(?<!\w)today\s+i\s+turned\s+('+EN_NUMBER+r')(?:\s+years?\s+old)?\b',re.I)
-BARE_AGE = re.compile(r"^\s*(?:мне|i(?:\s+am|['’]m))\s+(\d{1,2})[.!]?\s*$", re.I)
+BARE_AGE = re.compile(r"^\s*(?:мне|i(?:\s+am|['’]m))\s+"+FILLER+r"(\d{1,2})[.!]?\s*$", re.I)
 BORN_SELF = re.compile(r'(?<!\w)я\s+(19\d{2}|20\d{2})\s*(?:года?\s+рождения|г\.?\s*р\.?)(?=$|[\s.,!?])',re.I)
 
-AGE = re.compile(r'(?<!\w)(?:мне\s+(?:сегодня\s+)?(?:исполнилось\s+)?|сегодня\s+мне\s+(?:исполнилось\s+)?|i\s+am\s+)(' + NUMBER + r')\s*(?:лет|год(?:а)?|years?\s+old)(?=$|[\s.,!;?])', re.I)
-BIRTH = re.compile(r'(?<!\w)(?:я\s+родил(?:ся|ась)\s+в|i\s+was\s+born\s+in)\s+(19\d{2}|20\d{2})(?:\s+году)?\b', re.I)
+AGE = re.compile(r'(?<!\w)(?:мне\s+(?:сегодня\s+)?'+FILLER+r'(?:исполнилось\s+)?|сегодня\s+мне\s+(?:исполнилось\s+)?'+FILLER+r'|i\s+am\s+'+EN_FILLER+r')(' + NUMBER + r')\s*(?:лет|год(?:а)?|years?\s+old)(?=$|[\s.,!;?])', re.I)
+INVERTED_AGE = re.compile(r'^\s*'+FILLER+r'(' + NUMBER + r')\s+(?:лет|года?)\s+мне\s*[.!]?\s*$', re.I)
+BIRTH = re.compile(r'(?<!\w)(?:я\s+родил(?:ся|ась)\s+в|i\s+was\s+born\s+in)\s+'+YEAR+r'(?:\s+году)?\b', re.I)
+BIRTH_INVERTED = re.compile(r'(?<!\w)я\s+(?:в\s+)?'+YEAR+r'\s*(?:году|г\.?)?\s+родил(?:ся|ась)\b', re.I)
+BIRTH_YEAR_PHRASE = re.compile(r'^\s*(?:мой\s+)?год\s+рождения\s*[:\-–—]?\s*'+YEAR+r'\s*(?:года?)?\s*[.!]?\s*$', re.I)
 BIRTHDAY = re.compile(r'(?<!\w)(?:отмечаю|праздную)\s+(?:сво[ейё]\s+)?(' + NUMBER + r')[-\s]*летие\b', re.I)
-TURNED = re.compile(r'(?<!\w)мне\s+(?:сегодня\s+)?исполнилось\s+(' + NUMBER + r')(?=$|[\s.,!;?])', re.I)
+TURNED = re.compile(r'(?<!\w)мне\s+(?:сегодня\s+)?'+FILLER+r'исполнилось\s+'+FILLER+r'(' + NUMBER + r')(?=$|[\s.,!;?])', re.I)
 CONTEXT = re.compile(r'\b(?:шутк\w*|шучу|пранк\w*|мем\w*|цитат\w*|персонаж\w*|ролев\w*|сценари\w*|спектакл\w*|опыта|стаж\w*|jok\w*|roleplay|play|quoted|fiction)\b', re.I)
 REPORTED = re.compile(r'\b(?:сказал\w*|написал\w*|говорил\w*|спросил\w*|вспоминал\w*|said|says|wrote|asked)\b', re.I)
 QUOTED = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"|`[^`]*`|(?:^|\n)\s*>[^\n]*')
@@ -63,7 +72,7 @@ def extract(text, day):
     for sentence in re.split(r'(?<=[.!?])\s+|\n+', clean):
         if CONTEXT.search(sentence) or REPORTED.search(sentence) or '?' in sentence:
             continue
-        for regex, kind in ((AGE, 'age'), (EN_AGE, 'age'), (EN_BIRTHDAY, 'birthday_exact'), (EN_BIRTHDAY_PREFIX, 'birthday_exact'), (BARE_AGE, 'age'), (BIRTHDAY, 'birthday'), (TURNED, 'age'), (BIRTH, 'birth_year'), (BORN_SELF, 'birth_year')):
+        for regex, kind in ((AGE, 'age'), (EN_AGE, 'age'), (EN_IM_AGE, 'age'), (EN_MY_AGE, 'age'), (EN_JUST_TURNED, 'age'), (EN_BIRTHDAY, 'birthday_exact'), (EN_BIRTHDAY_PREFIX, 'birthday_exact'), (BARE_AGE, 'age'), (INVERTED_AGE, 'age'), (BIRTHDAY, 'birthday'), (TURNED, 'age'), (BIRTH, 'birth_year'), (BIRTH_INVERTED, 'birth_year'), (BIRTH_YEAR_PHRASE, 'birth_year'), (BORN_SELF, 'birth_year')):
             for match in regex.finditer(sentence):
                 before = sentence[:match.start()].lower()
                 # Сообщение о третьем лице/прошлом или условная конструкция — недостаточно данных.
@@ -74,7 +83,7 @@ def extract(text, day):
                 if re.search(r'\b(?:в|in)\s+(?:19|20)\d{2}\s*(?:году|г\.|,)?\s*$',before):
                     continue
                 after=sentence[match.end():].lower()
-                if re.match(r'[\s,—–-]*(?:(?:это\s+)?(?:неправда|неверно|not true)|будет|исполнится|было|назад)\b',after) or re.search(r'\b(?:завтра|скоро|через|вчера|в прошлом|last year|tomorrow)\b',before):
+                if re.match(r'[\s,—–-]*(?:(?:это\s+)?(?:неправда|неверно|not true)|будет|исполнится|было|назад|в\s+прошлом|last\s+(?:year|month)|(?:в|in)\s+(?:19|20)\d{2})\b',after) or re.search(r'\b(?:завтра|скоро|через|вчера|в прошлом|last year|tomorrow)\b',before):
                     continue
                 actual_kind=kind
                 explicit_today=('сегодня' in match.group().lower() or re.search(r'\bсегодня\s*$',before) or re.match(r'\s+сегодня\b',after))
@@ -90,7 +99,7 @@ def extract(text, day):
                 evidence = _evidence(actual_kind, low, high, match.group(), day)
                 if not any(e['lower'] == low and e['upper'] == high and e['kind'] == actual_kind for e in results):
                     results.append(evidence)
-    return results[:4]
+    return results[:8]
 
 
 def current_range(evidence, today):

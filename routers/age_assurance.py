@@ -92,7 +92,7 @@ def review_age(signal_id: int, request: Request, action: str = Form(""), db: Ses
             ages.discard_unavailable(db,{row.user_id:bundle})
             db.commit()
             return redirect('/admin/age-reviews')
-        if action=='request' and (row.stated_age>=config.MIN_AGE or (bundle['assessment']['estimated_min'] is not None and bundle['assessment']['estimated_min']>=config.MIN_AGE)):
+        if (row.stated_age>=config.MIN_AGE or (bundle['assessment']['estimated_min'] is not None and bundle['assessment']['estimated_min']>=config.MIN_AGE)):
             db.commit()
             return redirect('/admin/age-reviews')
     if row.status == "new" and action == "request":

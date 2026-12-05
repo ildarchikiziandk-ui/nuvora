@@ -16,6 +16,16 @@ def test_false_current_age_claims_are_excluded(text):
     assert A.extract(text,date(2026,12,5))==[]
 
 
+@pytest.mark.parametrize('text,expected',[('Мне уже 13 лет.',13),('Мне всего лишь 12 лет.',12),('Мне сейчас 13 лет.',13),('Мне только 12.',12),('13 лет мне.',13),('Я в 2013 году родился.',12),('Мой год рождения — 2013.',12),('Год рождения: 2013.',12),('I just turned 13.',13),('My age is 13.',13),('im 13 years old.',13),("I'm only thirteen years old.",13),('I am already thirteen years old.',13)])
+def test_more_direct_statement_forms_are_recognized(text,expected):
+    assert A.extract(text,date(2026,12,5))[0]['lower']==expected
+
+
+@pytest.mark.parametrize('text',['Мне исполнилось 13 в прошлом году.','I just turned 13 last year.','Мне 13 лет в 2020 году.','Его год рождения: 2013.','Мне уже не 13 лет.','I just turned 13 in 2020.'])
+def test_past_tense_and_third_person_age_claims_are_excluded(text):
+    assert A.extract(text,date(2026,12,5))==[]
+
+
 def test_intersection_is_used_instead_of_union():
     day=date(2026,12,5)
     data=A.extract('Мне 13 лет.',day)+A.extract('Я родился в 2013 году.',day-timedelta(days=1))
