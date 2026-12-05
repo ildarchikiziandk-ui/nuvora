@@ -3,13 +3,27 @@ import json,os,subprocess,sys,venv,shutil
 from pathlib import Path
 
 
+def ensure_environment(environment):
+    environment=Path(environment)
+    # Retry a partially created venv too: ensurepip failure can leave
+    # include-system-site-packages=false despite an existing bin/python.
+    venv.EnvBuilder(with_pip=False,system_site_packages=True).create(environment)
+    python=str(environment/'bin/python')
+    probe=subprocess.run([python,'-m','pip','--version'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    if probe.returncode:
+        host_pip=shutil.which('pip') or shutil.which('pip3')
+        if not host_pip:raise RuntimeError('Не найдена рабочая команда pip в Colab. Установка зависимостей не началась.')
+        # Host pip can manage a target interpreter even if target pip is absent.
+        subprocess.run([host_pip,'--python',python,'install','--upgrade','pip'],check=True)
+        subprocess.run([python,'-m','pip','--version'],check=True)
+    return python
+
+
 def main():
     root=Path(__file__).resolve().parents[2]
     environment=Path('/content/nuva-training-env')
     output=Path('/content/nuva-ru-adapter')
-    if not (environment/'bin/python').is_file():
-        venv.EnvBuilder(with_pip=True,system_site_packages=True).create(environment)
-    python=str(environment/'bin/python')
+    python=ensure_environment(environment)
     subprocess.run([python,'-m','pip','install','--only-binary=:all:','--upgrade','--upgrade-strategy','only-if-needed','-r',str(root/'training/nuva/requirements.txt')],check=True)
     # A fresh interpreter avoids Colab's already-imported Transformers 5.x.
     subprocess.run([python,'-c',

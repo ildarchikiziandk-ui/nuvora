@@ -34,3 +34,32 @@ def test_colab_is_single_fail_fast_pipeline_without_sentencepiece():
     assert len(code)==1 and 'check=True' in ''.join(code[0]['source'])
     assert 'sentencepiece' not in (ROOT/'training/nuva/requirements.txt').read_text().lower()
     compile(''.join(code[0]['source']),'colab','exec')
+
+
+def runner():
+    spec=importlib.util.spec_from_file_location('nuva_colab_runner',ROOT/'training/nuva/colab_run.py');value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
+
+
+def test_repairs_real_existing_venv_without_pip(tmp_path):
+    import subprocess,venv
+    environment=tmp_path/'broken-env'
+    venv.EnvBuilder(with_pip=False,system_site_packages=False).create(environment)
+    python=str(environment/'bin/python')
+    assert subprocess.run([python,'-m','pip','--version'],capture_output=True).returncode!=0
+    assert runner().ensure_environment(environment)==python
+    assert subprocess.run([python,'-m','pip','--version'],capture_output=True).returncode==0
+    assert 'include-system-site-packages = true' in (environment/'pyvenv.cfg').read_text()
+
+
+def test_bootstraps_missing_target_pip_via_host_pip(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    m=runner();calls=[]
+    monkeypatch.setattr(m.venv,'EnvBuilder',lambda **kw:SimpleNamespace(create=lambda path:None))
+    monkeypatch.setattr(m.shutil,'which',lambda name:'/host/bin/pip')
+    def run(command,**kwargs):
+        calls.append(command)
+        return SimpleNamespace(returncode=1 if len(calls)==1 else 0)
+    monkeypatch.setattr(m.subprocess,'run',run)
+    python=m.ensure_environment(tmp_path/'env')
+    assert calls[1]==['/host/bin/pip','--python',python,'install','--upgrade','pip']
+    assert calls[2]==[python,'-m','pip','--version']
