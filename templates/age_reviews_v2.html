@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Проверка возраста — {{ brand }}{% endblock %}
+{% block content %}
+<h1 class="page-title">Проверка возраста</h1>
+<form class="card" method="get" action="/admin/age-reviews">
+  <label class="field"><span>Найти аккаунт</span><input name="username" value="{{ username }}" maxlength="31" placeholder="@логин" autocomplete="off"></label>
+  <label class="field"><span>Показывать</span><select name="scope"><option value="risk" {% if scope=='risk' %}selected{% endif %}>Сигналы младше {{ min_age }} лет</option><option value="all" {% if scope=='all' %}selected{% endif %}>Все возрастные сигналы</option></select></label>
+  <button class="btn">Показать</button>
+</form>
+<details class="card small"><summary>Как рассчитывается оценка и что она означает</summary><p>Предполагаемый возраст основан на прямых утверждениях автора в доступных открытых публикациях за последние 30 дней. Это не измерение возраста и не подтверждение личности. Интересы, манера письма, фото и личная переписка не используются. Автоматической блокировки нет.</p><p>Если данных нет, они неоднозначны или противоречат друг другу, точное число не показывается. Приоритет и надёжность — эвристики, а не проценты вероятности. Persona пока не подключена; не запрашивайте селфи и документы в сообщениях. Повтор одной фразы не усиливает оценку.</p></details>
+{% if lookup_missing %}<div class="card">Аккаунт не найден.</div>{% endif %}
+{% for subject in subjects %}
+{% set a=subject.assessment %}
+<article class="card age-review-person">
+  <div class="page-head" style="flex-wrap:wrap"><h2 style="min-width:0;max-width:100%;overflow-wrap:anywhere"><a href="/profile/{{ subject.person.username }}">@{{ subject.person.username }}</a></h2><a class="btn ghost sm" href="?username={{ subject.person.username|urlencode }}&scope=all">Все основания</a></div>
+  <p class="muted small">Предполагаемый возраст</p>
+  <p style="font-size:30px;font-weight:800;margin:6px 0">{% if a.estimated_age is not none %}{{ plural(a.estimated_age, 'год', 'года', 'лет') }}{% elif a.estimated_min is not none %}{{ a.estimated_min }}–{{ a.estimated_max }} лет{% else %}Не определён{% endif %}</p>
+  {% if a.estimate_status=='conflicting' %}<p class="alert info">Есть противоречия. Согласованный диапазон не найден — нельзя выбирать одно из чисел или усреднять их.</p>{% elif a.estimate_status=='uncertain' %}<p class="alert info">Неоднозначный контекст: возможны шутка, цитата или условное утверждение. Оценка не показана.</p>{% elif a.estimate_status=='unknown' %}<p class="muted small">Недостаточно актуальных сведений. Удалённые, скрытые, просроченные и изменённые источники не участвуют.</p>{% else %}<p class="small">Надёжность вывода: <b>{{ 'умеренная' if a.confidence=='moderate' else 'ограниченная' }}</b>. Сведения согласуются, но остаются заявлениями автора, которые могут быть ошибочными.</p>{% endif %}
+  {% if subject.declared_age is not none %}<p class="small">Возраст из даты, указанной при регистрации: <b>{{ plural(subject.declared_age, 'год', 'года', 'лет') }}</b>. Это также не независимое подтверждение. Сама закрытая дата здесь не раскрывается.</p>{% endif %}
+  {% if subject.declared_mismatch %}<p class="alert info">Есть расхождение с данными регистрации. Проверьте контекст и предложите человеку уточнить сведения.</p>{% endif %}
+  <p class="small muted">Учтено утверждений: {{ a.evidence_count }}. Разных дней: {{ a.support_days }}. Приоритет разбора: {{ a.priority }}/100 — не вероятность возраста.</p>
+  <details><summary>Основания и действия · {{ subject.source_count }}</summary>
+  {% for row in subject.sources %}
+  <div style="padding:14px 0;border-bottom:1px solid var(--border)">
+    <p class="small">{{ 'Пост' if row.source_kind=='post' else 'История' }} № {{ row.source_id }} · {{ row.created_at|lt }}. В исходном сигнале: {{ row.stated_age }} лет — это нижняя граница, не подтверждённый возраст.</p>
+    <p class="small">{% if row.source_kind=='post' %}<a href="/post/{{ row.source_id }}">Посмотреть доступный контекст</a>{% else %}<a href="/stories/{{ subject.person.username }}">Открыть доступные истории</a>{% endif %}{% if row.status=='requested' %} · Уточнение уже предложено.{% endif %}</p>
+    <div class="row wrap">{% if row.status=='new' and row.stated_age<min_age and a.estimate_status!='unknown' and (a.estimated_min is none or a.estimated_min<min_age) %}<form method="post" action="/admin/age-reviews/{{ row.id }}"><input type="hidden" name="action" value="request"><button class="btn ghost sm">Предложить уточнить возраст</button></form>{% endif %}<form method="post" action="/admin/age-reviews/{{ row.id }}"><input type="hidden" name="action" value="dismiss"><button class="btn ghost sm">Закрыть сигнал</button></form></div>
+  </div>
+  {% endfor %}
+  {% if not username and subject.source_count>10 %}<p><a href="?username={{ subject.person.username|urlencode }}&scope=all">Открыть все основания этого аккаунта</a></p>{% endif %}
+  </details>
+</article>
+{% else %}{% if not lookup_missing %}<div class="card">Активных сигналов нет. Для отдельного аккаунта можно выполнить поиск по логину.</div>{% endif %}{% endfor %}
+<nav class="row" aria-label="Страницы проверки">{% if page>1 %}<a class="btn ghost" href="?page={{ page-1 }}&scope={{ scope }}&username={{ username|urlencode }}">Назад</a>{% endif %}{% if more %}<a class="btn ghost" href="?page={{ page+1 }}&scope={{ scope }}&username={{ username|urlencode }}">Дальше</a>{% endif %}</nav>
+<p class="mt"><a href="/admin">Вернуться в админку</a></p>
+{% endblock %}

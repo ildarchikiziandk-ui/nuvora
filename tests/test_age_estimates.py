@@ -1,0 +1,195 @@
+from datetime import date,timedelta,datetime
+import json
+import pytest
+from services import age_evidence as A, age_assurance as ages
+from database import SessionLocal
+import models
+
+
+@pytest.mark.parametrize('text,expected',[("I'm thirteen years old.",13),('I am twenty-one years old.',21),('Мне 13.',13),('Я 2013 года рождения.',12)])
+def test_additional_direct_statements(text,expected):
+    assert A.extract(text,date(2026,12,5))[0]['lower']==expected
+
+
+@pytest.mark.parametrize('text',['Завтра мне 13 лет.','Мне 13 лет будет завтра.','Не мне 13 лет, а брату.','Мне 13 лет — это неправда.','Допустим, мне 13 лет.','Мне 13 очков добавили.','I am 13 years old in a play.'])
+def test_false_current_age_claims_are_excluded(text):
+    assert A.extract(text,date(2026,12,5))==[]
+
+
+def test_intersection_is_used_instead_of_union():
+    day=date(2026,12,5)
+    data=A.extract('Мне 13 лет.',day)+A.extract('Я родился в 2013 году.',day-timedelta(days=1))
+    result=A.aggregate(data,14,day)
+    assert result['estimated_age']==13 and result['estimated_min']==result['estimated_max']==13
+    assert result['confidence']=='moderate' and not result['verified'] and not result['calibrated']
+
+
+def test_no_midpoint_when_claims_disagree_or_context_uncertain():
+    day=date(2026,12,5)
+    data=A.extract('Мне 12 лет.',day)+A.extract('Мне 30 лет.',day)
+    assert A.aggregate(data,14,day)['estimated_age'] is None
+    data=A.extract('Мне 12 лет.',day);data[0]['semantic_context']='joke'
+    result=A.aggregate(data,14,day)
+    assert result['estimate_status']=='uncertain' and result['estimated_min'] is None
+
+
+def test_explicit_birthday_is_narrower_than_general_claim():
+    day=date(2026,12,5)
+    exact=A.extract('Сегодня мне исполнилось 13 лет!',day)
+    assert len(exact)==1 and exact[0]['kind']=='birthday_exact'
+    assert A.current_range(exact[0],day+timedelta(days=10))==(13,13)
+    assert A.current_range(A.extract('Мне 13 лет.',day)[0],day+timedelta(days=10))==(13,14)
+
+
+def test_latest_duplicate_is_used_without_inflating_evidence():
+    day=date(2026,12,5)
+    old=A.extract('Мне 13 лет.',day-timedelta(days=10));fresh=A.extract('Мне 13 лет.',day)
+    first=A.aggregate(old+fresh,14,day);second=A.aggregate(fresh+old,14,day)
+    assert first==second and first['evidence_count']==1 and first['confidence']=='limited'
+    assert first['estimated_age']==13
+
+
+def post(client,text='Мне 12 лет.'):
+    assert client.post('/post/create',data={'content':text},headers={'X-Requested-With':'fetch'}).status_code==200
+    with SessionLocal() as db:
+        row=db.query(models.AgeReviewSignal).order_by(models.AgeReviewSignal.id.desc()).first()
+        return row.id,row.source_id,row.user_id
+
+
+def test_estimate_and_declared_age_are_separate_and_restricted(alice,owner,bob):
+    post(alice)
+    page=owner.get('/admin/age-reviews?username=alice')
+    assert page.status_code==200 and 'Предполагаемый возраст' in page.text and '12 лет' in page.text
+    assert 'Возраст из даты' in page.text and '2000-01-15' not in page.text
+    assert 'Есть расхождение' in page.text and page.headers['cache-control']=='private, no-store'
+    assert bob.get('/admin/age-reviews?username=alice').status_code==403
+    assert 'Предполагаемый возраст' not in bob.get('/profile/alice').text
+
+
+def test_all_ages_and_no_data_lookup(alice,owner,bob):
+    post(alice,'Мне 25 лет.')
+    assert 'card age-review-person' not in owner.get('/admin/age-reviews').text
+    page=owner.get('/admin/age-reviews?scope=all')
+    assert '@alice' in page.text and '25 лет' in page.text
+    assert 'Не определён' in owner.get('/admin/age-reviews?username=bob').text
+
+
+@pytest.mark.parametrize('mutation',['private','changed','expired'])
+def test_unavailable_evidence_is_removed_and_cannot_trigger_invitation(alice,owner,mutation):
+    sid,pid,uid=post(alice)
+    with SessionLocal() as db:
+        p=db.get(models.Post,pid)
+        if mutation=='private':p.visibility='followers'
+        elif mutation=='changed':p.content='Мне 30 лет.'
+        else:p.expires_at=datetime.utcnow()-timedelta(seconds=1)
+        db.commit()
+    owner.post(f'/admin/age-reviews/{sid}',data={'action':'request'})
+    with SessionLocal() as db:
+        assert db.get(models.AgeReviewSignal,sid) is None
+        assert not db.get(models.User,uid).age_check_requested
+
+
+def test_privacy_change_withdraws_existing_invitation(alice,owner):
+    sid,_,uid=post(alice)
+    owner.post(f'/admin/age-reviews/{sid}',data={'action':'request'})
+    with SessionLocal() as db:
+        u=db.get(models.User,uid);u.is_private=True;db.commit()
+    page=owner.get('/admin/age-reviews?username=alice')
+    assert 'Не определён' in page.text
+    with SessionLocal() as db:assert not db.get(models.User,uid).age_check_requested
+
+
+def test_adult_claim_does_not_send_underage_invitation(alice,owner):
+    sid,_,uid=post(alice,'Мне 25 лет.')
+    owner.post(f'/admin/age-reviews/{sid}',data={'action':'request'})
+    with SessionLocal() as db:
+        assert db.get(models.AgeReviewSignal,sid).status=='new'
+        assert not db.get(models.User,uid).age_check_requested
+
+
+def test_local_day_is_used_for_exact_birthday(alice,monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def utcnow(cls):return cls(2026,12,4,22,30)
+    monkeypatch.setattr(ages,'datetime',Clock)
+    with SessionLocal() as db:
+        user=db.query(models.User).filter_by(username='alice').one();uid=user.id
+        user.prefs=json.dumps({'timezone':'krasnoyarsk'})
+        source=models.Post(user_id=uid,content='Сегодня мне исполнилось 13 лет!',created_at=Clock.utcnow())
+        db.add(source);db.flush();ages.observe(db,'post',source,user);db.commit()
+        report=ages.review_assessments(db,[uid])[uid]['assessment']
+        assert report['estimated_age']==13
+        evidence=json.loads(db.query(models.AgeReviewSignal).one().evidence_json)
+        assert evidence[0]['date']=='2026-12-05'
+
+
+def test_birth_year_uses_calendar_bounds_at_new_year():
+    day=date(2026,12,30)
+    evidence=A.extract('Я родился в 2012 году.',day)
+    result=A.aggregate(evidence,14,date(2027,1,1))
+    assert result['estimated_min']==14 and result['estimated_max']==15
+    assert result['band']=='at_or_above'
+    exact=A.aggregate(A.extract('Я родился в 2012 году.',date(2026,12,31)),14,date(2026,12,31))
+    assert exact['estimated_age']==14
+
+
+def test_assessment_batch_has_bounded_queries_for_many_sources():
+    from sqlalchemy import event
+    from database import engine
+    import hashlib
+    now=datetime.utcnow()
+    with SessionLocal() as db:
+        users=[models.User(username=f'age_user_{i}',email=f'age_user_{i}@example.com',password='not-used',age_policy_version=1) for i in range(20)]
+        db.add_all(users);db.flush();ids=[u.id for u in users]
+        for user in users:
+            for i in range(4):
+                content=f'Мне 13 лет. Запись {i}.'
+                source=models.Post(user_id=user.id,content=content,created_at=now)
+                db.add(source);db.flush()
+                db.add(models.AgeReviewSignal(user_id=user.id,source_kind='post',source_id=source.id,stated_age=13,
+                    source_hash=hashlib.sha256(content.encode()).hexdigest(),created_at=now))
+        db.commit();db.expunge_all()
+        queries=[]
+        def count(*args):queries.append(args[2])
+        event.listen(engine,'before_cursor_execute',count)
+        try:report=ages.review_assessments(db,ids)
+        finally:event.remove(engine,'before_cursor_execute',count)
+        assert len(queries)<=6
+        assert all(report[uid]['assessment']['estimated_age']==13 for uid in ids)
+
+
+def test_today_in_unrelated_clause_is_not_an_exact_birthday():
+    day=date(2026,12,5)
+    item=A.extract('Сегодня работаю, мне исполнилось 13 лет в июле.',day)[0]
+    assert item['kind']=='age'
+    assert A.current_range(item,day+timedelta(days=10))==(13,14)
+
+
+@pytest.mark.parametrize('text',["I turned thirteen today.",'Today I turned thirteen years old!'])
+def test_english_exact_birthday(text):
+    day=date(2026,12,5)
+    items=A.extract(text,day)
+    assert items and items[0]['kind']=='birthday_exact'
+    assert A.current_range(items[0],day+timedelta(days=5))==(13,13)
+
+
+@pytest.mark.parametrize('text',['В 2020 году мне 13 лет.','In 2020 I am 13 years old.'])
+def test_old_year_context_is_not_present_age(text):
+    assert not A.extract(text,date(2026,12,5))
+
+
+def test_active_review_is_not_buried_and_can_be_closed(alice,owner):
+    sid,_,uid=post(alice)
+    owner.post(f'/admin/age-reviews/{sid}',data={'action':'request'})
+    with SessionLocal() as db:
+        db.get(models.AgeReviewSignal,sid).created_at=datetime.utcnow()-timedelta(days=2)
+        for i in range(90):
+            source=models.Post(user_id=uid,content='Мне 13 лет.')
+            db.add(source);db.flush()
+            db.add(models.AgeReviewSignal(user_id=uid,source_kind='post',source_id=source.id,stated_age=13))
+        db.commit()
+        assert sid in ages.review_assessments(db,[uid])[uid]['valid_ids']
+    owner.post(f'/admin/age-reviews/{sid}',data={'action':'dismiss'})
+    with SessionLocal() as db:
+        assert db.get(models.AgeReviewSignal,sid).status=='dismissed'
+        assert not db.get(models.User,uid).age_check_requested
