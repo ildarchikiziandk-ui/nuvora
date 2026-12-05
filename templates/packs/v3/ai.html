@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Нува — помощник — {{ brand }}{% endblock %}
 {% block content %}
+<p><a class="btn ghost sm" href="/ai/workshop">Мастерская: Word, презентации и Python</a></p>
+
 <div class="page-head"><div class="page-title" style="margin:0">{{ icon("bot", "i in") }} Нува</div>{% if misses is not none %}<a class="btn soft sm" href="/ai/admin">{{ icon("edit", "i in") }} Обучить{% if misses %} · {{ misses }}{% endif %}</a>{% endif %}</div>
 {% if not user %}
 <div class="card empty"><div class="big">{{ icon("bot", "i in") }}</div>Нува — помощник {{ brand }}. Войдите, чтобы задать вопрос.<br><a class="btn mt" href="/login?next=/ai">Войти</a></div>

@@ -1,2 +1,4 @@
 -r requirements.txt
 pytest==8.3.5
+
+-r requirements-nuva-tools.txt

@@ -478,6 +478,10 @@ async def ai_chat(request: Request, db: Session = Depends(get_db)):
     question = s(data.get("question")).strip()[:2000]
     if not question:
         return json_error("Напишите вопрос")
+    from packs.nuva_tools.skills import offer
+    tool_offer = offer(question)
+    if tool_offer:
+        return JSONResponse({"ok": True, **tool_offer})
     from . import nuva_model
     from services import ratelimit
     if nuva_model.enabled() and (user.is_owner or ratelimit.hit(f"nuva:{user.id}", config.NUVA_AI_PER_HOUR * (3 if __import__("services.plus", fromlist=["active"]).active(user) else 1), 3600)):

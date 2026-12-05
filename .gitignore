@@ -35,3 +35,5 @@ data/search/
 /deploy/search/runtime/
 
 /browser/build/
+
+data/nuva_artifacts/
