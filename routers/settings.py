@@ -133,6 +133,8 @@ async def settings_profile(request: Request, db: Session = Depends(get_db)):
     user.youtube_link = _clean(form, "youtube_link", 100)
     user.tiktok_link = _clean(form, "tiktok_link", 100)
     user.interests = ", ".join(extras.parse_interests(form.get("interests") or ""))
+    from services.age_assurance import observe
+    observe(db, "profile", user, user)
     db.commit()
     recommend.invalidate(user.id)
     if city_err:

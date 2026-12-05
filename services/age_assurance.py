@@ -57,7 +57,7 @@ def observe(db, kind, source, user):
     Вызывается до commit в той же транзакции; уникальность источника подавляет
     повторы. Возраст ниже порога лишь попадает в очередь ручного разбора.
     """
-    if not config.AGE_REVIEW_ENABLED or user.age_policy_version < POLICY_VERSION:
+    if not config.AGE_REVIEW_ENABLED:
         return
     if user.is_private or user.is_paused or prefs.get(user, "guests_hidden"):
         return
@@ -73,12 +73,14 @@ def observe(db, kind, source, user):
                 or source.expires_at <= now):
             return
         text = source.text_overlay or ""
+    elif kind == "profile":
+        text = user.bio or ""
     else:
         return
     from services import age_evidence
     from services.semantic_review import enqueue
-    enqueue(db, kind, source, user)
-    evidence = age_evidence.extract(text, timezones.to_local(getattr(source, 'edited_at', None) or source.created_at or now, user).date())
+    if kind != "profile":enqueue(db, kind, source, user)
+    evidence = age_evidence.extract(text, timezones.to_local(now if kind=='profile' else (getattr(source, 'edited_at', None) or source.created_at or now), user).date())
     digest = hashlib.sha256(text.encode()).hexdigest()
     db.flush()
     row = db.query(models.AgeReviewSignal).filter_by(source_kind=kind, source_id=source.id).first()
@@ -103,6 +105,29 @@ def observe(db, kind, source, user):
     refresh_request(db, user.id)
 
 
+def recheck_public(db, user):
+    """Explicit moderator action: bounded recent public sources, never messages."""
+    if not config.AGE_REVIEW_ENABLED or user.is_private or user.is_paused or prefs.get(user,'guests_hidden'):
+        return
+    from services import social
+    if social.is_active_block(user):return
+    from sqlalchemy import or_
+    now=datetime.utcnow();cutoff=now-timedelta(days=RETENTION_DAYS)
+    posts=db.query(models.Post).filter(models.Post.user_id==user.id,models.Post.created_at>=cutoff,
+        models.Post.visibility=='all',models.Post.is_published==True,
+        or_(models.Post.is_draft==False,models.Post.is_draft.is_(None)),
+        or_(models.Post.is_repost==False,models.Post.is_repost.is_(None)),
+        or_(models.Post.is_archived==False,models.Post.is_archived.is_(None)),
+        models.Post.scheduled_at.is_(None),models.Post.community_id.is_(None),
+        or_(models.Post.expires_at.is_(None),models.Post.expires_at>now)).order_by(models.Post.created_at.desc(),models.Post.id.desc()).limit(80).all()
+    observe(db,'profile',user,user)
+    for post in posts:observe(db,'post',post,user)
+    if user.who_can_see_stories=='all':
+        stories=db.query(models.Story).filter(models.Story.user_id==user.id,models.Story.created_at>=cutoff,
+            models.Story.audience=='all',models.Story.expires_at>now).order_by(models.Story.created_at.desc()).limit(20).all()
+        for story in stories:observe(db,'story',story,user)
+
+
 def assessment(db, user_id):
     return review_assessments(db, [user_id])[user_id]['assessment']
 
@@ -122,7 +147,7 @@ def review_assessments(db, user_ids):
         models.AgeReviewSignal.created_at >= now-timedelta(days=RETENTION_DAYS)).subquery()
     rows = db.query(models.AgeReviewSignal).join(rank, rank.c.id==models.AgeReviewSignal.id).filter(rank.c.position<=80).all()
     users = {u.id:u for u in db.query(models.User).filter(models.User.id.in_(user_ids))}
-    eligible={uid for uid,u in users.items() if u.age_policy_version>=POLICY_VERSION and not u.is_private
+    eligible={uid for uid,u in users.items() if not u.is_private
               and not u.is_paused and not social.is_active_block(u) and not prefs.get(u,'guests_hidden')}
     from sqlalchemy import or_
     from sqlalchemy.orm import load_only
@@ -145,13 +170,14 @@ def review_assessments(db, user_ids):
                 query=query.filter(model.audience=='all',model.expires_at>now).options(load_only(
                     model.id,model.user_id,model.text_overlay,model.created_at,model.expires_at,model.audience))
             sources.update({(kind,obj.id):obj for obj in query})
+    sources.update({('profile',uid):users[uid] for uid in eligible})
     collected = {uid:[] for uid in user_ids}
     valid = {uid:set() for uid in user_ids}
     invalid = {uid:set() for uid in user_ids}
     for row in rows:
         user = users.get(row.user_id)
         obj = sources.get((row.source_kind,row.source_id))
-        available = bool(user and obj and obj.user_id==user.id and user.age_policy_version>=POLICY_VERSION
+        available = bool(user and obj and (obj.id if row.source_kind=='profile' else obj.user_id)==user.id
                          and not user.is_private and not user.is_paused and not social.is_active_block(user)
                          and not prefs.get(user,'guests_hidden'))
         if available and row.source_kind=='post':
@@ -159,6 +185,8 @@ def review_assessments(db, user_ids):
                          and not obj.is_archived and not obj.scheduled_at and not obj.community_id
                          and (not obj.expires_at or obj.expires_at>now))
             text = obj.content or ''
+        elif available and row.source_kind=='profile':
+            text = user.bio or ''
         elif available:
             available = obj.audience=='all' and user.who_can_see_stories=='all' and obj.expires_at>now
             text = obj.text_overlay or ''
@@ -168,7 +196,7 @@ def review_assessments(db, user_ids):
             invalid[row.user_id].add(row.id)
             continue
         # Re-evaluate only already collected sources using the current parser.
-        day=timezones.to_local(getattr(obj,'edited_at',None) or obj.created_at or now,user).date()
+        day=timezones.to_local(row.created_at if row.source_kind=='profile' else (getattr(obj,'edited_at',None) or obj.created_at or now),user).date()
         items=age_evidence.extract(text,day)
         if not items or (not row.source_hash and not any(e['lower']<=row.stated_age<=e['upper'] for e in items)):
             invalid[row.user_id].add(row.id)
@@ -197,10 +225,10 @@ def discard_unavailable(db, reports):
             refresh_request(db,uid)
 
 
-def declared_age(user):
+def declared_age(user, field="private_birth_date"):
     """For the restricted moderation UI only. Do not expose the private date."""
     try:
-        born=date.fromisoformat(user.private_birth_date or '')
+        born=date.fromisoformat(getattr(user,field,None) or '')
         today=timezones.to_local(datetime.utcnow(),user).date()
         age=age_on(born,today)
         return age if born<=today and 0<=age<=120 else None

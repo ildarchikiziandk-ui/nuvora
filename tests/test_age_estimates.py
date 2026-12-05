@@ -203,3 +203,91 @@ def test_active_review_is_not_buried_and_can_be_closed(alice,owner):
     with SessionLocal() as db:
         assert db.get(models.AgeReviewSignal,sid).status=='dismissed'
         assert not db.get(models.User,uid).age_check_requested
+
+
+def test_legacy_account_actual_birthday_post_reaches_default_queue(alice,owner):
+    with SessionLocal() as db:
+        u=db.query(models.User).filter_by(username='alice').one()
+        u.age_policy_version=0;u.private_birth_date='';db.commit()
+    assert alice.post('/post/create',data={'content':'Мне исполнилось 10'},headers={'X-Requested-With':'fetch'}).status_code==200
+    page=owner.get('/admin/age-reviews')
+    assert '@alice' in page.text and '10 лет' in page.text
+    with SessionLocal() as db:
+        u=db.query(models.User).filter_by(username='alice').one()
+        assert u.age_policy_version==0 and not u.is_blocked and not u.age_check_requested
+
+
+def test_profile_birthday_alone_is_shown_in_default_queue(alice,owner):
+    today=ages.utc_today()
+    birthday=today.replace(year=today.year-10).isoformat()
+    assert alice.post('/settings/profile',data={'birthday':birthday,'name':'Alice'}).status_code==200
+    with SessionLocal() as db:
+        assert not db.query(models.AgeReviewSignal).count()
+    page=owner.get('/admin/age-reviews')
+    assert '@alice' in page.text and 'Возраст из даты рождения в профиле' in page.text and '10 лет' in page.text
+    assert 'В профиле указан возраст младше' in page.text
+    assert 'Не определён' in page.text
+
+
+def test_disabled_collection_is_visible_to_moderator(owner,monkeypatch):
+    import config
+    monkeypatch.setattr(config,'AGE_REVIEW_ENABLED',False)
+    assert 'Сбор новых текстовых сигналов выключен' in owner.get('/admin/age-reviews').text
+
+
+def test_manual_recheck_recovers_missed_post_but_not_private_or_old(alice,owner,bob):
+    with SessionLocal() as db:
+        u=db.query(models.User).filter_by(username='alice').one();u.age_policy_version=0
+        db.add_all([models.Post(user_id=u.id,content='Мне исполнилось 10'),
+                    models.Post(user_id=u.id,content='Мне 30 лет',visibility='followers'),
+                    models.Post(user_id=u.id,content='Мне 40 лет',created_at=datetime.utcnow()-timedelta(days=31))]);db.commit()
+    assert bob.post('/admin/age-recheck',data={'username':'alice'}).status_code==403
+    r=owner.post('/admin/age-recheck',data={'username':'alice'})
+    assert r.status_code==200 and '10 лет' in r.text
+    with SessionLocal() as db:
+        assert db.query(models.AgeReviewSignal).count()==1
+    owner.post('/admin/age-recheck',data={'username':'alice'})
+    with SessionLocal() as db:assert db.query(models.AgeReviewSignal).count()==1
+
+
+def test_exact_screenshot_text_for_legacy_account(alice,owner):
+    with SessionLocal() as db:
+        u=db.query(models.User).filter_by(username='alice').one();u.age_policy_version=0;db.commit()
+    text='Мне 10 лет, я 2016 года рождения и сегодня у меня день рождения'
+    assert alice.post('/post/create',data={'content':text},headers={'X-Requested-With':'fetch'}).status_code==200
+    page=owner.get('/admin/age-reviews?username=alice')
+    assert '10 лет' in page.text and 'Учтено утверждений: 2' in page.text
+
+
+def test_profile_bio_is_observed_and_withdrawn_on_edit(alice,owner):
+    with SessionLocal() as db:
+        u=db.query(models.User).filter_by(username='alice').one();u.age_policy_version=0;db.commit()
+    alice.post('/settings/profile',data={'bio':'Мне всего лишь 10 лет','name':'Alice'})
+    page=owner.get('/admin/age-reviews')
+    assert '@alice' in page.text and '10 лет' in page.text and 'О себе' in page.text
+    alice.post('/settings/profile',data={'bio':'Привет всем','name':'Alice'})
+    with SessionLocal() as db:assert not db.query(models.AgeReviewSignal).filter_by(source_kind='profile').count()
+
+
+def test_legacy_story_is_observed_but_close_story_is_not(alice,owner):
+    with SessionLocal() as db:
+        u=db.query(models.User).filter_by(username='alice').one();u.age_policy_version=0;db.commit()
+    alice.post('/stories/create',data={'text_overlay':'Мне исполнилось 10','audience':'close'})
+    with SessionLocal() as db:assert not db.query(models.AgeReviewSignal).count()
+    alice.post('/stories/create',data={'text_overlay':'Мне исполнилось 10','audience':'all'})
+    page=owner.get('/admin/age-reviews')
+    assert '@alice' in page.text and '10 лет' in page.text and 'История' in page.text
+
+
+def test_profile_and_post_conflict_is_not_silently_averaged(alice,owner):
+    alice.post('/settings/profile',data={'bio':'Мне 30 лет','name':'Alice'})
+    post(alice,'Мне 10 лет')
+    page=owner.get('/admin/age-reviews?username=alice')
+    assert 'Есть противоречия' in page.text and 'Не определён' in page.text
+
+
+def test_private_profile_bio_does_not_create_signal(alice,owner):
+    with SessionLocal() as db:
+        u=db.query(models.User).filter_by(username='alice').one();u.is_private=True;db.commit()
+    alice.post('/settings/profile',data={'bio':'Мне 10 лет','name':'Alice'})
+    with SessionLocal() as db:assert not db.query(models.AgeReviewSignal).count()

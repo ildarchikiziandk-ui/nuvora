@@ -1,5 +1,6 @@
 """Install explainable age estimates without changing registration or stored dates."""
 import http.client
+from urllib.parse import urlencode
 import json
 import os
 import shutil
@@ -7,7 +8,8 @@ import socket
 import subprocess
 import v4_experience as up
 
-up.FILES=('services/age_assurance.py','services/age_evidence.py','routers/age_assurance.py','templates/age_reviews_v2.html')
+up.KNOWN_RELEASES=('3ccc6436f4ad0d7c56e24383e5e6d691814af53d','077c835f07b15d8d8bb24aa0ba19025c496a8c83',)+up.KNOWN_RELEASES
+up.FILES=('routers/settings.py','routers/posts.py','routers/stories.py','services/age_assurance.py','services/age_evidence.py','routers/age_assurance.py','templates/age_reviews_v2.html')
 up.PACKAGE_NAME='Оценка возраста'
 up.SUCCESS_MESSAGE='Готово: предполагаемый возраст, диапазоны и основания доступны в Админка → Проверка возраста. Автоматической блокировки нет.'
 up.LIVE_CHECKS=[('/healthz',{200}),('/',{200}),('/admin/age-reviews',{403})]
@@ -37,16 +39,12 @@ with SessionLocal() as db:
     name='age_smoke_'+secrets.token_hex(6)
     u=models.User(username=name,name='Runtime check',email=name+'@example.invalid',password='not-used',
         is_moderator=True,email_verified=True,is_verified=True,pd_consent_at=datetime.utcnow(),
-        public_consent_at=datetime.utcnow(),age_confirmed=True,private_birth_date='2000-01-15',age_policy_version=ages.POLICY_VERSION,
+        public_consent_at=datetime.utcnow(),age_confirmed=True,private_birth_date='',age_policy_version=0,
         pd_consent_version=legal.CONSENT_VERSION)
     if jurisdictions and hasattr(u,'legal_country'):
         u.legal_country='RU';u.pd_consent_version=jurisdictions.version('RU')
     db.add(u);db.flush()
     if jurisdictions:jurisdictions.record(db,u,'RU',public=True,transfer=False)
-    text='Мне 13 лет.'
-    p=models.Post(user_id=u.id,content=text);db.add(p);db.flush()
-    db.add(models.AgeReviewSignal(user_id=u.id,source_kind='post',source_id=p.id,stated_age=13,
-        source_hash=hashlib.sha256(text.encode()).hexdigest()))
     db.commit()
     request=Request({'type':'http','headers':[], 'client':('127.0.0.1',0)})
     token=auth.start_session(db,u,request)
@@ -62,9 +60,15 @@ with SessionLocal() as db:
             up.check(port,up.LIVE_CHECKS)
             connection=http.client.HTTPConnection('127.0.0.1',port,timeout=10)
             try:
+                connection.request('POST','/post/create',body=urlencode({'content':'Мне 10 лет, я 2016 года рождения и сегодня у меня день рождения'}),headers={
+                    'Host':'nvra.pro','Cookie':identity['cookie'],'Origin':'http://nvra.pro',
+                    'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'fetch'})
+                published=connection.getresponse();published.read()
+                if published.status!=200:
+                    raise RuntimeError('Не прошла настоящая публикация старого аккаунта на копии базы: HTTP '+str(published.status))
                 connection.request('GET','/admin/age-reviews?username='+identity['username'],headers={'Host':'nvra.pro','Cookie':identity['cookie']})
                 response=connection.getresponse();body=response.read().decode()
-                if response.status!=200 or not all(text in body for text in ('Предполагаемый возраст','13 лет','ограниченная')):
+                if response.status!=200 or not all(text in body for text in ('Предполагаемый возраст','10 лет','ограниченная')):
                     raise RuntimeError('Не прошла проверка предполагаемого возраста на копии базы. Рабочий сайт не изменён.')
             finally:connection.close()
         finally:
