@@ -12,6 +12,13 @@ from services import age_assurance as ages, ratelimit, social
 router = APIRouter()
 
 
+@router.get('/connection-check',include_in_schema=False)
+def connection_check():
+    from fastapi.responses import HTMLResponse
+    from pathlib import Path
+    return HTMLResponse((Path(__file__).resolve().parents[1]/'templates/connection_check.html').read_text(),headers={'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'})
+
+
 @router.get("/settings/age")
 def age_page(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
@@ -51,7 +58,7 @@ def age_reviews(request: Request, username: str='', scope: str='risk', page: int
     if username:
         query=query.filter(models.User.id==(uid or -1))
     else:
-        query=query.filter(or_(latest.c.uid.isnot(None),young_dates))
+        query=query.filter(or_(latest.c.uid.isnot(None),young_dates,models.User.age_check_requested==True))
     grouped=query.order_by(latest.c.latest.desc(),models.User.id).offset((page-1)*20).limit(21).all()
     ids=[row.user_id for row in grouped[:20]]
     if uid and uid not in ids:ids.append(uid)
@@ -70,19 +77,50 @@ def age_reviews(request: Request, username: str='', scope: str='risk', page: int
         profile_age=ages.declared_age(person,'birthday')
         declared=ages.declared_age(person)
         young_profile=any(age is not None and age<config.MIN_AGE for age in (profile_age,declared))
-        if not sources and key!=uid and not young_profile:continue
-        if not username and scope=='risk' and assessment['estimated_min'] is not None and assessment['estimated_min']>=config.MIN_AGE and not young_profile:continue
+        if not sources and key!=uid and not young_profile and not ages.manual_requested(person):continue
+        if not username and scope=='risk' and assessment['estimated_min'] is not None and assessment['estimated_min']>=config.MIN_AGE and not young_profile and not ages.manual_requested(person):continue
         declared=ages.declared_age(person)
         mismatch=(declared is not None and assessment['estimated_min'] is not None
                   and not assessment['estimated_min']<=declared<=assessment['estimated_max'])
         subjects.append({'person':person,'assessment':assessment,'sources':sources if username else sources[:10],
-                         'profile_age':profile_age,'declared_age':declared,'declared_mismatch':mismatch,'source_count':len(sources)})
+                         'manual_requested':ages.manual_requested(person),'profile_age':profile_age,'declared_age':declared,'declared_mismatch':mismatch,'source_count':len(sources)})
     subjects.sort(key=lambda item:item['assessment']['priority'],reverse=True)
     ctx.update(subjects=subjects,lookup_missing=bool(username and not uid),username=username,scope=scope,
                page=page,more=len(grouped)>20,age_review_enabled=config.AGE_REVIEW_ENABLED)
     response=templates.TemplateResponse(request,'age_reviews_v2.html',ctx)
     response.headers['Cache-Control']='private, no-store'
     return response
+
+
+@router.post('/admin/age-notice/{user_id}')
+def age_notice(user_id: int, request: Request, action: str=Form('request'),reason: str=Form(''),db: Session=Depends(get_db)):
+    actor=current_user(request,db)
+    if not social.can_mod(actor):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({'ok':False},status_code=403)
+    if not ratelimit.hit(f'age-notice:{actor.id}',30,3600):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({'ok':False},status_code=429)
+    target=db.get(models.User,user_id)
+    if not target or action not in ('request','withdraw'):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({'ok':False},status_code=400)
+    reason=reason.strip()[:500]
+    if action=='request' and not reason:
+        from fastapi.responses import JSONResponse
+        return JSONResponse({'ok':False,'error':'Укажите основание ручного запроса.'},status_code=400)
+    from services import prefs
+    import json
+    data=dict(prefs._raw(target));active=ages.manual_requested(target)
+    if (action=='request')!=active:
+        data['age_manual_request']=action=='request'
+        target.prefs=json.dumps(data,ensure_ascii=False)
+        target._prefs_cache=data
+        ages.refresh_request(db,target.id)
+        log_mod(db,actor,'age_manual_'+action,target.username,reason)
+        db.commit()
+    from urllib.parse import quote
+    return redirect('/admin/age-reviews?username='+quote(target.username,safe=''))
 
 
 @router.post('/admin/age-recheck')

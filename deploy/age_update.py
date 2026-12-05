@@ -8,11 +8,11 @@ import socket
 import subprocess
 import v4_experience as up
 
-up.KNOWN_RELEASES=('3ccc6436f4ad0d7c56e24383e5e6d691814af53d','077c835f07b15d8d8bb24aa0ba19025c496a8c83',)+up.KNOWN_RELEASES
-up.FILES=('routers/settings.py','routers/posts.py','routers/stories.py','services/age_assurance.py','services/age_evidence.py','routers/age_assurance.py','templates/age_reviews_v2.html')
+up.KNOWN_RELEASES=('156d66b2f65f96ae33d7f1266475e4ddb565998c','3ccc6436f4ad0d7c56e24383e5e6d691814af53d','077c835f07b15d8d8bb24aa0ba19025c496a8c83',)+up.KNOWN_RELEASES
+up.FILES=('templates/connection_check.html','templates/age_assurance.html','routers/settings.py','routers/posts.py','routers/stories.py','services/age_assurance.py','services/age_evidence.py','routers/age_assurance.py','templates/age_reviews_v2.html')
 up.PACKAGE_NAME='Оценка возраста'
 up.SUCCESS_MESSAGE='Готово: предполагаемый возраст, диапазоны и основания доступны в Админка → Проверка возраста. Автоматической блокировки нет.'
-up.LIVE_CHECKS=[('/healthz',{200}),('/',{200}),('/admin/age-reviews',{403})]
+up.LIVE_CHECKS=[('/connection-check',{200}),('/healthz',{200}),('/',{200}),('/admin/age-reviews',{403})]
 
 
 def smoke(folder,pending):

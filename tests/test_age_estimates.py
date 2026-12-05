@@ -291,3 +291,38 @@ def test_private_profile_bio_does_not_create_signal(alice,owner):
         u=db.query(models.User).filter_by(username='alice').one();u.is_private=True;db.commit()
     alice.post('/settings/profile',data={'bio':'Мне 10 лет','name':'Alice'})
     with SessionLocal() as db:assert not db.query(models.AgeReviewSignal).count()
+
+
+def test_manual_notice_without_signal_persists_and_can_be_withdrawn(owner,bob):
+    with SessionLocal() as db:uid=db.query(models.User).filter_by(username='bob').one().id
+    r=owner.post(f'/admin/age-notice/{uid}',data={'reason':'Пользователь сообщил возраст в обращении'})
+    assert r.status_code==200 and 'Ручное уведомление' in r.text
+    assert 'признаки возможного возраста' in bob.get('/settings/age').text
+    with SessionLocal() as db:
+        u=db.get(models.User,uid);ages.refresh_request(db,uid);db.commit()
+        assert u.age_check_requested and not u.is_blocked
+        assert not db.query(models.AgeReviewSignal).count()
+    assert '@bob' in owner.get('/admin/age-reviews').text
+    owner.post(f'/admin/age-notice/{uid}',data={'action':'withdraw'})
+    with SessionLocal() as db:assert not db.get(models.User,uid).age_check_requested
+
+
+def test_manual_notice_requires_moderator_and_reason(alice,bob,owner):
+    with SessionLocal() as db:uid=db.query(models.User).filter_by(username='bob').one().id
+    assert alice.post(f'/admin/age-notice/{uid}',data={'reason':'test'}).status_code==403
+    assert owner.post(f'/admin/age-notice/{uid}',data={}).status_code==400
+
+
+def test_manual_withdrawal_does_not_remove_active_source_request(alice,owner):
+    sid,pid,uid=post(alice)
+    owner.post(f'/admin/age-reviews/{sid}',data={'action':'request'})
+    owner.post(f'/admin/age-notice/{uid}',data={'reason':'Ручная проверка'})
+    owner.post(f'/admin/age-notice/{uid}',data={'action':'withdraw'})
+    with SessionLocal() as db:assert db.get(models.User,uid).age_check_requested
+
+
+def test_connection_diagnostics_is_public_read_only(anon):
+    page=anon.get('/connection-check')
+    assert page.status_code==200 and page.headers['cache-control']=='no-store'
+    assert '/healthz' in page.text and '/feed/more' in page.text
+    assert 'credentials' in page.text and '15 секунд' in page.text

@@ -246,8 +246,12 @@ def purge_expired(db):
         refresh_request(db, uid)
 
 
+def manual_requested(user):
+    return bool(user and prefs._raw(user).get('age_manual_request') is True)
+
+
 def refresh_request(db, uid):
     user = db.get(models.User, uid)
     if user:
-        user.age_check_requested = db.query(models.AgeReviewSignal.id).filter_by(
+        user.age_check_requested = manual_requested(user) or db.query(models.AgeReviewSignal.id).filter_by(
             user_id=uid, status="requested").first() is not None
