@@ -92,7 +92,7 @@ def test_training_masks_only_assistant_and_separates_eval():
     assert len(train)==40 and len(evaluation)==10
     assert not {r['question'] for r in train}&{r['question'] for r in evaluation}
     class Tokenizer:
-        def apply_chat_template(self,messages,tokenize=True,add_generation_prompt=False):
+        def apply_chat_template(self,messages,tokenize=True,add_generation_prompt=False,**kwargs):
             value=''.join(row['role']+':'+row['content']+'\n' for row in messages)
             if add_generation_prompt:value+='assistant:'
             return list(value.encode())

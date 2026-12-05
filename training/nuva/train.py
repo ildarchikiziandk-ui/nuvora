@@ -16,10 +16,28 @@ def load(path):
     return rows
 
 
+def token_ids(value):
+    # Transformers may return either a list or BatchEncoding depending on version.
+    from collections.abc import Mapping
+    if isinstance(value,Mapping):value=value['input_ids']
+    if hasattr(value,'tolist'):value=value.tolist()
+    if value and isinstance(value[0],list):
+        if len(value)!=1:raise ValueError('Ожидался один пример, не пакет.')
+        value=value[0]
+    return list(value)
+
+
+def generation_inputs(tokenizer,messages,device):
+    from collections.abc import Mapping
+    value=tokenizer.apply_chat_template(messages,tokenize=True,add_generation_prompt=True,return_dict=True,return_tensors='pt')
+    if isinstance(value,Mapping):return {key:val.to(device) for key,val in value.items()}
+    return {'input_ids':value.to(device)}
+
+
 def encode(tokenizer,row):
     prompt=[{'role':'system','content':SYSTEM},{'role':'user','content':row['question']}]
-    prefix=tokenizer.apply_chat_template(prompt,tokenize=True,add_generation_prompt=True)
-    full=tokenizer.apply_chat_template(prompt+[{'role':'assistant','content':row['answer']}],tokenize=True)
+    prefix=token_ids(tokenizer.apply_chat_template(prompt,tokenize=True,add_generation_prompt=True,return_dict=False))
+    full=token_ids(tokenizer.apply_chat_template(prompt+[{'role':'assistant','content':row['answer']}],tokenize=True,return_dict=False))
     if full[:len(prefix)]!=prefix:raise ValueError('Шаблон модели не поддерживает корректную маску ответа.')
     if len(full)>1536:raise ValueError('Пример длиннее 1536 токенов. Сократите его без потери смысла.')
     return {'input_ids':full,'attention_mask':[1]*len(full),'labels':[-100]*len(prefix)+full[len(prefix):]}
@@ -37,13 +55,13 @@ def main():
     from peft import LoraConfig,get_peft_model
     from datasets import Dataset
     tokenizer=AutoTokenizer.from_pretrained(args.model);tokenizer.pad_token=tokenizer.eos_token
-    model=AutoModelForCausalLM.from_pretrained(args.model,torch_dtype=torch.float16).cuda()
+    model=AutoModelForCausalLM.from_pretrained(args.model,dtype=torch.float16).cuda()
     def answers(current):
         current.eval();result=[]
         for row in evaluation:
-            ids=tokenizer.apply_chat_template([{'role':'system','content':SYSTEM},{'role':'user','content':row['question']}],add_generation_prompt=True,return_tensors='pt').cuda()
-            with torch.no_grad():out=current.generate(ids,max_new_tokens=192,do_sample=False,pad_token_id=tokenizer.eos_token_id)
-            result.append(tokenizer.decode(out[0][ids.shape[1]:],skip_special_tokens=True))
+            batch=generation_inputs(tokenizer,[{'role':'system','content':SYSTEM},{'role':'user','content':row['question']}],current.device)
+            with torch.no_grad():out=current.generate(**batch,max_new_tokens=192,do_sample=False,pad_token_id=tokenizer.eos_token_id)
+            result.append(tokenizer.decode(out[0][batch['input_ids'].shape[-1]:],skip_special_tokens=True))
         return result
     before=answers(model)
     model=get_peft_model(model,LoraConfig(r=8,lora_alpha=16,lora_dropout=.05,task_type='CAUSAL_LM',target_modules=['q_proj','k_proj','v_proj','o_proj']))
