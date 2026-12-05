@@ -15,6 +15,9 @@ import time
 
 APP = Path('/opt/nuvora')
 BASE = '27c40922513fb20528d711716ed5f51ca8007a2f'
+KNOWN_RELEASES = ('824ad95bf0851fdcf388681302f5150ce2f84993',
+                  'e0531595c94c27158b52dcf0a372a27c23972da9', BASE)
+SIGNATURES = ('packs/v4/__init__.py', 'static/packs/v4/tools.js')
 FILES = ('database.py', 'migrations.py', 'routers/feed.py', 'routers/messages.py', 'routers/notifications.py',
          'services/feed.py', 'services/recommend.py', 'static/js/app.js', 'templates/notifications.html',
          'packs/v4/__init__.py', 'static/packs/v4/tools.js', 'auth.py', 'templates/partials/macros.html',
@@ -25,6 +28,43 @@ FILES = ('database.py', 'migrations.py', 'routers/feed.py', 'routers/messages.py
 
 def git(*args):
     return subprocess.check_output(['git', '-c', f'safe.directory={APP}', '-C', str(APP), *args])
+
+
+
+def revision_file(revision, name):
+    probe=subprocess.run(['git','-c',f'safe.directory={APP}','-C',str(APP),
+                          'show',f'{revision}:{name}'],capture_output=True)
+    return probe.stdout if probe.returncode==0 else None
+
+
+def installed_base():
+    """Recognise atomically installed releases, independent of the old Git HEAD."""
+    for revision in KNOWN_RELEASES:
+        matched=True
+        for name in SIGNATURES:
+            path=APP/name
+            body=revision_file(revision,name)
+            if body is None or not path.is_file() or path.is_symlink() or path.read_bytes()!=body:
+                matched=False;break
+        if matched:return revision
+    return BASE
+
+
+def prepare(current, target, name, baseline):
+    if current==target:return target
+    # An exact published file has no private modifications to lose. This also
+    # supports cumulative installation over a partially older set of files.
+    for revision in KNOWN_RELEASES:
+        original=revision_file(revision,name)
+        if original is not None and current==original:return target
+    original=revision_file(baseline,name)
+    if current is None:
+        if original is not None and not name.startswith(('packs/v4/', 'static/packs/v4/')):
+            raise RuntimeError(f'Нет {name}. Сайт не изменён.')
+        return target
+    if original is None:
+        raise RuntimeError(f'Новый файл {name} уже существует с другими правками. Сайт не изменён.')
+    return merge(current,original,target,name)
 
 
 def merge(current, base, target, name):
@@ -135,26 +175,15 @@ def main():
     os.umask(0o077)
     revision=sys.argv[1]
     git('fetch','--no-tags','https://github.com/ildarchikiziandk-ui/nuvora.git',revision)
+    baseline=installed_base()
+    print(f'Исходная установленная версия: {baseline[:7]}',flush=True)
     pending=[]
     for name in FILES:
         path=APP/name
         if path.resolve()!=path:raise RuntimeError(f'Неожиданный путь {name}. Сайт не изменён.')
         current=path.read_bytes() if path.exists() else None
         target=git('show',f'{revision}:{name}')
-        original = None
-        # First package can be either installed already or still absent on the server.
-        for revision_base in (BASE, 'e0531595c94c27158b52dcf0a372a27c23972da9'):
-            probe=subprocess.run(['git','-c',f'safe.directory={APP}','-C',str(APP),
-                                  'show',f'{revision_base}:{name}'],capture_output=True)
-            if probe.returncode==0:
-                original=probe.stdout;break
-        if current is None:
-            if original is not None and not name.startswith(('packs/v4/', 'static/packs/v4/')):
-                raise RuntimeError(f'Нет {name}. Сайт не изменён.')
-        elif original is not None:
-            target=merge(current,original,target,name)
-        elif current!=target:
-            raise RuntimeError(f'Новый файл {name} уже существует с другими правками. Сайт не изменён.')
+        target=prepare(current,target,name,baseline)
         if current==target:continue
         if path.suffix=='.py':compile(target,str(path),'exec')
         parent=path.parent
