@@ -20,4 +20,4 @@ with SessionLocal() as db:
     for i in range(25):db.add(models.Post(user_id=users[1].id,content=f'Сегодняшняя мысль {i}: иногда стоит посмотреть на привычное с другого ракурса. #день'))
     db.commit()
 import uvicorn
-uvicorn.run(main.app,host='127.0.0.1',port=8077,log_level='warning')
+uvicorn.run(main.app,host='127.0.0.1',port=int(os.environ.get('NV_PREVIEW_PORT','8077')),log_level='warning')

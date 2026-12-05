@@ -32,6 +32,11 @@ FILES = ('database.py', 'migrations.py', 'routers/feed.py', 'routers/messages.py
          'templates/v4/perspective.html', 'templates/v4/perspective_reports.html')
 
 
+PACKAGE_NAME = 'Nuvora 4'
+SUCCESS_MESSAGE = 'Готово: Ракурсы, бережные анимации и оптимизация карточек установлены. Личные данные, ключи и оформление сохранены.'
+LIVE_CHECKS = [('/healthz',{200}),('/',{200}),('/login',{200}),('/static/packs/v4/tools.js',{200}),('/static/packs/v4/motion.js',{200}),('/perspectives',{302,303,307})]
+
+
 def git(*args):
     return subprocess.check_output(['git', '-c', f'safe.directory={APP}', '-C', str(APP), *args])
 
@@ -198,7 +203,7 @@ def main():
         while not parent.exists():parent=parent.parent
         metadata=path.stat() if current is not None else parent.stat()
         pending.append((path,current,target,stat.S_IMODE(metadata.st_mode) if current is not None else 0o644,(metadata.st_uid,metadata.st_gid)))
-    if not pending:print('Этот пакет Nuvora 4 уже установлен.');return
+    if not pending:print(f'Пакет {PACKAGE_NAME} уже установлен.');return
     folder=Path(tempfile.mkdtemp(prefix='nuvora-v4-backup-',dir='/root'))
     print(f'Проверка и резервная копия: {folder}',flush=True)
     print('Проверяю подготовленную версию на копии базы. Работающий сайт пока не меняется.',flush=True)
@@ -218,7 +223,7 @@ def main():
         for path,current,target,mode,owner in pending:
             mkdir(path.parent,owner);write(path,target,mode,owner);applied.append((path,current,mode,owner))
         subprocess.run(['systemctl','start','nuvora'],check=True)
-        check(8000,[('/healthz',{200}),('/',{200}),('/login',{200}),('/static/packs/v4/tools.js',{200}),('/static/packs/v4/motion.js',{200}),('/perspectives',{302,303,307})])
+        check(8000,LIVE_CHECKS)
     except BaseException:
         for path,current,mode,owner in reversed(applied):
             if current is None:path.unlink(missing_ok=True)
@@ -227,7 +232,7 @@ def main():
         check(8000,[('/healthz',{200}),('/',{200})])
         print('Прежние файлы восстановлены. Данные не откатывались.',flush=True)
         raise
-    print('Готово: Ракурсы, бережные анимации и оптимизация карточек установлены. Личные данные, ключи и оформление сохранены.')
+    print(SUCCESS_MESSAGE)
 
 
 if __name__=='__main__':main()
