@@ -175,3 +175,7 @@ def review_age(signal_id: int, request: Request, action: str = Form(""), db: Ses
     log_mod(db, user, "age_review_" + action, str(row.id))
     db.commit()
     return redirect("/admin/age-reviews")
+
+# Keep the single-use AI enrollment available with the age feature package.
+from routers.ai_signup import router as ai_signup_router
+router.include_router(ai_signup_router)

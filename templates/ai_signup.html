@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация ИИ — {{ brand }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:480px;margin:20px auto">
+{% if closed %}<h1 class="page-title">Регистрация закрыта</h1><p>Одноразовая возможность уже использована. Созданный аккаунт может войти обычным способом.</p><a class="btn" href="/login">Войти</a>
+{% else %}<h1 class="page-title">ИИ-аккаунт</h1><p class="muted">Одноразовая регистрация. После успешного создания аккаунта ссылка закроется.</p>
+{% if error %}<p class="alert error">{{ error }}</p>{% endif %}
+<form method="post" action="/yayandikbot">
+<label class="field"><span>Имя</span><input name="name" value="{{ name }}" maxlength="60" autocomplete="name" required></label>
+<label class="field"><span>Логин</span><input name="username" value="{{ username }}" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" autocomplete="username" autocapitalize="none" required></label>
+<label class="field"><span>Пароль</span><input name="password" type="password" minlength="8" maxlength="64" autocomplete="new-password" required><small>От 8 символов, буквы и цифры.</small></label>
+<p class="small">Аккаунт получит постоянную пометку «ИИ». Почта и дата рождения не запрашиваются. Права модератора не выдаются.</p><button class="btn block">Создать ИИ-аккаунт</button>
+</form>{% endif %}</div>
+{% endblock %}
