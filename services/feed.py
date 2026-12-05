@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 from sqlalchemy import func
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload, joinedload
 
 import config
 import models
@@ -11,6 +11,32 @@ from services import prefs, social
 POST_LOAD = (selectinload(models.Post.author), selectinload(models.Post.likes), selectinload(models.Post.whales),
              selectinload(models.Post.comments), selectinload(models.Post.media_items), selectinload(models.Post.reactions),
              selectinload(models.Post.poll).selectinload(models.Poll.options).selectinload(models.PollOption.votes))
+
+
+# Feed cards need media and poll choices, not thousands of ORM engagement rows.
+CARD_LOAD = (selectinload(models.Post.author), selectinload(models.Post.wall_owner), selectinload(models.Post.media_items),
+             selectinload(models.Post.poll).selectinload(models.Poll.options).selectinload(models.PollOption.votes))
+
+
+def card_summaries(db, posts):
+    """Request-local summaries; never cache private content across accounts."""
+    ids = list({p.id for p in posts})
+    if not ids:
+        return
+    stats = {pid: {"likes": 0, "whales": 0, "comments": 0, "last": None} for pid in ids}
+    for key, model in (("likes", models.Like), ("whales", models.Whale), ("comments", models.Comment)):
+        for pid, count in db.query(model.post_id, func.count(model.id)).filter(model.post_id.in_(ids)).group_by(model.post_id):
+            stats[pid][key] = count
+    # Timestamp first: imported comments can have IDs unrelated to their age.
+    ranked = db.query(models.Comment.id.label("id"), func.row_number().over(
+        partition_by=models.Comment.post_id,
+        order_by=(models.Comment.created_at.desc(), models.Comment.id.desc())).label("position")
+    ).filter(models.Comment.post_id.in_(ids)).subquery()
+    for comment in db.query(models.Comment).join(ranked, ranked.c.id == models.Comment.id).filter(
+            ranked.c.position == 1).options(joinedload(models.Comment.author)):
+        stats[comment.post_id]["last"] = comment
+    for post in posts:
+        post._card_stats = stats[post.id]
 
 
 def with_loads(q):
@@ -41,7 +67,7 @@ def get_feed(db, user, tab="foryou", page=1):
         from sqlalchemy import or_ as _or2
         liked = db.query(models.Like.post_id).filter(models.Like.user_id == user.id, _or2(
             models.Like.created_at == None, models.Like.created_at < now - timedelta(minutes=30)))  # noqa: E711
-        posts = (with_loads(q).filter(cond).order_by(models.Post.id.in_(liked).asc(), models.Post.created_at.desc())
+        posts = (q.options(*CARD_LOAD).filter(cond).order_by(models.Post.id.in_(liked).asc(), models.Post.created_at.desc())
                  .offset((page - 1) * per).limit(per * 2 + 1).all())
         posts = recommend.post_filter(db, user, posts)
         return posts[:per], len(posts) > per, {}
@@ -66,7 +92,7 @@ def get_feed(db, user, tab="foryou", page=1):
     # Hydrate full cards only for the page actually being displayed.
     selected = posts[:per]
     if selected:
-        cards = {p.id: p for p in with_loads(db.query(models.Post)).filter(models.Post.id.in_([p.id for p in selected])).all()}
+        cards = {p.id: p for p in db.query(models.Post).options(*CARD_LOAD).filter(models.Post.id.in_([p.id for p in selected])).all()}
         selected = [cards[p.id] for p in selected if p.id in cards]
     return selected, len(posts) > per, reasons
 
@@ -95,7 +121,7 @@ def originals(db, posts, user=None):
     ids = {p.repost_id for p in posts if p.is_repost and p.repost_id}
     if not ids:
         return {}
-    q = with_loads(social.visible_posts(db, user, hide_muted=False)).filter(models.Post.id.in_(ids))
+    q = social.visible_posts(db, user, hide_muted=False).options(*CARD_LOAD).filter(models.Post.id.in_(ids))
     return {p.id: p for p in q.all()}
 
 
@@ -110,5 +136,6 @@ def repost_counts(db, posts):
 def feed_context(db, user, posts, reasons=None):
     orig = originals(db, posts, user)
     all_posts = posts + list(orig.values())
+    card_summaries(db, all_posts)
     return {"posts": posts, "st": post_state(db, user, all_posts), "originals": orig,
             "repost_counts": repost_counts(db, all_posts), "reasons": reasons or {}}

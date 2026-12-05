@@ -2,6 +2,7 @@
 (function () {
   const B = document.body, ON = (B.dataset.ev || '').split(' ').filter(Boolean);
   const has = k => ON.includes(k);
+  const moving = () => !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches && !APP.prefs?.reduce_motion && !['off','light'].includes(APP.prefs?.motion_level) && !['off','light'].includes(document.documentElement.dataset.motion);
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return '1'; } };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const toast = m => (window.App && window.App.toast ? window.App.toast(m) : alert(m));
@@ -49,7 +50,7 @@
       const f = document.createElement('div'); f.className = 'ev-flake'; f.textContent = '❄'; live++;
       const x = 10 + Math.random() * (innerWidth - 70), dur = 9000 + Math.random() * 5000, t0 = performance.now(), sway = 20 + Math.random() * 30;
       f.style.left = x + 'px'; document.body.appendChild(f);
-      const step = t => { const p = (t - t0) / dur; if (p >= 1 || f.classList.contains('caught')) { if (!f.classList.contains('caught')) { f.remove(); live--; } return; }
+      const step = t => { if (document.hidden) { f.remove(); live--; return; } if (!moving()) { f.style.transform = 'translateY(120px)'; return; } const p = (t - t0) / dur; if (p >= 1 || f.classList.contains('caught')) { if (!f.classList.contains('caught')) { f.remove(); live--; } return; }
         f.style.transform = `translate(${Math.sin(p * 9) * sway}px, ${p * (innerHeight + 120)}px) rotate(${p * 360}deg)`; requestAnimationFrame(step); };
       requestAnimationFrame(step);
       f.addEventListener('pointerdown', () => {
@@ -65,24 +66,24 @@
   if (has('nynight')) { const d = new Date(); if (d.getMonth() === 0 && !ss('nv_fw')) { ss('nv_fw', '1'); fireworks(); } }
 
   // 1 апреля: кит плавает по экрану
-  if (has('apr1')) { const w = document.createElement('img'); w.src = '/static/brand/logo-mark-warm.png'; w.className = 'ev-whale'; w.alt = ''; document.body.appendChild(w);
-    let t0 = performance.now(); const swim = t => { const p = ((t - t0) / 16000) % 1, x = -80 + p * (innerWidth + 160), y = innerHeight * .35 + Math.sin(p * 12) * 40;
+  if (has('apr1') && moving()) { const w = document.createElement('img'); w.src = '/static/brand/logo-mark-warm.png'; w.className = 'ev-whale'; w.alt = ''; document.body.appendChild(w);
+    let t0 = performance.now(); const swim = t => { if (!moving()) { w.remove(); return; } const p = ((t - t0) / 16000) % 1, x = -80 + p * (innerWidth + 160), y = innerHeight * .35 + Math.sin(p * 12) * 40;
       w.style.transform = `translate(${x}px, ${y}px) scaleX(-1)`; requestAnimationFrame(swim); }; requestAnimationFrame(swim); }
 
   function canvas() { const c = document.createElement('canvas'); c.className = 'ev-canvas'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c); return c; }
   function confetti(cols) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!moving()) return;
     const c = canvas(), x = c.getContext('2d'), C = cols || ['#b5562f', '#f0c24a', '#2f7a4a', '#1f6fb8', '#d6336c'];
     const P = Array.from({ length: 90 }, () => ({ x: innerWidth / 2, y: innerHeight * .4, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6, c: C[Math.random() * C.length | 0], a: Math.random() * 6 }));
-    let t = 0; const f = () => { x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-4, -2, 8, 4 + p.r); x.restore(); });
+    let t = 0; const f = () => { if (!moving()) { c.remove(); return; } x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-4, -2, 8, 4 + p.r); x.restore(); });
       if (++t < 110) requestAnimationFrame(f); else c.remove(); }; f();
   }
   function fireworks() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!moving()) return;
     const c = canvas(), x = c.getContext('2d'), P = []; let t = 0;
     const boom = () => { const cx = innerWidth * (.2 + Math.random() * .6), cy = innerHeight * (.15 + Math.random() * .35), col = `hsl(${Math.random() * 360},90%,60%)`;
       for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, s = 2 + Math.random() * 4; P.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 60, c: col }); } };
-    const f = () => { if (t % 25 === 0 && t < 200) boom(); x.fillStyle = 'rgba(0,0,0,0.12)'; x.clearRect(0, 0, c.width, c.height);
+    const f = () => { if (!moving()) { c.remove(); return; } if (t % 25 === 0 && t < 200) boom(); x.fillStyle = 'rgba(0,0,0,0.12)'; x.clearRect(0, 0, c.width, c.height);
       for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.vy += .05; p.x += p.vx; p.y += p.vy; p.l--; x.globalAlpha = Math.max(0, p.l / 60); x.fillStyle = p.c; x.fillRect(p.x, p.y, 3, 3); if (p.l <= 0) P.splice(i, 1); }
       x.globalAlpha = 1; if (++t < 280) requestAnimationFrame(f); else c.remove(); }; f();
   }

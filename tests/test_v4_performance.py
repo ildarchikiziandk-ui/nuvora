@@ -44,8 +44,8 @@ def test_recommendation_only_hydrates_displayed_cards(anon):
         assert shown and more
         from sqlalchemy import inspect
         for post in shown:
-            assert 'likes' not in inspect(post).unloaded
-            assert 'comments' not in inspect(post).unloaded
+            assert 'likes' in inspect(post).unloaded
+            assert 'comments' in inspect(post).unloaded
         assert len(shown)<80
         assert not any(isinstance(v,models.Comment) for v in db.identity_map.values())
 
@@ -103,3 +103,27 @@ def test_local_storage_identity_is_stable_and_not_controlled_by_imported_prefere
     assert account_preferences(first)['_account_id']==10
     assert account_preferences(renamed)['_account_id']==10
     assert account_preferences(reclaimed)['_account_id']==11
+
+
+def test_card_summaries_keep_exact_counts_and_latest_comment_without_full_collections(alice,bob):
+    from datetime import datetime, timedelta
+    from sqlalchemy import inspect
+    with SessionLocal() as db:
+        a=db.query(models.User).filter_by(username='alice').one();b=db.query(models.User).filter_by(username='bob').one()
+        p=models.Post(user_id=a.id,content='Проверка полноценной карточки')
+        db.add(p);db.flush();pid=p.id
+        db.add(models.Like(user_id=b.id,post_id=pid));db.add(models.Whale(user_id=b.id,post_id=pid))
+        # Largest ID is older: timestamp determines the preview, as before.
+        db.add(models.Comment(user_id=b.id,post_id=pid,content='Самый свежий комментарий',created_at=datetime.utcnow()))
+        db.flush()
+        db.add(models.Comment(user_id=b.id,post_id=pid,content='Импортированный старый',created_at=datetime.utcnow()-timedelta(days=3)))
+        db.commit();db.expunge_all()
+        p=db.query(models.Post).options(*feed.CARD_LOAD).filter_by(id=pid).one()
+        feed.card_summaries(db,[p])
+        assert p._card_stats['likes']==1 and p._card_stats['whales']==1 and p._card_stats['comments']==2
+        assert p._card_stats['last'].content=='Самый свежий комментарий'
+        assert {'comments','likes','whales'} <= inspect(p).unloaded
+        assert len([v for v in db.identity_map.values() if isinstance(v,models.Comment)])==1
+    body=alice.get('/?tab=following').text
+    assert 'Самый свежий комментарий' in body
+    assert 'Импортированный старый' not in body

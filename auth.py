@@ -101,8 +101,14 @@ def set_auth_cookie(resp, token: str):
 
 def get_current_user(request, db: Session):
     cached = getattr(request.state, "user_cache", None)
+    if cached is False:
+        return None
     if cached is not None:
-        return cached or None
+        from sqlalchemy.orm import object_session
+        if object_session(cached) is db:
+            return cached
+        # Error rendering can open a fresh session after the request rolled back.
+        # Never reuse a detached/expired ORM instance; revalidate the session token.
     user = _resolve_user(request, db)
     request.state.user_cache = user or False
     return user

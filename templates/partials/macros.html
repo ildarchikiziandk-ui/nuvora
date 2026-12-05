@@ -170,9 +170,9 @@
       {%- endif %}
       <div class="post-actions">
         {%- set hide = (main.author.hide_likes or main.hide_likes) and not (user and user.id == main.user_id) %}
-        <button class="act like {% if main.id in st.liked %}on{% endif %}" data-act="like" data-id="{{ main.id }}" title="Нравится">{{ icon("heart", "i off-ico") }}{{ icon("heart-fill", "i on-ico") }}<span class="n">{% if not hide and main.likes %}{{ main.likes|length }}{% endif %}</span></button>
-        <button class="act whale {% if main.id in st.whaled %}on{% endif %}" data-act="whale" data-id="{{ main.id }}" title="Кит — суперлайк">{{ icon("whale", "i off-ico") }}{{ icon("whale-fill", "i on-ico") }}<span class="n">{{ main.whales|length or "" }}</span></button>
-        <a class="act" href="/post/{{ main.id }}#comments" title="Комментарии">{{ icon("comment") }}<span>{{ main.comments|length or "" }}</span></a>
+        <button class="act like {% if main.id in st.liked %}on{% endif %}" data-act="like" data-id="{{ main.id }}" title="Нравится">{{ icon("heart", "i off-ico") }}{{ icon("heart-fill", "i on-ico") }}<span class="n">{% if not hide and (main._card_stats.likes if main._card_stats is defined else main.likes) %}{{ (main._card_stats.likes if main._card_stats is defined else main.likes|length) }}{% endif %}</span></button>
+        <button class="act whale {% if main.id in st.whaled %}on{% endif %}" data-act="whale" data-id="{{ main.id }}" title="Кит — суперлайк">{{ icon("whale", "i off-ico") }}{{ icon("whale-fill", "i on-ico") }}<span class="n">{{ (main._card_stats.whales if main._card_stats is defined else main.whales|length) or "" }}</span></button>
+        <a class="act" href="/post/{{ main.id }}#comments" title="Комментарии">{{ icon("comment") }}<span>{{ (main._card_stats.comments if main._card_stats is defined else main.comments|length) or "" }}</span></a>
         <span class="menu-wrap" style="margin-left:0">
           <button class="act repost {% if main.id in st.reposted %}on{% endif %}" data-menu title="Репост">{{ icon("repost") }}<span class="n">{{ repost_counts.get(main.id, 0) or "" }}</span></button>
           <div class="menu" style="left:0;right:auto;">
@@ -184,8 +184,8 @@
         <button class="act {% if main.id in st.bookmarked %}on{% endif %} bm" data-act="bookmark" data-id="{{ main.id }}" title="В закладки" style="margin-left:auto">{{ icon("bookmark") }}</button>
         <button class="act" data-act="share" data-id="{{ main.id }}" title="Поделиться">{{ icon("share") }}</button>
       </div>
-      {%- if not full and main.comments and not main.comments_disabled %}
-      {%- set last = (main.comments|sort(attribute="created_at"))[-1] %}
+      {%- if not full and (main._card_stats.comments if main._card_stats is defined else main.comments) and not main.comments_disabled %}
+      {%- set last = main._card_stats.last if main._card_stats is defined else (main.comments|sort(attribute="created_at"))[-1] %}
       {%- if last.author and last.user_id not in (st.hidden_users or ()) %}
       <a href="/post/{{ main.id }}#comment-{{ last.id }}" class="row small mt" style="background:var(--input);border-radius:12px;padding:8px 12px;">
         {{ avatar(last.author, 22) }}<span class="grow ellipsis"><b>{{ last.author.name or last.author.username }}</b> <span class="muted">{{ last.content }}</span></span>
@@ -271,6 +271,6 @@
   {%- elif main.poll %}<span class="ntext"><b>{{ icon("chart", "i in") }} {{ main.poll.question }}</b></span>
   {%- elif text %}<span class="ntext{% if pic or vid %} cap{% endif %}">{{ text|truncate(220 if not (pic or vid) else 90, True, "…") }}</span>
   {%- elif not (pic or vid) %}<span class="ntext muted">Пост без текста</span>{% endif %}
-  <span class="nmeta">{% if not hide and main.likes %}<span{% if st and main.id in st.liked %} class="on"{% endif %}>{{ icon("heart", "i in") }} {{ main.likes|length }}</span>{% endif %}{% if main.comments %}<span>{{ icon("comment", "i in") }} {{ main.comments|length }}</span>{% endif %}{% if main.is_long %}<span>{{ icon("book", "i in") }} {{ reading_minutes(main.content) }} мин</span>{% endif %}<span class="nwhen">{{ main.created_at|ago }}</span></span>
+  <span class="nmeta">{% if not hide and (main._card_stats.likes if main._card_stats is defined else main.likes) %}<span{% if st and main.id in st.liked %} class="on"{% endif %}>{{ icon("heart", "i in") }} {{ (main._card_stats.likes if main._card_stats is defined else main.likes|length) }}</span>{% endif %}{% if (main._card_stats.comments if main._card_stats is defined else main.comments) %}<span>{{ icon("comment", "i in") }} {{ (main._card_stats.comments if main._card_stats is defined else main.comments|length) }}</span>{% endif %}{% if main.is_long %}<span>{{ icon("book", "i in") }} {{ reading_minutes(main.content) }} мин</span>{% endif %}<span class="nwhen">{{ main.created_at|ago }}</span></span>
 </a>
 {%- endmacro %}

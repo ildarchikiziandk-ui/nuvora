@@ -4,8 +4,10 @@
    во время прокрутки и касаний кадры реже, при появлении/скрытии адресной строки снег не пересоздаётся. */
 (function () {
   try {
-    if ((window.APP && APP.prefs && APP.prefs.season_snow === false) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if ((window.APP && APP.prefs && (APP.prefs.season_snow === false || APP.prefs.reduce_motion || APP.prefs.motion_level === 'off' || APP.prefs.motion_level === 'light')) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   } catch (e) { return; }
+  const allowed = () => !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches && !['off', 'light'].includes(document.documentElement.dataset.motion);
+  if (!allowed()) return;
   const c = document.createElement('canvas'); c.className = 'nv-snow'; c.setAttribute('aria-hidden', 'true');
   c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:950;contain:strict';
   document.body.appendChild(c);
@@ -20,6 +22,7 @@
   }
   const color = () => (col = document.documentElement.dataset.theme === 'dark' ? 'rgba(255,255,255,.8)' : 'rgba(150,178,208,.85)');
   function tick(t) {
+    if (!allowed()) { raf = 0; x.clearRect(0, 0, W, H); return; }
     raf = requestAnimationFrame(tick);
     const gap = t < busyUntil ? 66 : 33;  // 30 кадров, а пока листают — 15: прокрутке достаётся весь телефон
     if (t - last < gap) return;
@@ -37,6 +40,8 @@
   const busy = () => { busyUntil = performance.now() + 300; };
   addEventListener('scroll', busy, { passive: true, capture: true }); addEventListener('touchmove', busy, { passive: true });
   new MutationObserver(color).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = 0; raf = requestAnimationFrame(tick); } });
+  const sync = () => { if (!allowed()) { cancelAnimationFrame(raf); raf = 0; x.clearRect(0,0,W,H); } else if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('nv:motion', sync);
   raf = requestAnimationFrame(tick);
 })();

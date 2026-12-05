@@ -1,0 +1,67 @@
+{
+  "baseline": "e0531595c94c27158b52dcf0a372a27c23972da9",
+  "fixture": {
+    "posts": 80,
+    "comments": 2400,
+    "likes": 1600,
+    "peers": 35,
+    "groups": 12,
+    "notifications": 40
+  },
+  "before": {
+    "/messages": {
+      "ms": 53.21,
+      "queries": 26,
+      "peak_kib": 999.0
+    },
+    "/notifications": {
+      "ms": 45.43,
+      "queries": 17,
+      "peak_kib": 1120.3
+    },
+    "/?tab=foryou": {
+      "ms": 171.12,
+      "queries": 47,
+      "peak_kib": 2660.2
+    }
+  },
+  "after": {
+    "/messages": {
+      "ms": 57.28,
+      "queries": 26,
+      "peak_kib": 1000.8
+    },
+    "/notifications": {
+      "ms": 44.72,
+      "queries": 17,
+      "peak_kib": 1119.7
+    },
+    "/?tab=foryou": {
+      "ms": 113.05,
+      "queries": 47,
+      "peak_kib": 1504.1
+    }
+  },
+  "browser": {
+    "widths": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "overflow": [],
+    "motion": "full",
+    "max_simultaneous": 8,
+    "reduced_motion": "OK",
+    "reveal_gate": "OK",
+    "errors": [],
+    "desktop_chromium_4x_cpu_scroll": {
+      "frames": 109,
+      "median_ms": 16.7,
+      "p95_ms": 16.7
+    },
+    "auto_low_resources": "passed",
+    "auto_delayed_frames": "passed"
+  },
+  "scope": "Synthetic local SQLite + desktop Chromium, not a production or physical-phone benchmark"
+}
