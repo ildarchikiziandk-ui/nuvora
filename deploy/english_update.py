@@ -23,6 +23,7 @@ for _name in (
     "templates/packs/v3/unity_day.html",
 ):
     BASES[_name] = ("7bd7d41",)
+BASES["packs/v3/calls.py"] = ("00ce047",)
 BASES["services/i18n.py"] = ("7bd7d41", "3b800b6")
 
 

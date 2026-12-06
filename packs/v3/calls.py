@@ -270,5 +270,8 @@ def card_data(db, call, user):
     dur = int((call.ended_at - call.answered_at).total_seconds()) if call.answered_at and call.ended_at else 0
     label = {"ended": "", "missed": "Пропущенный" if not out else "Не ответили", "declined": "Отклонён", "busy": "Занято"}.get(call.status, "Идёт звонок")
     title = ("Исходящий " if out else "Входящий ") + ("видеозвонок" if call.video else "звонок")
+    from services import i18n
+    title = i18n.lookup(title, i18n.current()) or title
+    label = (i18n.lookup(label, i18n.current()) or label) if label else ""
     return {"title": title, "label": label, "dur": f"{dur // 60}:{dur % 60:02d}" if dur else "", "out": out,
             "bad": call.status in ("missed", "declined", "busy"), "video": call.video}
