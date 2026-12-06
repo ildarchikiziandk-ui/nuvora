@@ -12,9 +12,9 @@ import tempfile
 
 APP = Path("/opt/nuvora")
 BASES = {
-    "main.py": "3b800b6",
-    "services/launch_gate.py": "3b800b6",
-    "templates/launch_wait.html": "3b800b6",
+    "main.py": ("3b800b6",),
+    "services/launch_gate.py": ("3b800b6",),
+    "templates/launch_wait.html": ("3b800b6",),
 }
 for _name in (
     "deps.py", "services/i18n.py", "services/text.py", "packs/v3/admin_more.py", "packs/v3/site_backup.py", "packs/v3/events.py", "packs/v3/seasons.py",
@@ -22,7 +22,8 @@ for _name in (
     "templates/partials/lang_switch.html", "templates/packs/v3/estatus.html",
     "templates/packs/v3/unity_day.html",
 ):
-    BASES[_name] = "7bd7d41"
+    BASES[_name] = ("7bd7d41",)
+BASES["services/i18n.py"] = ("7bd7d41", "3b800b6")
 
 
 def git(app, *args):
@@ -34,27 +35,30 @@ def prepare(app, revision):
     changes = {}
     with tempfile.TemporaryDirectory(prefix="nuvora-english-check-") as directory:
         stage = Path(directory)
-        for name, base in BASES.items():
+        for name, baselines in BASES.items():
             current = app / name
             if not current.is_file():
                 raise RuntimeError(f"Missing file: {name}. No live files changed.")
             copied = stage / name
             copied.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(current, copied)
-            patch = git(app, "diff", "--binary", base, revision, "--", name)
-            if not patch:
-                continue
             command = ["git", "apply", "--whitespace=nowarn"]
-            check = subprocess.run(command + ["--check", "-"], cwd=stage, input=patch, capture_output=True)
-            if check.returncode:
+            for base in baselines:
+                patch = git(app, "diff", "--binary", base, revision, "--", name)
+                if not patch:
+                    break
+                check = subprocess.run(command + ["--check", "-"], cwd=stage, input=patch, capture_output=True)
+                if check.returncode == 0:
+                    subprocess.run(command + ["-"], cwd=stage, input=patch, check=True)
+                    break
                 reverse = subprocess.run(command + ["--reverse", "--check", "-"], cwd=stage, input=patch, capture_output=True)
                 if reverse.returncode == 0:
-                    continue
+                    break
+            else:
                 raise RuntimeError(
                     f"Local edits overlap in {name}. No live files changed.\n"
                     + check.stderr.decode(errors="replace")
                 )
-            subprocess.run(command + ["-"], cwd=stage, input=patch, check=True)
             content = copied.read_bytes()
             if name.endswith(".py"):
                 ast.parse(content, filename=name)
