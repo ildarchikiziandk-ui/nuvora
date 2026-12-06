@@ -531,3 +531,22 @@ body[data-me] .badge[data-es] { cursor: pointer; }
 .es-pop-g img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .es-pop-note { padding: 10px 16px 14px; font-size: 14px; }
 .es-pop-note img { width: 56px; height: 56px; display: block; margin: 0 auto 6px; }
+
+/* Next chapter announcement. */
+.nv-next{margin:0 0 20px;padding:clamp(20px,4vw,36px);border:1px solid #d5b9a4;border-radius:28px;background:#f4e8d8;color:#422d24;overflow-wrap:anywhere}
+.nv-next-top{display:flex;align-items:center;gap:10px;font-weight:750}
+.nv-next-top img{object-fit:contain}
+.nv-next-languages{margin-left:auto;display:flex;padding:4px;border:1px solid #d5b9a4;border-radius:24px;gap:3px}
+.nv-next-languages button{font:inherit;font-size:13px;border:0;border-radius:18px;padding:9px 13px;background:transparent;color:inherit;cursor:pointer;min-height:40px}
+.nv-next-languages button[aria-pressed=true]{background:#704633;color:#fff6ec}
+.nv-next-languages button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.nv-next-eyebrow{font-size:11px;letter-spacing:.14em;margin:28px 0 12px;color:#835b45}
+.nv-next h2{font-size:clamp(30px,6vw,48px);line-height:1.12;letter-spacing:-.035em;margin:0 0 16px}
+.nv-next-intro{font-size:16px;line-height:1.5;margin:0 0 24px}
+.nv-next-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nv-next-grid article{padding:18px;border:1px solid #dac4ae;border-radius:18px;background:#fff8ee}
+.nv-next h3{font-size:15px;line-height:1.4;margin:0 0 9px}
+.nv-next-grid p{font-size:13px;line-height:1.65;margin:0;color:#70574a}
+.nv-next-foot{font-size:12px;line-height:1.6;margin:22px 0 0;color:#70574a}
+.nv-next [hidden]{display:none!important}
+@media(max-width:600px){.nv-next-grid{grid-template-columns:1fr}.nv-next-grid article{padding:16px}.nv-next{border-radius:22px}}

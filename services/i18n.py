@@ -29,6 +29,8 @@ SKIP_TEMPLATES = ("terms.html", "privacy.html", "consent.html", "consent_public.
 
 
 def skip_template(name, lang=None):
+    if name == "partials/next_chapter.html":
+        return True  # This bilingual announcement has its own EN/RU control.
     # Для новых полных локализаций переводятся также админка и справочные версии документов.
     return False if lang in ("kk", "be") else name.startswith(SKIP_TEMPLATES)
 PH = re.compile(r"\x01e?\d+\x02")  # e — вставка ${…} в шаблонной строке JS  # место вставки {{ … }} внутри текста шаблона
