@@ -814,22 +814,3 @@ document.addEventListener('click', (e) => { const s = e.target.closest('.spoiler
   document.addEventListener('change', e => { if (e.target.closest('.agree-list')) sync(); });
   sync();
 })();
-
-/* Announcement language is independent from the account language. */
-document.querySelectorAll('[data-next-chapter]').forEach(function (panel) {
-  panel.addEventListener('click', function (event) {
-    const button = event.target.closest('[data-next-language]');
-    if (!button || !panel.contains(button)) return;
-    const language = button.dataset.nextLanguage;
-    panel.lang = language;
-    panel.querySelectorAll('[data-next-copy]').forEach(function (copy) {
-      copy.hidden = copy.dataset.nextCopy !== language;
-      const title = copy.querySelector('h2');
-      if (copy.hidden) title.removeAttribute('id');
-      else title.id = 'nv-next-title';
-    });
-    panel.querySelectorAll('[data-next-language]').forEach(function (choice) {
-      choice.setAttribute('aria-pressed', String(choice === button));
-    });
-  });
-});

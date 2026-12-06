@@ -537,9 +537,11 @@ body[data-me] .badge[data-es] { cursor: pointer; }
 .nv-next-top{display:flex;align-items:center;gap:10px;font-weight:750}
 .nv-next-top img{object-fit:contain}
 .nv-next-languages{margin-left:auto;display:flex;padding:4px;border:1px solid #d5b9a4;border-radius:24px;gap:3px}
-.nv-next-languages button{font:inherit;font-size:13px;border:0;border-radius:18px;padding:9px 13px;background:transparent;color:inherit;cursor:pointer;min-height:40px}
-.nv-next-languages button[aria-pressed=true]{background:#704633;color:#fff6ec}
-.nv-next-languages button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.nv-next-languages label{font:inherit;font-size:13px;border:0;border-radius:18px;padding:9px 13px;background:transparent;color:inherit;cursor:pointer;min-height:40px}
+ .nv-next-radio{position:absolute;width:1px;height:1px;opacity:0}
+#next-en:checked ~ .nv-next-top label[for=next-en],#next-ru:checked ~ .nv-next-top label[for=next-ru]{background:#704633;color:#fff6ec}
+#next-en:focus-visible ~ .nv-next-top label[for=next-en],#next-ru:focus-visible ~ .nv-next-top label[for=next-ru]{outline:2px solid currentColor;outline-offset:3px}
+#next-en:checked ~ [data-next-copy=ru],#next-ru:checked ~ [data-next-copy=en]{display:none}
 .nv-next-eyebrow{font-size:11px;letter-spacing:.14em;margin:28px 0 12px;color:#835b45}
 .nv-next h2{font-size:clamp(30px,6vw,48px);line-height:1.12;letter-spacing:-.035em;margin:0 0 16px}
 .nv-next-intro{font-size:16px;line-height:1.5;margin:0 0 24px}
