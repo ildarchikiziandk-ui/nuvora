@@ -141,7 +141,9 @@ def base_context(request: Request, db: Session, sidebar=True):
             db.commit()
         gamification.update_streak(user, db)
     unread, unread_msg = unread_counts(user, db)
-    ctx = {"request": request, "user": user, "unread": unread, "unread_msg": unread_msg,
+    language = i18n.current()
+    static_version = config.STATIC_V if language == "ru" else config.STATIC_V + "-" + i18n.catalog_version(language)
+    ctx = {"static_v": static_version, "request": request, "user": user, "unread": unread, "unread_msg": unread_msg,
            "is_plus": social.is_plus(user), "can_mod": social.can_mod(user), "now": datetime.utcnow(),
            "needs_email": social.needs_email(user),
            "announcement": db.query(models.Announcement).filter(models.Announcement.is_active == True)

@@ -11,6 +11,7 @@
 дореформенной орфографии и словарём старинных слов (i18n/cu.json), поэтому переводится всё и сразу.
 Ключи собирает tools/i18n_extract.py — тем же разбором, что и при переводе, поэтому они всегда совпадают.
 """
+import hashlib
 import json
 import os
 import re
@@ -93,6 +94,14 @@ def lookup(core, lang):
     if lang == "cu":
         return slavonic(core)
     return catalog(lang).get(core)
+
+
+
+@lru_cache(maxsize=16)
+def catalog_version(lang):
+    """Cache version for scripts generated from a language catalogue."""
+    payload = json.dumps(catalog(lang), ensure_ascii=False, sort_keys=True).encode()
+    return hashlib.sha256(payload).hexdigest()[:12]
 
 
 def phrase(s, lang=None):

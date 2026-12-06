@@ -128,3 +128,26 @@ def test_file_size_labels_follow_interface_language():
         assert text.filesize(1024 ** 3) == "1.0 ГБ"
     finally:
         i18n.LANG.reset(token)
+
+
+def test_localised_asset_version_changes_with_catalogue(alice, monkeypatch):
+    import re
+    from services import i18n
+
+    _lang(alice, "ru")
+    russian = alice.get("/").text
+    ru_version = re.search(r'/static/js/app.js\?v=([^"]+)', russian).group(1)
+    _lang(alice, "en")
+    english = alice.get("/").text
+    en_version = re.search(r'/i18n/en/static/js/app.js\?v=([^"]+)', english).group(1)
+    assert en_version != ru_version
+    original_catalogue = i18n.catalog
+    updated = dict(original_catalogue("en"))
+    updated["Сохранить"] = "Save updated"
+    with monkeypatch.context() as patch:
+        patch.setattr(i18n, "catalog", lambda language: updated if language == "en" else original_catalogue(language))
+        i18n.catalog_version.cache_clear()
+        changed = alice.get("/").text
+        new_version = re.search(r'/i18n/en/static/js/app.js\?v=([^"]+)', changed).group(1)
+        assert new_version != en_version
+    i18n.catalog_version.cache_clear()

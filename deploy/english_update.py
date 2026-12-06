@@ -17,7 +17,7 @@ BASES = {
     "templates/launch_wait.html": "3b800b6",
 }
 for _name in (
-    "deps.py", "services/i18n.py", "services/text.py", "packs/v3/admin_more.py", "packs/v3/events.py", "packs/v3/seasons.py",
+    "deps.py", "services/i18n.py", "services/text.py", "packs/v3/admin_more.py", "packs/v3/site_backup.py", "packs/v3/events.py", "packs/v3/seasons.py",
     "packs/v3/transport.py", "packs/v3/estatus.py", "templates/base.html",
     "templates/partials/lang_switch.html", "templates/packs/v3/estatus.html",
     "templates/packs/v3/unity_day.html",

@@ -17,7 +17,7 @@ from starlette.background import BackgroundTask
 import config
 from database import get_db
 from deps import current_user, log_mod, redirect, render
-from services import social
+from services import social, i18n
 
 from . import site
 from .common import router
@@ -64,7 +64,7 @@ def _size(path):
 
 
 def _mb(n):
-    return f"{n / 1024 / 1024:.1f} МБ" if n < 1024 ** 3 else f"{n / 1024 ** 3:.2f} ГБ"
+    return f"{n / 1024 / 1024:.1f} {i18n.phrase('МБ')}" if n < 1024 ** 3 else f"{n / 1024 ** 3:.2f} {i18n.phrase('ГБ')}"
 
 
 @router.get("/admin/backup")
