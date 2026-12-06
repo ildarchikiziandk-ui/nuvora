@@ -552,3 +552,7 @@ body[data-me] .badge[data-es] { cursor: pointer; }
 .nv-next-foot{font-size:12px;line-height:1.6;margin:22px 0 0;color:#70574a}
 .nv-next [hidden]{display:none!important}
 @media(max-width:600px){.nv-next-grid{grid-template-columns:1fr}.nv-next-grid article{padding:16px}.nv-next{border-radius:22px}}
+
+/* Transparent touch feedback, including standalone launch pages. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+.nv-next-radio:focus:not(:focus-visible) ~ .nv-next-top label{outline:none}
