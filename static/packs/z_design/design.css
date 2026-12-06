@@ -32,3 +32,14 @@ html.nv-glass-on .mobile-nav-inner {backdrop-filter:none;-webkit-backdrop-filter
 .nv-glass-settings input[type=range]:focus-visible {outline:2px solid var(--accent);outline-offset:3px;border-radius:20px}
 .nv-glass-preview .post {border-radius:24px!important;border:1px solid var(--border)}
 html.nv-glass-on .nv-glass-preview .post {background:color-mix(in srgb,var(--card) calc(100% - var(--nv-glass) * 55%),transparent);box-shadow:inset 0 1px 0 rgb(255 255 255 / var(--nv-rim)),0 5px 16px #3925150a}
+
+/* Never paint the navigation label as a highlighted chip. */
+.mobile-nav :is(a,button).active,.mobile-nav :is(a,button)[aria-current],.mobile-nav :is(a,button).active>span:not(.fab):not(.mbadge){background:transparent!important;box-shadow:none!important;border-radius:0!important}
+.mobile-nav :is(a,button).active::after{display:none!important}
+html.nv-glass-on article.card.post{background:color-mix(in srgb,var(--card) calc(100% - var(--nv-glass) * 90%),transparent);border:1px solid color-mix(in srgb,var(--card) 90%,var(--accent));box-shadow:inset 0 1px 0 rgb(255 255 255 / var(--nv-rim)),inset 0 -1px 0 #4933220a,0 4px 12px #36231509}
+html.nv-glass-on .story-item .ring{box-shadow:inset 0 2px 2px rgb(255 255 255 / var(--nv-rim)),0 2px 5px #59371e16}
+@view-transition {navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:140ms;animation-timing-function:ease-out}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}}
+
+html .mobile-nav :is(a,button)::before{content:none!important;display:none!important}

@@ -135,11 +135,11 @@ def result(item,source,kind):
     if not title:return None
     return dict(url=url,title=title,text=plain(item.get('content') or item.get('text'),500),host=urlsplit(url).hostname,source=source,kind=kind)
 
-async def external(query,page):
+async def external(query,page,lang='en'):
     url=endpoint()
     if url:
         try:
-            data=await get_json(url,{'q':query,'format':'json','pageno':page,'language':'ru-RU','safesearch':2,'categories':'general'})
+            data=await get_json(url,{'q':query,'format':'json','pageno':page,'language':lang,'safesearch':2,'categories':'general'})
             hits=[]
             for item in data.get('results',[])[:50]:
                 if isinstance(item,dict):
@@ -151,28 +151,29 @@ async def external(query,page):
             return [],'Поиск в интернете временно недоступен. Результаты собственного индекса по-прежнему доступны.','unavailable'
     if os.getenv('NUVORA_SEARCH_WIKI','1')!='0':
         try:
-            data=await get_json('https://ru.wikipedia.org/w/api.php',{'action':'query','format':'json','list':'search','srsearch':query,'srlimit':10,'sroffset':(page-1)*10,'utf8':1})
+            data=await get_json('https://'+lang+'.wikipedia.org/w/api.php',{'action':'query','format':'json','list':'search','srsearch':query,'srlimit':10,'sroffset':(page-1)*10,'utf8':1})
             hits=[]
             for item in data.get('query',{}).get('search',[])[:10]:
                 if not isinstance(item,dict) or not isinstance(item.get('pageid'),int):continue
-                hit=result({'url':'https://ru.wikipedia.org/?curid='+str(item['pageid']),'title':item.get('title'),'text':item.get('snippet')},'Википедия','wiki')
+                hit=result({'url':'https://'+lang+'.wikipedia.org/?curid='+str(item['pageid']),'title':item.get('title'),'text':item.get('snippet')},'Википедия','wiki')
                 if hit:hits.append(hit)
             return hits,'Сейчас доступны собственный индекс и Википедия. Широкий поиск по сайтам ещё не подключён.','wiki'
         except (httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError,TimeoutError):pass
     return [],'Сейчас доступен собственный индекс. Внешние источники пока недоступны.','index'
 
-async def search(query,page=1,mode='all'):
+async def search(query,page=1,mode='all',lang='en'):
+    lang=lang if lang in ('ru','en','kk','be','de','fr','es','it','pt','pl','nl','sv','fi','da') else 'en'
     query=clean_query(query);page=max(1,min(20,int(page)));mode=mode if mode in ('all','index') else 'all'
     local=Index()
     if not query:return dict(query='',results=[],notice='',provider='index',indexed=local.count(),page=page,more=False)
     try:configured=endpoint()
     except ValueError:configured='invalid'
-    key=(query,page,mode,configured,os.getenv('NUVORA_SEARCH_WIKI','1'),str(local.path))
+    key=(query,page,mode,lang,configured,os.getenv('NUVORA_SEARCH_WIKI','1'),str(local.path))
     cached=_cache.get(key)
     if cached and time.monotonic()-cached[0]<120:return dict(cached[1])
     hits=await asyncio.to_thread(local.search,query,page);notice='';provider='index'
     if mode=='all':
-        try:online,notice,provider=await external(query,page)
+        try:online,notice,provider=await external(query,page,lang)
         except ValueError:online=[];notice='Внешний поиск не настроен.'
         seen={h['url'] for h in hits}
         for h in online:

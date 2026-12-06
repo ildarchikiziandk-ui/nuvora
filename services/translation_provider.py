@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 
 ENDPOINT = "https://translate.api.cloud.yandex.net/translate/v2/translate"
-TARGETS = {"ru", "en", "kk", "be"}
+TARGETS = {"ru", "en", "kk", "be", "de", "fr", "es", "it", "pt", "pl", "nl", "sv", "fi", "da"}
 
 
 class TranslationError(Exception):
@@ -22,6 +22,7 @@ def settings():
     except (OSError, ValueError):
         data = {}
     return {
+        "model_version": data.get("model_version","local-m2m100-int8-v1"),
         "provider": data.get("provider", "yandex"),
         "local_token": data.get("local_token", ""),
         "api_key": os.environ.get("YANDEX_TRANSLATE_API_KEY") or data.get("api_key", ""),
@@ -32,7 +33,7 @@ def settings():
 
 
 def payload(texts, target, source=None):
-    if target not in TARGETS or not texts or sum(map(len, texts)) > 10000:
+    if target not in TARGETS or not texts or sum(map(len, texts)) > 15000:
         raise TranslationError("invalid_input")
     result = {"targetLanguageCode": target, "format": "PLAIN_TEXT", "texts": texts}
     if source:
@@ -53,7 +54,7 @@ def configured():
 
 
 def label():
-    return "M2M100 на сервере Nuvora" if is_local() else "Yandex Translate"
+    return "Локальный переводчик Nuvora" if is_local() else "Yandex Translate"
 
 
 def endpoint():
@@ -88,7 +89,7 @@ async def translate_one(text, target, source=None):
     # Не поддерживаем произвольные URL, прокси окружения, редиректы и повторы.
     try:
         body, auth = payload([text], target, source), headers()
-        async with httpx.AsyncClient(timeout=httpx.Timeout(110 if is_local() else 15, connect=3), trust_env=False, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(190 if is_local() else 15, connect=3), trust_env=False, follow_redirects=False) as client:
             async with client.stream("POST", endpoint(), json=body, headers=auth) as response:
                 response.raise_for_status()
                 chunks, size = [], 0
@@ -107,7 +108,7 @@ def translate_batch(texts, target, source="ru"):
     """Только CLI-сборка статического интерфейса, не запросы посетителей."""
     try:
         body, auth = payload(texts, target, source), headers()
-        with httpx.Client(timeout=httpx.Timeout(110 if is_local() else 30, connect=5), trust_env=False, follow_redirects=False) as client:
+        with httpx.Client(timeout=httpx.Timeout(190 if is_local() else 30, connect=5), trust_env=False, follow_redirects=False) as client:
             with client.stream("POST", endpoint(), json=body, headers=auth) as response:
                 response.raise_for_status()
                 chunks, size = [], 0

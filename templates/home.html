@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import avatar %}{% from "partials/icons.html" import icon %}
 {% block content %}
+<h1 class="nv-feed-title">Твоя лента</h1>
 {% if story_groups or user %}
 <div class="card stories-card" style="padding:12px 14px">
   <div class="stories">
@@ -38,7 +39,7 @@
 {% else %}
 <div class="card empty">
   <div class="big">{% if tab == 'following' %}{{ icon("eye", "i in") }}{% else %}{{ icon("sparkle", "i in") }}{% endif %}</div>
-  {% if tab == 'following' %}Здесь посты ваших подписок и подписчиков. Подпишитесь на кого-нибудь, чтобы их стало больше. <a href="/explore" style="color:var(--link);font-weight:600">Найти людей →</a>
+  {% if tab == 'following' %}Здесь посты ваших подписок и подписчиков. Подпишитесь на кого-нибудь, чтобы их стало больше. <a href="/search" style="color:var(--link);font-weight:600">Найти людей →</a>
   {% else %}Пока нет постов. {% if user %}<a href="/create" style="color:var(--link);font-weight:600">Напишите первый →</a>{% else %}Будьте первым!{% endif %}{% endif %}
 </div>
 {% endif %}

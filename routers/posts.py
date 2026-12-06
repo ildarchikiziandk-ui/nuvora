@@ -489,6 +489,8 @@ async def add_comment(post_id: int, request: Request, db: Session = Depends(get_
     db.add(c)
     db.flush()
     moderation.review(db, "comment", c, user, content)
+    from services import age_assurance
+    age_assurance.observe(db,"comment",c,user)
     social.notify(db, post.user_id, "comment", user, post_id)
     if parent and parent.user_id not in (user.id, post.user_id):
         social.notify(db, parent.user_id, "reply", user, post_id)

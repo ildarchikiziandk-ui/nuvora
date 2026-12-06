@@ -2,7 +2,7 @@
 from services.prefs import _p
 CSS = ['packs/z_design/design.css']
 JS = ['packs/z_design/design.js', 'packs/z_design/pro.js']
-PREFS = [_p('glass_auto', 'appearance', 'Облегчать стекло на слабых устройствах', 'Учитывает экономию трафика и системное уменьшение прозрачности.', True)]
+PREFS = [_p('show_events', 'appearance', 'Праздники и ивенты', 'Показывать сезонные события и украшения. По умолчанию выключено.', False),_p('glass_auto', 'appearance', 'Облегчать стекло на слабых устройствах', 'Учитывает экономию трафика и системное уменьшение прозрачности.', True)]
 SLOTS = {'settings_bottom':'pro/glass.html'}
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -22,7 +22,13 @@ def client_values(user):
     result.update(_account_id=user.id if user else None,_glass_intensity=intensity(user))
     return result
 
-GLOBALS={'design_intensity':intensity,'pref_client':client_values}
+from markupsafe import Markup
+
+def glass_vars(user):
+    value=intensity(user)/100
+    return Markup(f'--nv-glass:{value};--nv-rim:{.18+value*.65};--nv-blur:0px')
+
+GLOBALS={'design_intensity':intensity,'design_glass_vars':glass_vars,'pref_client':client_values}
 
 @router.post('/design/glass')
 def save_glass(request:Request,intensity:int=Form(...),db=Depends(get_db)):

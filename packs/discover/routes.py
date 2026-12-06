@@ -35,5 +35,6 @@ async def query(request:Request):
     except ValueError:return JSONResponse({'error':'Некорректная страница'},status_code=400)
     if q and not ratelimit.hit('nuvora-search:'+(request.client.host if request.client else 'unknown'),25,60):
         return JSONResponse({'error':'Слишком много запросов. Попробуй через минуту.'},status_code=429,headers={'Retry-After':'60','Cache-Control':'no-store'})
-    data=await nuvora_search.search(q,page,request.query_params.get('mode','all'))
+    from services import i18n
+    data=await nuvora_search.search(q,page,request.query_params.get('mode','all'),request.query_params.get('lang') or i18n.current())
     return JSONResponse(data,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})

@@ -15,7 +15,7 @@ POST_LOAD = (selectinload(models.Post.author), selectinload(models.Post.likes), 
 
 # Feed cards need media and poll choices, not thousands of ORM engagement rows.
 CARD_LOAD = (selectinload(models.Post.author), selectinload(models.Post.wall_owner), selectinload(models.Post.media_items),
-             selectinload(models.Post.poll).selectinload(models.Poll.options).selectinload(models.PollOption.votes))
+             selectinload(models.Post.poll).selectinload(models.Poll.options))
 
 
 def card_summaries(db, posts):
@@ -24,9 +24,15 @@ def card_summaries(db, posts):
     if not ids:
         return
     stats = {pid: {"likes": 0, "whales": 0, "comments": 0, "last": None} for pid in ids}
-    for key, model in (("likes", models.Like), ("whales", models.Whale), ("comments", models.Comment)):
-        for pid, count in db.query(model.post_id, func.count(model.id)).filter(model.post_id.in_(ids)).group_by(model.post_id):
-            stats[pid][key] = count
+    from sqlalchemy import select,union_all,literal
+    pieces=[select(model.post_id.label('pid'),func.count(model.id).label('n'),literal(key).label('kind')).where(model.post_id.in_(ids)).group_by(model.post_id)
+            for key,model in (("likes",models.Like),("whales",models.Whale),("comments",models.Comment))]
+    for pid,count,kind in db.execute(union_all(*pieces)):
+        stats[pid][kind]=count
+    options=[o for post in posts if post.poll for o in post.poll.options]
+    if options:
+        counts=dict(db.query(models.PollVote.option_id,func.count(models.PollVote.id)).filter(models.PollVote.option_id.in_([o.id for o in options])).group_by(models.PollVote.option_id))
+        for option in options:option._card_votes=counts.get(option.id,0)
     # Timestamp first: imported comments can have IDs unrelated to their age.
     ranked = db.query(models.Comment.id.label("id"), func.row_number().over(
         partition_by=models.Comment.post_id,
@@ -103,12 +109,15 @@ def post_state(db, user, posts):
     st = {"liked": set(), "whaled": set(), "bookmarked": set(), "reposted": set(), "my_reactions": {}, "voted": {}}
     if not user or not ids:
         return st
-    st["liked"] = {r.post_id for r in db.query(models.Like.post_id).filter(models.Like.user_id == user.id, models.Like.post_id.in_(ids))}
-    st["whaled"] = {r.post_id for r in db.query(models.Whale.post_id).filter(models.Whale.user_id == user.id, models.Whale.post_id.in_(ids))}
-    st["bookmarked"] = {r.post_id for r in db.query(models.Bookmark.post_id).filter(models.Bookmark.user_id == user.id, models.Bookmark.post_id.in_(ids))}
+    from sqlalchemy import select,union_all,literal
+    pieces=[select(literal(key).label('kind'),model.post_id.label('pid'),literal('').label('value')).where(model.user_id==user.id,model.post_id.in_(ids))
+            for key,model in (("liked",models.Like),("whaled",models.Whale),("bookmarked",models.Bookmark))]
+    pieces.append(select(literal('my_reactions'),models.Reaction.post_id,models.Reaction.emoji).where(models.Reaction.user_id==user.id,models.Reaction.post_id.in_(ids)))
+    for kind,pid,value in db.execute(union_all(*pieces)):
+        if kind=='my_reactions':st[kind][pid]=value
+        else:st[kind].add(pid)
     st["reposted"] = {r.repost_id for r in db.query(models.Post.repost_id).filter(models.Post.user_id == user.id, models.Post.is_repost == True,
                                                                                   models.Post.repost_id.in_(ids))}
-    st["my_reactions"] = {r.post_id: r.emoji for r in db.query(models.Reaction).filter(models.Reaction.user_id == user.id, models.Reaction.post_id.in_(ids))}
     poll_ids = db.query(models.Poll.id).filter(models.Poll.post_id.in_(ids))
     st["voted"] = {v.poll_id: v.option_id for v in db.query(models.PollVote).filter(models.PollVote.user_id == user.id,
                                                                                      models.PollVote.poll_id.in_(poll_ids))}

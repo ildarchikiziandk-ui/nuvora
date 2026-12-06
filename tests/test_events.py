@@ -15,6 +15,13 @@ def _user(name):
     return u
 
 
+def opt_in():
+    from services import prefs
+    with SessionLocal() as db:
+        for user in db.query(models.User):prefs.replace(user,{'show_events':True})
+        db.commit()
+
+
 def _on(db_key, monkeypatch, day):
     monkeypatch.setattr(events, "today", lambda: day)
     s = SessionLocal()
@@ -36,6 +43,7 @@ def test_calendar():
 
 def test_double_sparks(monkeypatch):
     c = register(make_client(), "alice")
+    opt_in()
     from services import gamification
     monkeypatch.setenv("EVENTS_X2", "1")
     monkeypatch.setattr(events, "today", lambda: dt.date(2026, 11, 7))  # суббота
@@ -49,6 +57,7 @@ def test_double_sparks(monkeypatch):
 
 def test_gift_once_and_only_when_on(monkeypatch):
     c = register(make_client(), "alice")
+    opt_in()
     monkeypatch.setattr(events, "today", lambda: dt.date(2027, 4, 23))
     assert c.post("/prazdniki/bday/gift", headers=J).status_code == 403
     monkeypatch.setattr(events, "today", lambda: dt.date(2027, 4, 24))
@@ -65,12 +74,13 @@ def test_gift_once_and_only_when_on(monkeypatch):
 
 def test_advent(monkeypatch):
     c = register(make_client(), "alice")
-    monkeypatch.setattr(events, "today", lambda: dt.date(2026, 12, 7))
+    opt_in()
+    monkeypatch.setattr(events, "today", lambda: dt.date(2026, 12, 14))
     assert "adv-cell" in c.get("/advent").text
     r = c.post("/advent/open", headers=J).json()
-    assert r["ok"] and r["day"] == 7 and "Nuvora Pro" in r["text"]
+    assert r["ok"] and r["day"] == 14 and "Nuvora Pro" in r["text"]
     assert not c.post("/advent/open", headers=J).json()["ok"]
-    monkeypatch.setattr(events, "today", lambda: dt.date(2026, 12, 8))
+    monkeypatch.setattr(events, "today", lambda: dt.date(2026, 12, 15))
     assert c.post("/advent/open", headers=J).json()["ok"]
     monkeypatch.setattr(events, "today", lambda: dt.date(2026, 11, 8))
     assert c.get("/advent", follow_redirects=False).status_code == 303
@@ -78,6 +88,7 @@ def test_advent(monkeypatch):
 
 def test_maslenitsa_needs_task(monkeypatch):
     c = register(make_client(), "alice")
+    opt_in()
     monkeypatch.setattr(events, "today", lambda: dt.date(2027, 3, 9))
     r = c.post("/maslenitsa/blin", headers=J).json()
     assert not r["ok"] and "задание" in r["error"]
@@ -90,6 +101,7 @@ def test_maslenitsa_needs_task(monkeypatch):
 def test_valentine(monkeypatch):
     alice = register(make_client(), "alice")
     bob = register(make_client(), "bob")
+    opt_in()
     monkeypatch.setattr(events, "today", lambda: dt.date(2027, 2, 10))
     assert not alice.post("/valentine/send", json={"to": "bob", "text": "hi"}, headers=J).json()["ok"]
     monkeypatch.setattr(events, "today", lambda: dt.date(2027, 2, 14))
@@ -110,6 +122,7 @@ def test_turnir_and_admin(monkeypatch):
     owner = register(make_client(), "owner")
     alice = register(make_client(), "alice")
     bob = register(make_client(), "bob")
+    opt_in()
     s = SessionLocal()
     a, b = _user("alice"), _user("bob")
     s.add(events.ChatGame(kind="dice", a_id=a.id, b_id=b.id, winner=a.id, created_at=dt.datetime(2027, 2, 18, 12)))
@@ -127,3 +140,14 @@ def test_turnir_and_admin(monkeypatch):
     owner.post("/admin/events", data={"feb23": "off", "owner_bday": "2000-07-15"})
     assert not events.is_on("feb23") and events.span("owner_bday", 2027)[0] == dt.date(2027, 7, 15)
     assert "Ваш день рождения" in owner.get("/admin/events").text
+
+
+def test_events_are_opt_in_and_advent_starts_december_12(alice,monkeypatch):
+    monkeypatch.setattr(events,'today',lambda:dt.date(2026,12,12))
+    assert alice.get('/prazdniki').status_code==404
+    assert alice.post('/advent/open').status_code==403
+    opt_in()
+    monkeypatch.setattr(events,'today',lambda:dt.date(2026,12,11))
+    assert alice.post('/advent/open').status_code==403
+    monkeypatch.setattr(events,'today',lambda:dt.date(2026,12,12))
+    assert alice.post('/advent/open').json()['day']==12

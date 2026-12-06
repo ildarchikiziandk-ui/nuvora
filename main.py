@@ -80,7 +80,7 @@ class LangMiddleware:
         from http.cookies import SimpleCookie
         from services import i18n
         raw = dict(scope.get("headers") or []).get(b"cookie", b"").decode("latin-1")
-        lang = "ru"
+        lang = i18n.negotiate(dict(scope.get("headers") or []).get(b"accept-language",b"ru").decode("latin-1"))
         if "lang=" in raw:
             c = SimpleCookie()
             try:
@@ -160,6 +160,8 @@ async def security_middleware(request: Request, call_next):
                                      headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
     if config.SHORT_DOMAIN and _norm_host(request.headers.get("host", "")) == config.SHORT_DOMAIN:
         return RedirectResponse(short_target(path, request.url.query), status_code=302)
+    if path == "/explore" or any(path == p or path.startswith(p+"/") for p in ("/top","/people/city","/leaderboard","/events")):
+        return PlainTextResponse("This section has been retired",status_code=404)
     from packs.v3 import site
     if site.get("maintenance") and not path.startswith(("/static/", "/login", "/logout", "/sw.js", "/healthz", "/admin", "/offline")):
         from deps import current_user

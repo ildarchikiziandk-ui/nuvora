@@ -29,7 +29,7 @@ def test_aggregated_engagement_matches_previous_scoring(alice, bob):
             queries.clear()
             actual=recommend.engagement_scores(db,pool)
             assert actual == expected
-            assert len(queries)==4
+            assert len(queries)==1
             assert all('GROUP BY' in q for q in queries)
         finally:event.remove(engine,'before_cursor_execute',count)
 

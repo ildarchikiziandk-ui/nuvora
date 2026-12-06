@@ -200,8 +200,8 @@
   safe('palette', () => {
     if (!APP.user || !on('command_palette')) return;
     const PAGES = [['Лента', '/', 'home'], ['Сообщения', '/messages', 'chat'], ['Уведомления', '/notifications', 'bell'], ['Мой профиль', '/profile/' + APP.user, 'user'],
-      ['Новый пост', '/create', 'plus'], ['Обзор', '/explore', 'compass'], ['Поиск', '/search', 'search'], ['Закладки', '/bookmarks', 'bookmark'], ['Избранные сообщения', '/messages/starred', 'star'],
-      ['Группы', '/groups', 'users'], ['Дни рождения', '/birthdays', 'cake'], ['События', '/events', 'calendar'], ['Задания', '/tasks', 'target'], ['Заметки', '/notes', 'note'],
+      ['Новый пост', '/create', 'plus'], ['Поиск', '/search', 'search'], ['Сохранённое', '/bookmarks', 'bookmark'], ['Избранные сообщения', '/messages/starred', 'star'],
+      ['Группы', '/groups', 'users'], ['Дни рождения', '/birthdays', 'cake'], ['Задания', '/tasks', 'target'], ['Заметки', '/notes', 'note'],
       ['Черновики', '/drafts', 'draft'], ['Статистика', '/stats', 'chart'], ['Гости профиля', '/guests', 'eye'], ['Подарки', '/gifts/' + APP.user, 'gift'], ['Достижения', '/achievements', 'medal'],
       ['Колесо фортуны', '/wheel', 'wheel'], ['Магазин', '/shop', 'bag'], ['Что нового', '/whats-new', 'sparkle'], ['Настройки', '/settings', 'settings'], ['Оформление', '/settings?section=appearance', 'palette'],
       ['Приватность', '/settings?section=privacy', 'lock'], ['Безопасность и код-пароль', '/settings?section=security', 'shield'], ['Уведомления: настройки', '/settings?section=notifications', 'bell'],
@@ -508,31 +508,7 @@
     if (u && navigator.clipboard) navigator.clipboard.writeText('@' + u.dataset.copyUsername).then(() => toast('@' + u.dataset.copyUsername + ' скопирован'));
   });
 
-  // 41. Приветствие по времени суток + совет дня, 42. поздравление в свой день рождения
-  safe('greeting', () => {
-    if (path !== '/' || !APP.user || !on('greeting')) return;
-    const anchor = $('.tabs'); if (!anchor) return;
-    const h = new Date().getHours(), part = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
-    const today = localDate().slice(5), bday = APP.bday && APP.bday === today;
-    const TIPS = ['Нажмите Ctrl+K, чтобы быстро перейти в любой раздел.', 'Зажмите сообщение и нажмите звёздочку — оно попадёт в «Избранное».', 'В чате можно поставить свой фон: меню ⋯ → «Оформление».',
-      'Запишите контакт по-своему: в профиле нажмите ⋯ → «Записать как…».', 'Зажмите «Отправить», чтобы отправить сообщение позже или без звука.', 'Код-пароль на приложение — в настройках безопасности.',
-      'Напишите /roll в чате — и бросьте кубик.', 'Забыли переключить раскладку? Nuvora предложит исправить «ghbdtn» на «привет».', 'Потяните ленту вниз, чтобы обновить её.',
-      'Кнопка «Прослушать» на странице поста прочитает его вслух.', 'Посмотрите, у кого скоро день рождения: Меню → Дни рождения.', 'Включите «Экономию трафика» в настройках ленты для мобильного интернета.'];
-    const tip = TIPS[Math.floor(Date.now() / 86400000) % TIPS.length];
-    const tcard = $('#today-card');
-    if (tcard) {  // одна карточка «Сегодня»: приветствие, совет, сундук и «Что нового»
-      if (bday) $('#today-hi', tcard).textContent = 'С днём рождения, ' + ((APP.name || '').split(' ')[0] || APP.user) + '!';  // обычное приветствие — только на заставке при запуске
-      $('#today-tip', tcard).innerHTML = bday ? 'Вся команда Nuvora желает вам счастья. Сегодня ваш день!' : IC('bulb') + ' ' + esc(tip);
-      if (bday) tcard.classList.add('bday');
-      if (bday && ls.get('nv_confetti', '') !== localDate().slice(5)) { ls.set('nv_confetti', localDate().slice(5)); confetti(); }
-      return;
-    }
-    const k = 'nv_greet_' + localDate(); if (ls.get(k, '') === 'x') return;
-    const card = document.createElement('div'); card.className = 'card greet' + (bday ? ' bday' : '');
-    card.innerHTML = `<button type="button" class="icon-btn greet-x" title="Скрыть на сегодня">${IC('x')}</button><b>${bday ? 'С днём рождения, ' + esc(APP.name || APP.user) + '!' : part + ', ' + esc(APP.name || APP.user) + '!'}</b><div class="small muted">${bday ? 'Вся команда Nuvora желает вам счастья. Сегодня ваш день!' : IC('bulb') + ' ' + esc(tip)}</div>`;
-    anchor.before(card); $('.greet-x', card).onclick = () => { ls.set(k, 'x'); card.remove(); };
-    if (bday && ls.get('nv_confetti', '') !== today) { ls.set('nv_confetti', today); confetti(); }
-  });
+  // Daily advice removed from the feed; the startup greeting remains separate.
   function confetti() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = document.createElement('canvas'); c.className = 'confetti'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c); const x = c.getContext('2d');

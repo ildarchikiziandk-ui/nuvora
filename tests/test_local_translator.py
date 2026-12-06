@@ -35,7 +35,7 @@ def test_local_rpc_auth_and_input_limits(local_rpc):
         assert client.post('/translate', json=payload).status_code == 401
         headers = {'Authorization': 'Bearer test-token'}
         assert client.post('/translate', json=payload, headers=headers).json()['translations'][0]['text'] == 'Привет:kk'
-        for texts in ([], ['x' * 4001], [''], [4], 'text', ['x'] * 41):
+        for texts in ([], ['x' * 15001], [''], [4], 'text', ['x'] * 41):
             assert client.post('/translate', json={**payload, 'texts': texts}, headers=headers).status_code == 400
         assert client.post('/translate', content=b'x'*65537, headers=headers).status_code == 400
         assert client.post('/translate', json={**payload, 'sourceLanguageCode': 'no-such-lang'}, headers=headers).status_code == 400
@@ -113,7 +113,7 @@ def test_local_content_does_not_require_external_consent(alice, monkeypatch):
     pid = post(alice)
     response = request(alice, 'post', pid, external_consent=False)
     assert response.status_code == 200
-    assert response.json()['provider'] == 'M2M100 на сервере Nuvora'
+    assert response.json()['provider'] == 'Локальный переводчик Nuvora'
     assert alice.get('/translate/info').json()['local'] is True
     local = content.revision('post', pid, 'Привет', 'kk')
     assert local != content.revision('post', pid, 'Привет', 'kk', 'en')

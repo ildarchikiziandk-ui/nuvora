@@ -39,9 +39,5 @@
   <div class="row"><div style="font-size:40px">{{ icon("ticket", "i in") }}</div><div class="grow"><b>{{ raffle.prize }}</b><div class="small muted">Итоги {{ raffle.week_end.strftime("%d.%m.%Y") }} · у вас <b>{{ my_tickets }}</b> из {{ total_tickets }} билетов{% if total_tickets %} ({{ (my_tickets / total_tickets * 100)|round(1) }}% шанс){% endif %}</div></div></div>
   {% if last_raffle and last_raffle.winner %}<div class="alert success mt">{{ icon("trophy", "i in") }} Победитель прошлой недели: <a href="/profile/{{ last_raffle.winner.username }}"><b>@{{ last_raffle.winner.username }}</b></a></div>{% endif %}
 </div>
-<div class="card">
-  <div class="card-title">{{ icon("trophy", "i in") }} Лидеры недели <a href="/leaderboard?by=weekly">Весь рейтинг →</a></div>
-  {% for u in leaderboard %}<a href="/profile/{{ u.username }}" class="row" style="padding:6px 0"><span class="rank {% if loop.index <= 3 %}top{% endif %}">{% if loop.index <= 3 %}<span class="medal-{{ loop.index }}">{{ icon("medal") }}</span>{% else %}{{ loop.index }}{% endif %}</span>{{ avatar(u, 34) }}<b class="grow ellipsis">{{ u.name or u.username }}</b><span class="small muted">{{ u.weekly_points or 0 }}</span></a>{% endfor %}
-</div>
-<div class="row"><a class="btn soft" href="/achievements">{{ icon("trophy", "i in") }} Мои достижения</a><a class="btn soft" href="/leaderboard">{{ icon("chart", "i in") }} Рейтинг</a></div>
+<a class="btn soft" href="/achievements">{{ icon("trophy", "i in") }} Мои достижения</a>
 {% endblock %}

@@ -2,10 +2,10 @@
 from tests.conftest import make_client, register
 
 J = {"X-Requested-With": "fetch"}
-PAGES = ["/", "/?tab=recs", "/profile/alice", "/profile/alice/photos", "/messages", "/messages/bob", "/notifications", "/explore", "/settings",
+PAGES = ["/", "/?tab=recs", "/profile/alice", "/profile/alice/photos", "/messages", "/messages/bob", "/notifications", "/settings",
          "/settings/appearance", "/settings/privacy", "/settings/notifications", "/invite", "/plus", "/ai", "/c", "/shop", "/wheel",
-         "/tasks", "/achievements", "/create", "/whats-new", "/games", "/search?q=al", "/help", "/about", "/groups", "/bookmarks", "/leaderboard",
-         "/stats", "/events", "/handles", "/support", "/secret", "/calls", "/archive", "/memories", "/notes", "/questions", "/top", "/trends"]
+         "/tasks", "/achievements", "/create", "/whats-new", "/games", "/search?q=al", "/help", "/about", "/groups", "/bookmarks",
+         "/stats",  "/handles", "/support", "/secret", "/calls", "/archive", "/memories", "/notes", "/questions",  "/trends"]
 
 
 def _lang(client, code):

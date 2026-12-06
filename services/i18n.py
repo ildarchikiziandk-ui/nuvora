@@ -38,6 +38,17 @@ def current():
     return LANG.get()
 
 
+def negotiate(header):
+    # Browser language is a preference, not nationality, residence or legal consent.
+    candidates=[]
+    for position,part in enumerate(str(header)[:1024].split(',')):
+        pieces=part.strip().split(';');code=pieces[0].strip().lower().split('-')[0]
+        try:quality=float(next((p.split('=',1)[1] for p in pieces[1:] if p.strip().startswith('q=')), '1'))
+        except (ValueError,IndexError):continue
+        if 0<quality<=1 and code in available():candidates.append((-quality,position,code))
+    return min(candidates)[2] if candidates else 'en'
+
+
 def pick(cookie_value):
     return cookie_value if cookie_value in LANGS and (cookie_value not in ("kk", "be") or is_ready(cookie_value)) else "ru"
 

@@ -21,6 +21,8 @@ def _local_time(ctx, dt, fmt="%d.%m.%Y %H:%M"):
     """{{ dt|lt("%H:%M") }} — время в часовом поясе текущего пользователя."""
     if not dt:
         return ""
+    if fmt == "%d.%m.%Y %H:%M" and i18n.current() not in ("ru","be","kk","cu"):
+        fmt="%Y-%m-%d %H:%M"
     return timezones.to_local(dt, ctx.get("user")).strftime(fmt)
 
 

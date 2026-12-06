@@ -24,5 +24,16 @@ with sync_playwright() as p:
  page.goto(base+'/pro/workspace');page.get_by_text('Создать материал',exact=True).click();page.locator('input[name=title]').fill('Мой материал');page.locator('textarea[name=content]').fill('Проверяем мастерскую.');page.locator('form[action="/pro/items"] button[type=submit],form[action="/pro/items"] button.btn').last.click();page.wait_for_url('**/pro/items/*');assert page.locator('#pro-editor').is_visible();page.locator('#pro-text').fill('Новая версия текста.');page.get_by_role('button',name='Сохранить версию',exact=True).click();page.get_by_role('button',name='Начать',exact=True).click();assert ':' in page.locator('#pro-clock').inner_text();page.screenshot(path=str(out/'editor.png'))
  page.goto(base+'/create?pro_draft='+page.url.rsplit('/',1)[-1]);page.wait_for_function("() => document.querySelector('textarea[name=content]')?.value==='Новая версия текста.'")
  page.goto(base+'/settings?section=appearance');page.evaluate("document.documentElement.dataset.theme='dark'");page.locator('.nv-glass-settings').screenshot(path=str(out/'dark.png'))
+ # The first HTML response already contains the approved look, before JS runs.
+ plain=b.new_context(viewport={'width':390,'height':844},java_script_enabled=False,storage_state=ctx.storage_state())
+ raw=plain.new_page();raw.goto(base+'/');assert raw.locator('html').get_attribute('style').startswith('--nv-glass:')
+ assert raw.locator('.mobile-top .logo img').get_attribute('src')=='/static/brand/nuvora.svg';plain.close()
+ page.goto(base+'/?tab=foryou');active=page.locator('.mobile-nav a.active').first
+ if active.count():assert active.evaluate('(n)=>getComputedStyle(n).backgroundColor')=='rgba(0, 0, 0, 0)'
+ assert page.locator('article.post').first.evaluate('(n)=>getComputedStyle(n).backdropFilter')=='none'
+ assert page.locator('.greet,#today-card').count()==0
+ if active.count():assert active.evaluate('(n)=>getComputedStyle(n,"::before").content')=='none'
+ page.goto(base+'/play');page.locator('form[action="/play/create"]').first.locator('button').click();page.wait_for_url('**/play/*');page.locator('#online-board button').first.wait_for();assert 'Ожидаем' in page.locator('#online-status').inner_text()
+ page.goto(base+'/admin/global-readiness');assert page.get_by_role('heading',name='Глобальный запуск',exact=True).count()>0
  assert not errors,errors
  print(json.dumps({'mobile':'OK','touch_picker':'OK','glass_saved':'35%','dark':'OK','private_draft_to_composer':'OK','errors':errors},ensure_ascii=False));b.close()

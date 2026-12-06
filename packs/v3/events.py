@@ -1,9 +1,10 @@
+from services import prefs
 """Ивенты Nuvora (8.11.2026, список выбрал владелец).
 
 Каждую неделю: двойные искры по субботам и воскресеньям (и весь день 1 июня).
 По календарю (по Москве):
   15–17 ноября   Первый снег — поймай 10 золотых снежинок → 30 искр
-  1–31 декабря   Адвент-календарь /advent — каждый день окошко с подарком, 31-го — 3 дня Nuvora Pro
+  12–31 декабря   Адвент-календарь /advent — каждый день окошко с подарком, 31-го — 3 дня Nuvora Pro
   31 дек – 1 янв Новогодняя ночь — отсчёт, салют, 1 января подарок: 3 дня Nuvora Pro и 50 искр
   13–14 февраля  День святого Валентина /valentine — валентинки друзьям, можно анонимно
   17–23 февраля  Турнир к 23 февраля /turnir — победы в играх в чате, тройке лучших владелец дарит неделю Nuvora Pro
@@ -24,7 +25,7 @@ import os
 import random
 import re
 
-from fastapi import Depends, Request
+from fastapi import Depends, Request, HTTPException
 from fastapi.responses import JSONResponse, Response
 from PIL import Image, ImageDraw
 from sqlalchemy import func
@@ -45,7 +46,7 @@ ADV = {7: "plus1", 14: "plus1", 21: "plus1", 24: 60, 31: "plus3"}  # особы�
 INFO = {
     "x2": ("Двойные искры", "⚡", "Каждые выходные", "За задания и активность в субботу и воскресенье — в 2 раза больше искр", "/tasks"),
     "snow1": ("Первый снег", "❄️", "15–17 ноября", "По экрану летят золотые снежинки — поймай 10 и получи 30 искр", "/prazdniki"),
-    "advent": ("Адвент-календарь", "🎄", "1–31 декабря", "Каждый день открывается окошко с подарком, 31 декабря — 3 дня Nuvora Pro", "/advent"),
+    "advent": ("Адвент-календарь", "🎄", "12–31 декабря", "Каждый день открывается окошко с подарком, 31 декабря — 3 дня Nuvora Pro", "/advent"),
     "nynight": ("Новогодняя ночь", "🎆", "31 декабря – 1 января", "Отсчёт до полуночи, салют на весь экран и подарок под ёлкой: 3 дня Nuvora Pro", "/prazdniki"),
     "valentine": ("День святого Валентина", "💌", "13–14 февраля", "Валентинки друзьям — можно анонимно, от «тайного поклонника»", "/valentine"),
     "feb23": ("Турнир к 23 февраля", "🛡️", "17–23 февраля", "Побеждай в играх в чате: тройка лучших получает неделю Nuvora Pro", "/turnir"),
@@ -98,7 +99,7 @@ def span(key, y):
     if key == "snow1":
         return D(y, 11, 15), D(y, 11, 17)
     if key == "advent":
-        return D(y, 12, 1), D(y, 12, 31)
+        return D(y, 12, 12), D(y, 12, 31)
     if key == "nynight":
         return D(y, 12, 31), D(y + 1, 1, 1)
     if key == "valentine":
@@ -159,7 +160,7 @@ def is_on(key, d=None):
 
 
 def can(user, key):
-    return is_on(key) or bool(user and user.is_owner)  # владелец видит заранее
+    return bool(user and (user.is_owner or (prefs.get(user, "show_events") and is_on(key))))  # владелец видит заранее
 
 
 def double_now():
@@ -219,7 +220,7 @@ def gift_text(sparks, days):
 
 def state(user=None):
     """Для base.html: какие ивенты идут, что показать."""
-    act = active()
+    act = active() if user and (user.is_owner or prefs.get(user,"show_events")) else []
     return {"on": act, "splash": [k for k in act if k in SPLASH], "info": INFO, "x2": "x2" in act}
 
 
@@ -230,6 +231,8 @@ GLOBALS = {"events_state": state}
 @router.get("/prazdniki")
 def events_page(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
+    if not user or not (user.is_owner or prefs.get(user,"show_events")):
+        raise HTTPException(404)
     d = today()
     rows = []
     for k in KEYS:
@@ -284,10 +287,10 @@ def advent(request: Request, db: Session = Depends(get_db)):
         return redirect("/prazdniki")
     d = today()
     y = d.year if d.month == 12 else (d.year - 1 if d.month == 1 else d.year)
-    cur = d.day if (d.month == 12 and is_on("advent")) else 0
+    cur = d.day if (d.month == 12 and d.day >= 12 and is_on("advent")) else 0
     got = {int(c.tag[-2:]) for c in db.query(EventClaim).filter(EventClaim.user_id == user.id, EventClaim.key == "advent",
                                                                EventClaim.tag.like(f"{y}-%"))} if user else set()
-    order = list(range(1, 32))
+    order = list(range(12, 32))
     random.Random(y).shuffle(order)  # окошки вразнобой, как в настоящем календаре
     days = [{"n": n, "got": n in got, "today": n == cur, "past": cur and n < cur, "prize": gift_text(*advent_prize(n))} for n in order]
     return render(request, db, "packs/v3/advent.html", days=days, cur=cur, y=y)
@@ -299,8 +302,8 @@ def advent_open(request: Request, db: Session = Depends(get_db)):
     if not user:
         return json_error("Войдите, чтобы открыть окошко", 401)
     d = today()
-    if not is_on("advent") or d.month != 12:
-        return json_error("Календарь откроется 1 декабря", 403)
+    if not can(user,"advent") or not is_on("advent") or d.month != 12 or d.day < 12:
+        return json_error("Календарь откроется 12 декабря", 403)
     if not claim(db, user, "advent", f"{d.year}-{d.day:02d}"):
         return json_error("Сегодняшнее окошко уже открыто — приходите завтра!")
     sp, days = advent_prize(d.day)

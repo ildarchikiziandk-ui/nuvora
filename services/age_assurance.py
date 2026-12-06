@@ -51,6 +51,17 @@ def incomplete(user):
     return bool(user and user.age_policy_version >= POLICY_VERSION and not user.private_birth_date)
 
 
+def public_comments(db,now):
+    from sqlalchemy.orm import aliased
+    from sqlalchemy import or_
+    author=aliased(models.User)
+    return db.query(models.Comment).join(models.Post,models.Post.id==models.Comment.post_id).join(author,author.id==models.Post.user_id).filter(
+        models.Post.visibility=='all',models.Post.is_published==True,models.Post.scheduled_at.is_(None),models.Post.community_id.is_(None),
+        or_(models.Post.is_draft==False,models.Post.is_draft.is_(None)),or_(models.Post.is_archived==False,models.Post.is_archived.is_(None)),
+        or_(models.Post.expires_at.is_(None),models.Post.expires_at>now),author.is_private==False,author.is_paused==False,
+        prefs.sql_flag_off(author.prefs,'guests_hidden'))
+
+
 def observe(db, kind, source, user):
     """Только новый открытый текст; без внешних API, фото, OCR и личных сообщений.
 
@@ -73,13 +84,18 @@ def observe(db, kind, source, user):
                 or source.expires_at <= now):
             return
         text = source.text_overlay or ""
+    elif kind == "comment":
+        from services import social
+        parent=db.get(models.Post,source.post_id)
+        if not public_comments(db,now).filter(models.Comment.id==source.id).first() or not social.can_view_post(db,None,parent):return
+        text=source.content or ""
     elif kind == "profile":
         text = user.bio or ""
     else:
         return
     from services import age_evidence
     from services.semantic_review import enqueue
-    if kind != "profile":enqueue(db, kind, source, user)
+    if kind in ("post","story"):enqueue(db, kind, source, user)
     evidence = age_evidence.extract(text, timezones.to_local(now if kind=='profile' else (getattr(source, 'edited_at', None) or source.created_at or now), user).date())
     digest = hashlib.sha256(text.encode()).hexdigest()
     db.flush()
@@ -120,6 +136,8 @@ def recheck_public(db, user):
         or_(models.Post.is_archived==False,models.Post.is_archived.is_(None)),
         models.Post.scheduled_at.is_(None),models.Post.community_id.is_(None),
         or_(models.Post.expires_at.is_(None),models.Post.expires_at>now)).order_by(models.Post.created_at.desc(),models.Post.id.desc()).limit(80).all()
+    for comment in public_comments(db,now).filter(models.Comment.user_id==user.id,models.Comment.created_at>=cutoff).order_by(models.Comment.id.desc()).limit(40):
+        observe(db,'comment',comment,user)
     observe(db,'profile',user,user)
     for post in posts:observe(db,'post',post,user)
     if user.who_can_see_stories=='all':
@@ -170,6 +188,9 @@ def review_assessments(db, user_ids):
                 query=query.filter(model.audience=='all',model.expires_at>now).options(load_only(
                     model.id,model.user_id,model.text_overlay,model.created_at,model.expires_at,model.audience))
             sources.update({(kind,obj.id):obj for obj in query})
+    comment_ids=[r.source_id for r in rows if r.source_kind=='comment']
+    if comment_ids:
+        sources.update({('comment',obj.id):obj for obj in public_comments(db,now).filter(models.Comment.id.in_(comment_ids),models.Comment.user_id.in_(eligible))})
     sources.update({('profile',uid):users[uid] for uid in eligible})
     collected = {uid:[] for uid in user_ids}
     valid = {uid:set() for uid in user_ids}
@@ -185,6 +206,9 @@ def review_assessments(db, user_ids):
                          and not obj.is_archived and not obj.scheduled_at and not obj.community_id
                          and (not obj.expires_at or obj.expires_at>now))
             text = obj.content or ''
+        elif available and row.source_kind=='comment':
+            available=social.can_view_post(db,None,db.get(models.Post,obj.post_id))
+            text=obj.content or ''
         elif available and row.source_kind=='profile':
             text = user.bio or ''
         elif available:

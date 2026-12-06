@@ -19,8 +19,8 @@ class TranslationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["post", "message", "group_message"]
     object_id: int = Field(gt=0)
-    target: Literal["ru", "en", "kk", "be"]
-    source: Literal["ru", "en", "kk", "be"] | None = None
+    target: Literal["ru", "en", "kk", "be", "de", "fr", "es", "it", "pt", "pl", "nl", "sv", "fi", "da"]
+    source: Literal["ru", "en", "kk", "be", "de", "fr", "es", "it", "pt", "pl", "nl", "sv", "fi", "da"] | None = None
     external_consent: bool = False
 
 
@@ -42,8 +42,8 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
         return error("Материал недоступен.", 404)
     text, public = original
     user_id = user.id
-    if not text.strip() or len(text) > 4000:
-        return error("Для перевода нужен текст длиной до 4000 символов.", 400)
+    if not text.strip() or len(text) > 15000:
+        return error("Для перевода нужен текст длиной до 15 000 символов.", 400)
     key = service.revision(payload.kind, payload.object_id, text, payload.target, payload.source)
     cached = service.cache_get(db, key) if public else None
     if cached is not None:

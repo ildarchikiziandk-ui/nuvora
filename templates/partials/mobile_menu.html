@@ -1,9 +1,9 @@
 {# Боковое меню (выезжает слева по кнопке ☰): основное — списком с счётчиками, остальное — в раскрывающихся группах. #}
-{% set nav = [("/","home","Лента",0),("/messages","chat","Чаты",unread_msg),("/notifications","bell","Уведомления",unread),("/profile/" ~ user.username,"user","Профиль",0),("/explore","compass","Обзор",0)] %}
-{% set main = [("/games","dice","Игры"),("/c","megaphone","Сообщества"),("/groups","users","Группы"),("/gifts/" ~ user.username,"gift","Подарки"),("/bookmarks","bookmark","Закладки"),("/tasks","target","Задания"),("/prazdniki","party","Праздники")] %}
-{% set mine = [("/messages/starred","star","Избранное"),("/birthdays","cake","Дни рождения"),("/drafts","draft","Черновики"),("/stats","chart","Статистика"),("/events","calendar","События"),("/archive","archive","Архив")] %}
+{% set nav = [("/","home","Лента",0),("/messages","chat","Чаты",unread_msg),("/notifications","bell","Уведомления",unread),("/profile/" ~ user.username,"user","Профиль",0)] %}
+{% set main = [("/games","dice","Игры"),("/c","megaphone","Сообщества"),("/groups","users","Группы"),("/gifts/" ~ user.username,"gift","Подарки"),("/bookmarks","bookmark","Сохранённое"),("/tasks","target","Задания")] %}
+{% if user.is_owner or pref(user,"show_events") %}{% set main = main + [("/prazdniki","party","Праздники")] %}{% endif %}
+{% set mine = [("/messages/starred","star","Избранное"),("/birthdays","cake","Дни рождения"),("/drafts","draft","Черновики"),("/stats","chart","Статистика"),("/archive","archive","Архив")] %}
 {% set more = [
-  ("Ещё интересное", "trophy", [("/top","trophy","Топ постов"),("/people/city","map","Люди рядом"),("/leaderboard","chart","Рейтинг")]),
   ("Награды", "medal", [("/achievements","medal","Достижения"),("/shop","bag","Магазин"),("/invite","handshake","Пригласить друзей")]),
   ("Люди", "user-plus", [("/close-friends","star","Близкие друзья"),("/follow-requests","user-plus","Заявки в друзья")]),
   ("Помощь", "lifebuoy", [("/whats-new","sparkle","Что нового"),("/support","lifebuoy","Поддержка"),("/about","info","О проекте"),("/terms","scroll","Правила"),("/privacy","shield","Конфиденциальность")]),

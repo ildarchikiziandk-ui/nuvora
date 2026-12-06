@@ -209,10 +209,12 @@ def engagement_scores(db, pool):
     if not scores:
         return scores
     ids = list(scores)
-    for model, weight in ((models.Like, 1), (models.Comment, 2), (models.Whale, 1.5), (models.Reaction, 1)):
-        for pid, count in (db.query(model.post_id, func.count(model.id)).filter(model.post_id.in_(ids))
-                           .group_by(model.post_id)):
-            scores[pid] += count * weight
+    from sqlalchemy import select,union_all,literal
+    pieces=[select(model.post_id.label('pid'),func.count(model.id).label('n'),literal(weight).label('weight')).where(model.post_id.in_(ids)).group_by(model.post_id)
+            for model,weight in ((models.Like,1),(models.Comment,2),(models.Whale,1.5),(models.Reaction,1))]
+    counts=union_all(*pieces).subquery()
+    for pid,value in db.execute(select(counts.c.pid,func.sum(counts.c.n*counts.c.weight)).group_by(counts.c.pid)):
+        scores[pid]=float(value)
     for p in pool:
         scores[p.id] += (p.views or 0) * .02
     return scores
@@ -234,6 +236,8 @@ def rank(db, user, pool, fids):
                 if s.created_at < cutoff:
                     seen[s.post_id] = seen.get(s.post_id, 0) + 1
         liked = {r.post_id for r in db.query(models.Like.post_id).filter(models.Like.user_id == user.id, models.Like.post_id.in_(ids or [-1]))}
+    from services.age_cohorts import boosts
+    age_boost = boosts(db,user,{p.user_id for p in pool})
     eng = engagement_scores(db, pool)
     max_q = max([math.log1p(e) for e in eng.values()] + [1.0])
     ids = [p.id for p in pool] or [-1]
@@ -315,6 +319,7 @@ def rank(db, user, pool, fids):
             score *= 0.75
         if seen.get(p.id):
             score *= 0.4 ** seen[p.id]
+        score *= age_boost.get(p.user_id,1.0)
         out.append((p, score, reason))
     out.sort(key=lambda x: x[1], reverse=True)
     return diversify(out)

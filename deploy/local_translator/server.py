@@ -8,7 +8,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-LANGUAGES = {"ru", "en", "kk", "be"}
+LANGUAGES = {"ru", "en", "kk", "be", "de", "fr", "es", "it", "pt", "pl", "nl", "sv", "fi", "da"}
 # Служебные вставки сборщика словарей, ссылки и переносы не переводятся.
 PROTECTED = re.compile(r"NVPH\d{4}TOKEN|https?://[^\s<>]+|\n+")
 
@@ -19,10 +19,12 @@ class Engine:
         os.environ["USE_TF"] = "0"
         os.environ["HF_HUB_OFFLINE"] = "1"
         import ctranslate2
-        from transformers import M2M100Tokenizer
+        metadata=root/'engine.json'
+        self.architecture=json.loads(metadata.read_text()).get('architecture','m2m100') if metadata.exists() else 'm2m100'
+        from transformers import M2M100Tokenizer,AutoTokenizer
         from langid.langid import LanguageIdentifier, model
-        self.tokenizer = M2M100Tokenizer.from_pretrained(str(root / "source"), local_files_only=True)
-        self.translator = ctranslate2.Translator(str(root / "model"), device="cpu", compute_type="int8", inter_threads=1, intra_threads=1)
+        self.tokenizer = (AutoTokenizer if self.architecture=='madlad400' else M2M100Tokenizer).from_pretrained(str(root / 'source'),local_files_only=True)
+        self.translator = ctranslate2.Translator(str(root / "model"), device="cpu", compute_type="int8", inter_threads=1, intra_threads=2)
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         self.identifier.set_languages(sorted(LANGUAGES))
 
@@ -44,22 +46,21 @@ class Engine:
             return text
         lead = text[:len(text) - len(text.lstrip())]
         tail = text[len(text.rstrip()):]
-        tokens = self.tokenizer.convert_ids_to_tokens(self.tokenizer.encode(text.strip()))
-        prefix = self.tokenizer.lang_code_to_token[target]
-        result = self.translator.translate_batch([tokens], target_prefix=[[prefix]], beam_size=2,
-            max_input_length=0, max_decoding_length=512)[0].hypotheses[0]
-        if len(result) >= 512:
-            raise ValueError("output_too_long")
-        output = self.tokenizer.decode(self.tokenizer.convert_tokens_to_ids(result[1:]), skip_special_tokens=True).strip()
+        prompt='<2'+target+'> '+text.strip() if self.architecture=='madlad400' else text.strip()
+        tokens=self.tokenizer.convert_ids_to_tokens(self.tokenizer.encode(prompt))
+        kwargs={} if self.architecture=='madlad400' else {'target_prefix':[[self.tokenizer.lang_code_to_token[target]]]}
+        result=self.translator.translate_batch([tokens],beam_size=1,max_input_length=0,max_decoding_length=512,**kwargs)[0].hypotheses[0]
+        if len(result)>=512:raise ValueError('output_too_long')
+        output=self.tokenizer.decode(self.tokenizer.convert_tokens_to_ids(result if self.architecture=='madlad400' else result[1:]),skip_special_tokens=True).strip()
         if not output:
             raise ValueError("empty_translation")
         return lead + output + tail
 
     def translate(self, text, target, source=None, deadline=None):
-        source = source or self.identifier.classify(text)[0]
+        source = source or (self.identifier.classify(text)[0] if getattr(self,'architecture','m2m100')!='madlad400' else None)
         if source == target:
             return text
-        self.tokenizer.src_lang = source
+        if getattr(self,'architecture','m2m100')!='madlad400':self.tokenizer.src_lang=source
         output, offset = [], 0
         for match in PROTECTED.finditer(text):
             output.extend(self.phrase(part, target, deadline) for part in self.chunk(text[offset:match.start()]))
@@ -91,7 +92,7 @@ def handler(engine, token):
         def do_GET(self):
             if self.path != "/health":
                 return self.reply(404, {"error": "not_found"})
-            self.reply(200, {"ok": True, "provider": "local-m2m100-int8"})
+            self.reply(200, {"ok": True, "provider": "local-translation-int8"})
 
         def do_POST(self):
             if self.path != "/translate":
@@ -109,14 +110,14 @@ def handler(engine, token):
                     raise ValueError()
                 if not isinstance(texts, list) or not 1 <= len(texts) <= 40:
                     raise ValueError()
-                if any(not isinstance(t, str) or not t.strip() or len(t) > 4000 for t in texts) or sum(map(len, texts)) > 10000:
+                if any(not isinstance(t, str) or not t.strip() or len(t) > 15000 for t in texts) or sum(map(len, texts)) > 15000:
                     raise ValueError()
             except (KeyError, TypeError, ValueError):
                 return self.reply(400, {"error": "invalid_input"})
             if not lock.acquire(blocking=False):
                 return self.reply(503, {"error": "busy"})
             try:
-                deadline = time.monotonic() + 90
+                deadline = time.monotonic() + 180
                 result = [{"text": engine.translate(t, target, source, deadline)} for t in texts]
                 self.reply(200, {"translations": result})
             except Exception:
@@ -129,10 +130,10 @@ def handler(engine, token):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent
-    token = (root / "token").read_text().strip()
+    token = Path(os.environ.get('TRANSLATOR_TOKEN_FILE',str(root/'token'))).read_text().strip()
     if len(token) < 32:
         raise SystemExit("Missing service token")
     engine = Engine(root)
-    server = ThreadingHTTPServer(("127.0.0.1", 8092), handler(engine, token))
+    server = ThreadingHTTPServer(("127.0.0.1", int(os.environ.get('TRANSLATOR_PORT','8092'))), handler(engine, token))
     server.daemon_threads = True
     server.serve_forever()

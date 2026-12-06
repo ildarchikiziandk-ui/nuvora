@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import post_card %}
-{% block title %}Закладки — {{ brand }}{% endblock %}
+{% block title %}Сохранённое — {{ brand }}{% endblock %}
 {% block content %}
-<div class="page-title">{{ icon("bookmark", "i in") }} Закладки{% if current %} · {{ glyph(current.emoji) }} {{ current.name }}{% endif %}</div><div class="page-sub">Видны только вам</div>
+<div class="page-title">{{ icon("bookmark", "i in") }} Сохранённое{% if current %} · {{ glyph(current.emoji) }} {{ current.name }}{% endif %}</div><div class="page-sub">Видны только вам</div>
 <div class="card">
   <div class="chips" style="margin:0">
     <a href="/bookmarks" class="chip {% if not current %}active{% endif %}">Все <span class="faint">{{ counts.values()|sum }}</span></a>

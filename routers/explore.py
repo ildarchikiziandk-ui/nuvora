@@ -64,7 +64,7 @@ def hashtag_page(tag: str, request: Request, db: Session = Depends(get_db)):
 
 @router.get("/trends")
 def trends_page():
-    return redirect("/explore", 301)
+    return redirect("/search", 301)
 
 
 @router.get("/explore")

@@ -652,11 +652,11 @@
     if ((ME.prefs || {}).hotkeys === false) return;
     if (e.key === 'n') { const t = $('#composer textarea'); if (t) { e.preventDefault(); t.focus(); } else location.href = '/create'; }
     else if (e.key === '/') { e.preventDefault(); location.href = '/search'; }
-    else if (e.key === '?') { modal('Горячие клавиши', `<div class="stack small"><div><span class="kbd">n</span> — новый пост</div><div><span class="kbd">/</span> — поиск</div><div><span class="kbd">g</span> <span class="kbd">h</span> — лента</div><div><span class="kbd">g</span> <span class="kbd">m</span> — сообщения</div><div><span class="kbd">g</span> <span class="kbd">n</span> — уведомления</div><div><span class="kbd">g</span> <span class="kbd">p</span> — профиль</div><div><span class="kbd">g</span> <span class="kbd">e</span> — обзор</div><div><span class="kbd">t</span> — сменить тему</div><div><span class="kbd">Ctrl</span> <span class="kbd">K</span> — быстрый переход</div><div><span class="kbd">Ctrl</span> <span class="kbd">Enter</span> — отправить комментарий или пост</div><div><span class="kbd">Esc</span> — отменить ответ в чате</div></div>`); }
+    else if (e.key === '?') { modal('Горячие клавиши', `<div class="stack small"><div><span class="kbd">n</span> — новый пост</div><div><span class="kbd">/</span> — поиск</div><div><span class="kbd">g</span> <span class="kbd">h</span> — лента</div><div><span class="kbd">g</span> <span class="kbd">m</span> — сообщения</div><div><span class="kbd">g</span> <span class="kbd">n</span> — уведомления</div><div><span class="kbd">g</span> <span class="kbd">p</span> — профиль</div><div><span class="kbd">g</span> <span class="kbd">e</span> — поиск</div><div><span class="kbd">t</span> — сменить тему</div><div><span class="kbd">Ctrl</span> <span class="kbd">K</span> — быстрый переход</div><div><span class="kbd">Ctrl</span> <span class="kbd">Enter</span> — отправить комментарий или пост</div><div><span class="kbd">Esc</span> — отменить ответ в чате</div></div>`); }
     else if (e.key === 't') toggleTheme();
     else if (e.key === 'g') { gPressed = true; setTimeout(() => gPressed = false, 900); }
     else if (gPressed) {
-      const map = { h: '/', m: '/messages', n: '/notifications', p: '/profile/' + ME.user, e: '/explore', s: '/settings', b: '/bookmarks' };
+      const map = { h: '/', m: '/messages', n: '/notifications', p: '/profile/' + ME.user, e: '/search', s: '/settings', b: '/bookmarks' };
       if (map[e.key]) location.href = map[e.key];
       gPressed = false;
     }

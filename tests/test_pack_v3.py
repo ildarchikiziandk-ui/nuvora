@@ -109,7 +109,7 @@ def test_hide_author_30_days(alice, bob):
 
 
 def test_daily_chest(alice):
-    assert "data-v3-chest" in alice.get("/").text
+    assert "data-v3-chest" not in alice.get("/").text
     r = alice.post("/v3/chest", headers=J).json()
     assert r["reward"] == 3 and r["streak"] == 1
     assert alice.post("/v3/chest", headers=J).status_code == 400
@@ -323,7 +323,7 @@ def test_app_offline_and_static_version(alice):
 
 def test_ui_declutter(alice):
     home = alice.get("/").text
-    assert 'id="today-card"' in home and "v3-quick" not in home and 'href="/market"' not in home
+    assert 'id="today-card"' not in home and "v3-quick" not in home and 'href="/market"' not in home
     prof = alice.get("/profile/alice").text
     assert "profile-more" in prof and "profile-stats tiles" in prof and "/ask/" not in prof
     sett = alice.get("/settings?section=profile").text
@@ -1427,6 +1427,10 @@ def test_seasons(owner, alice):
     assert owner.post("/admin/seasons", data={"snow": "on", "mom": "on", "ny": "on"}, follow_redirects=False).status_code in (302, 303)
     from packs.v3 import site
     site._cache["t"] = 0
+    assert "ny-garland" not in alice.get('/').text
+    with SessionLocal() as db:
+        from services import prefs
+        u=db.query(models.User).filter_by(username='alice').one();prefs.replace(u,{'show_events':True});db.commit()
     home = alice.get("/").text
     assert "snow.js" in home and "ssplash" in home and "ny-garland" in home
     assert "Ёлка" in alice.get("/yolka").text

@@ -20,8 +20,8 @@ def create_post(client, content="Привет #мир @bob", files=None, **extra
 
 
 def test_public_pages(anon):
-    for url in ["/", "/login", "/register", "/explore", "/search?q=x", "/trends", "/terms", "/about", "/plus", "/support",
-                "/forgot", "/offline", "/leaderboard", "/manifest.webmanifest", "/sw.js", "/robots.txt", "/healthz",
+    for url in ["/", "/login", "/register", "/search?q=x", "/trends", "/terms", "/about", "/plus", "/support",
+                "/forgot", "/offline", "/manifest.webmanifest", "/sw.js", "/robots.txt", "/healthz",
                 "/?tab=latest", "/?tab=media", "/welcome"]:
         r = anon.get(url)
         assert r.status_code == 200, (url, r.status_code, r.text[:300])
@@ -87,8 +87,8 @@ def test_session_revocation(alice):
 
 def test_logged_in_pages(owner, alice, bob):
     pid = create_post(alice)
-    for url in ["/", "/?tab=following", "/explore", "/notifications", "/messages", "/groups", "/tasks", "/bookmarks", "/drafts",
-                "/settings", "/mentions", "/achievements", "/leaderboard?by=weekly", "/stories/create", "/close-friends",
+    for url in ["/", "/?tab=following", "/notifications", "/messages", "/groups", "/tasks", "/bookmarks", "/drafts",
+                "/settings", "/mentions", "/achievements", "/stories/create", "/close-friends",
                 "/follow-requests", "/special-request", "/messages/search?q=hi", "/profile/alice", "/profile/alice?tab=media",
                 "/profile/alice?tab=likes", "/profile/alice?tab=reels", "/profile/alice?tab=replies", "/profile/alice/followers",
                 "/profile/alice/following", f"/post/{pid}", f"/post/{pid}/stats", "/qr/alice", "/qr-code/alice.svg", "/report/bob",
@@ -583,15 +583,9 @@ def test_hashtag_follow_feed(alice, bob):
 
 
 def test_events(alice, bob):
-    r = alice.post("/events/create", data={"title": "Пикник в парке", "starts_at": "2030-06-01T15:00", "place": "Парк Горького",
-                                           "description": "Берите пледы"}, follow_redirects=False)
-    assert r.status_code == 303
-    eid = int(r.headers["location"].rsplit("/", 1)[1])
-    assert "Пикник в парке" in bob.get("/events").text
-    bob.post(f"/events/{eid}/rsvp/going", headers=J)
-    page = bob.get(f"/events/{eid}").text
-    assert "Я иду" in page and "Идут · 2" in page
-    assert "Пикник" in alice.get("/events?tab=mine").text
+    assert alice.post('/events/create',data={'title':'Retired'}).status_code==404
+    assert bob.get('/events').status_code==404
+    assert alice.get('/events/1').status_code==404
 
 
 def test_gifts(alice, bob):
@@ -663,7 +657,7 @@ def test_people_you_may_know_search_filters_memories(alice, bob):
     carol = register(make_client(), "carolk")
     alice.post("/follow/bob", headers=J)
     bob.post("/follow/carolk", headers=J)
-    assert "Возможно, вы знакомы" in alice.get("/explore").text and "carolk" in alice.get("/explore").text
+    assert alice.get("/explore").status_code == 404
     create_post(bob, "кот на фото")
     assert "кот на фото" in alice.get("/search?q=кот&type=posts&period=day").text
     assert "кот на фото" not in alice.get("/search?q=кот&type=posts&media=1").text
@@ -776,17 +770,17 @@ def test_shop_wheel_freeze_leaderboard(alice, bob):
     gamification.update_streak(a, s)
     assert a.streak_days == 11 and a.streak_freezes == 0
     s.close()
-    assert "Среди друзей" in alice.get("/leaderboard?scope=friends").text
+    assert alice.get("/leaderboard?scope=friends").status_code == 404
 
 
 def test_discovery_and_utilities(alice, bob):
     pid = create_post(bob, "популярный пост")
     alice.post(f"/like/{pid}", headers=J)
-    assert "популярный пост" in alice.get("/top?period=week").text
+    assert alice.get("/top?period=week").status_code == 404
     assert alice.get("/random", follow_redirects=False).headers["location"] == "/"  # раздел убран
     alice.post("/settings/profile", data={"name": "Alice", "city": "Казань"})
     bob.post("/settings/profile", data={"name": "Bob", "city": "казань"})
-    assert "@bob" in alice.get("/people/city").text
+    assert alice.get("/people/city").status_code == 404
     assert alice.post("/notes/save", data={"title": "Идеи", "content": "x"}, headers=J).status_code == 404  # заметки убраны
     st = bob.get("/stats").text
     assert "Активность за полгода" in st and "Лучшее время" in st
@@ -1157,7 +1151,7 @@ def test_v2_security_fixes(alice, bob):
     assert c.get("/api/me").status_code in (401, 403) or not c.get("/api/me").json().get("ok", False)
     # нулевой байт в посте не роняет страницы
     alice.post("/post/create", data={"content": "hi \x000\x00 `x`"}, headers=J)
-    assert alice.get("/").status_code == 200 and make_client().get("/explore").status_code == 200
+    assert alice.get("/").status_code == 200 and make_client().get("/").status_code == 200
     # отложенное сообщение не видно получателю ни в поиске, ни через fragment
     mid = alice.post("/messages/send", json={"receiver": "bob", "content": "сюрприз-секрет", "schedule": "60"}, headers=J).json()["id"]
     assert "сюрприз-секрет" not in bob.get("/messages/search?q=сюрприз").text
@@ -1195,7 +1189,8 @@ def test_pack_slots_render(alice, bob):
         assert "SLOT-chat_menu" in chat and f"SLOT-message_extra-m{mid}" in chat
         assert "SLOT-chat_list_top" in bob.get("/messages").text
         assert "SLOT-settings_bottom" in bob.get("/settings?section=feed").text
-        assert "SLOT-explore_top" in bob.get("/explore").text and "SLOT-notifications_top" in bob.get("/notifications").text
+        assert bob.get("/explore").status_code == 404
+        assert "SLOT-notifications_top" in bob.get("/notifications").text
         assert "SLOT-post_page" in bob.get(f"/post/{pid}").text and "SLOT-composer_tools" in alice.get("/create").text
     finally:
         for n in names:

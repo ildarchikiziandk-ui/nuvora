@@ -78,6 +78,20 @@ ZONES = [
     ("tokyo", "Токио", "Asia/Tokyo", 9),
     ("utc", "UTC (всемирное время)", "UTC", 0),
 ]
+# Additional global cities, without changing existing stored keys.
+for _key,_city,_iana,_off in [
+ ('losangeles','Los Angeles','America/Los_Angeles',-8),('chicago','Chicago','America/Chicago',-6),('denver','Denver','America/Denver',-7),
+ ('phoenix','Phoenix','America/Phoenix',-7),('anchorage','Anchorage','America/Anchorage',-9),('honolulu','Honolulu','Pacific/Honolulu',-10),
+ ('paris','Paris','Europe/Paris',1),('rome','Rome','Europe/Rome',1),('madrid','Madrid','Europe/Madrid',1),('lisbon','Lisbon','Europe/Lisbon',0),
+ ('amsterdam','Amsterdam','Europe/Amsterdam',1),('brussels','Brussels','Europe/Brussels',1),('vienna','Vienna','Europe/Vienna',1),
+ ('warsaw','Warsaw','Europe/Warsaw',1),('prague','Prague','Europe/Prague',1),('stockholm','Stockholm','Europe/Stockholm',1),
+ ('helsinki','Helsinki','Europe/Helsinki',2),('copenhagen','Copenhagen','Europe/Copenhagen',1),('dublin','Dublin','Europe/Dublin',0),
+ ('athens','Athens','Europe/Athens',2),('bucharest','Bucharest','Europe/Bucharest',2),('sofia','Sofia','Europe/Sofia',2),
+ ('budapest','Budapest','Europe/Budapest',1),('zagreb','Zagreb','Europe/Zagreb',1),('ljubljana','Ljubljana','Europe/Ljubljana',1),
+ ('bratislava','Bratislava','Europe/Bratislava',1),('tallinn','Tallinn','Europe/Tallinn',2),('vilnius','Vilnius','Europe/Vilnius',2),
+ ('valletta','Valletta','Europe/Malta',1),('nicosia','Nicosia','Asia/Nicosia',2),('luxembourg','Luxembourg','Europe/Luxembourg',1)]:
+    if not any(z[0]==_key for z in ZONES):ZONES.append((_key,_city,_iana,_off))
+
 BY_KEY = {z[0]: z for z in ZONES}
 _tz_cache = {}
 
