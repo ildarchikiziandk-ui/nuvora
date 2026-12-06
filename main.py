@@ -122,6 +122,8 @@ class LangMiddleware:
 
 
 app.add_middleware(LangMiddleware)
+from services.launch_gate import LaunchGate
+app.add_middleware(LaunchGate)
 app.add_middleware(TextGZip, minimum_size=1200, compresslevel=5)
 
 from auth import COOKIE_NAME as AUTH_COOKIE  # noqa: E402

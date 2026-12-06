@@ -1,4 +1,3 @@
-{% include "partials/next_chapter.html" %}
 {% if user %}{% set sg = v3_suggest(user) %}{% if sg %}<div class="card share-by row" style="gap:12px" id="sg-card"><span class="av" style="width:42px;height:42px">{{ sg.letter }}</span>
   <div class="grow" style="min-width:0"><b>{{ sg.name }}</b> позвал(а) вас в {{ brand }}<div class="small muted">Добавить в друзья? Его (её) посты будут в вашей ленте.</div></div>
   <button class="btn sm" data-share-follow="{{ sg.username }}" data-dismiss="1">{{ icon_svg("user-plus", "i in") }} В друзья</button><button class="icon-btn" data-sg-close aria-label="Скрыть">{{ icon_svg("x") }}</button></div>{% endif %}
