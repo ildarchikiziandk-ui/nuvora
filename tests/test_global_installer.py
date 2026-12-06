@@ -1,10 +1,10 @@
-import ast,difflib,types
+import ast,difflib,types,re
 from pathlib import Path
 import pytest
 source=ast.parse((Path(__file__).resolve().parents[1]/'deploy/global_update.py').read_text())
-node=next(n for n in source.body if isinstance(n,ast.FunctionDef) and n.name=='contextual')
-namespace={'difflib':difflib};exec(compile(ast.Module(body=[node],type_ignores=[]),'contextual','exec'),namespace)
-installer=types.SimpleNamespace(contextual=namespace['contextual'])
+nodes=[n for n in source.body if isinstance(n,ast.FunctionDef) and n.name in ('contextual','prepare_home')]
+namespace={'difflib':difflib,'re':re};exec(compile(ast.Module(body=nodes,type_ignores=[]),'installer','exec'),namespace)
+installer=types.SimpleNamespace(contextual=namespace['contextual'],prepare_home=namespace['prepare_home'])
 
 def test_nearby_private_changes_are_preserved():
     base=b'first\nprivate=old\nshared\npublic=old\nlast\n'
@@ -44,3 +44,21 @@ def test_failed_service_probe_restores_existing_configuration(tmp_path,monkeypat
     with pytest.raises(RuntimeError):services.switch('old',path,b'new service',fail)
     assert path.read_bytes()==b'old working service'
     assert calls[-1]==('systemctl','start','old')
+
+
+def test_home_keeps_private_feed_layout_and_is_idempotent():
+    import subprocess
+    base=subprocess.check_output(['git','show','5a7b461:templates/home.html'])
+    target=subprocess.check_output(['git','show','00640a8:templates/home.html'])
+    current=base.replace(b'{% block content %}',b'{% block content %}\n<section class="private-feed">').replace(b'{% endblock %}',b'</section>\n{% endblock %}')
+    current=current.replace(b'href="/explore"',b"href='/explore'")
+    result=installer.prepare_home(current,base,target)
+    assert b'<section class="private-feed">' in result and b'</section>' in result
+    assert result.count(b'nv-feed-title')==1 and b"href='/search'" in result
+    assert installer.prepare_home(result,base,target)==result
+
+
+def test_home_does_not_ignore_future_unreviewed_changes():
+    import subprocess
+    base=subprocess.check_output(['git','show','5a7b461:templates/home.html'])
+    with pytest.raises(RuntimeError):installer.prepare_home(base,base,base+b'unknown new behavior')

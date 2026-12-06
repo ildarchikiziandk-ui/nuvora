@@ -1,6 +1,7 @@
 """Atomic global-experience release. Private server edits require exact matching context."""
 from pathlib import Path
 import difflib
+import re
 import soft_light_update as soft
 up=soft.up
 BASE='5a7b4611694c6b33aa19ec9dbbdd656844124ca3'
@@ -34,6 +35,22 @@ def contextual(current,base,target,name):
         if not found:raise RuntimeError(f'Правка пересекается с серверной: {name}. Рабочий сайт не изменён; требуется объединить этот участок.')
     return result
 
+def prepare_home(current,base,target):
+    """Two explicit UI edits, independent of the private feed composition."""
+    expected=base.replace(b'{% block content %}',b'{% block content %}\n<h1 class="nv-feed-title">'+ 'Твоя лента'.encode()+b'</h1>',1).replace(b'href="/explore"',b'href="/search"')
+    if expected!=target:
+        raise RuntimeError('Изменился состав обновления templates/home.html; сайт не изменён.')
+    text=current.decode('utf-8')
+    blocks=list(re.finditer(r'{%\s*block\s+content\s*%}',text))
+    if len(blocks)!=1:
+        raise RuntimeError('Не найден единственный блок ленты templates/home.html; сайт не изменён.')
+    if not re.search(r'class=[\'"][^\'"]*\bnv-feed-title\b',text) and not re.search(r'<h[1-6]\b[^>]*>\s*Твоя лента\s*</h[1-6]>',text):
+        at=blocks[0].end()
+        text=text[:at]+'\n<h1 class="nv-feed-title">Твоя лента</h1>'+text[at:]
+    text=re.sub(r"\bhref=(['\"])/explore\1",lambda m:'href='+m[1]+'/search'+m[1],text)
+    return text.encode('utf-8')
+
+
 def prepare(current,target,name,baseline):
     if current==target:return target
     original=up.revision_file(BASE,name)
@@ -42,6 +59,7 @@ def prepare(current,target,name,baseline):
         return target
     if original is None:raise RuntimeError(f'Новый файл {name} уже существует с другими правками; сайт не изменён.')
     if current==original:return target
+    if name=='templates/home.html':return prepare_home(current,original,target)
     try:return up.merge(current,original,target,name)
     except RuntimeError:return contextual(current,original,target,name)
 
