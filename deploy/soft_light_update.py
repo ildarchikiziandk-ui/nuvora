@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import shutil
 import socket
+import sqlite3
+from html import escape
 import subprocess
 
 import v4_experience as up
@@ -57,6 +59,9 @@ from datetime import datetime
 from services import age_assurance
 from starlette.requests import Request
 with SessionLocal() as db:
+    # Only the cloned database: maintenance must not hide the pages under test.
+    from packs.v3 import site
+    site.put(db,'maintenance',False)
     name='smoke_'+secrets.token_hex(8)
     u=models.User(username=name,name='Проверка',email=name+'@example.invalid',password='not-used',
       is_owner=True,email_verified=True,is_verified=True,pd_consent_at=datetime.utcnow(),public_consent_at=datetime.utcnow(),
@@ -72,7 +77,7 @@ with SessionLocal() as db:
     with (folder/'runtime-check.log').open('wb') as log:
         child=subprocess.Popen([str(up.APP/'venv/bin/python'),'-m','uvicorn','main:app','--host','127.0.0.1','--port',str(port),'--lifespan','off'],cwd=candidate,env=env,stdout=log,stderr=log)
         try:
-            up.check(port,up.LIVE_CHECKS)
+            up.check(port,[('/healthz',{200}),('/',{200}),('/register',{200}),('/plus',{200}),('/static/packs/z_design/design.css',{200}),('/static/brand/nuvora.svg',{200}),('/pro/workspace',{302,303,307})])
             up.check(port,[('/settings?section=appearance',{200}),('/pro/workspace',{200}),('/plus',{200})],headers={'Cookie':cookie})
             c=http.client.HTTPConnection('127.0.0.1',port,timeout=15)
             try:
@@ -85,4 +90,40 @@ with SessionLocal() as db:
             try:child.wait(timeout=10)
             except subprocess.TimeoutExpired:child.kill();child.wait()
 up.smoke=smoke
-if __name__=='__main__':up.main()
+
+
+def maintenance_settings(database):
+    with sqlite3.connect(f'file:{database}?mode=ro',uri=True) as db:
+        rows=dict(db.execute("SELECT key,value FROM v3_site_settings WHERE key IN ('maintenance','maintenance_text')"))
+    return (json.loads(rows.get('maintenance','false')) is True,
+            json.loads(rows.get('maintenance_text',json.dumps('Идут технические работы. Скоро вернёмся!'))))
+
+
+def check_maintenance(port,message):
+    connection=http.client.HTTPConnection('127.0.0.1',port,timeout=10)
+    try:
+        connection.request('GET','/',headers={'Host':'nvra.pro'})
+        response=connection.getresponse();body=response.read().decode('utf-8',errors='replace')
+        if response.status!=503 or '<h2>Nuvora</h2>' not in body or '<p>'+escape(str(message))+'</p>' not in body:
+            raise RuntimeError(f'Вместо ожидаемой страницы техработ получен HTTP {response.status}.')
+    finally:connection.close()
+
+
+def main():
+    # Do not change the live maintenance setting or accept arbitrary HTTP 503s.
+    enabled,message=maintenance_settings(up.APP/'quant.db')
+    original_check=up.check
+    if enabled:
+        print('На рабочем сайте включены техработы. Проверка копии откроет страницы только в копии базы.',flush=True)
+        up.LIVE_CHECKS=[('/healthz',{200}),('/login',{200}),('/static/packs/z_design/design.css',{200}),('/static/brand/nuvora.svg',{200})]
+        def checked(port,paths,*args,**kwargs):
+            if port==8000:
+                paths=[(path,{503} if path=='/' else statuses) for path,statuses in paths]
+            original_check(port,paths,*args,**kwargs)
+            if port==8000:check_maintenance(port,message)
+        up.check=checked
+    try:up.main()
+    finally:up.check=original_check
+
+
+if __name__=='__main__':main()
