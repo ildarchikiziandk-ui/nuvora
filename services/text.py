@@ -198,12 +198,14 @@ def compact_number(n):
 
 
 def filesize(n):
+    from services import i18n
     n = n or 0
-    for unit in ("Б", "КБ", "МБ", "ГБ"):
-        if n < 1024:
-            return f"{n:.0f} {unit}" if unit == "Б" else f"{n:.1f} {unit}"
+    units = ("B", "KB", "MB", "GB", "TB") if i18n.current() == "en" else ("Б", "КБ", "МБ", "ГБ", "ТБ")
+    for position, unit in enumerate(units):
+        if n < 1024 or position == len(units) - 1:
+            precision = 0 if position == 0 else 1
+            return f"{n:.{precision}f} {unit}"
         n /= 1024
-    return f"{n:.1f} ТБ"
 
 
 BANNED_MSG = "Не опубликовано: в тексте есть нецензурные или запрещённые слова. Уберите их и попробуйте снова."

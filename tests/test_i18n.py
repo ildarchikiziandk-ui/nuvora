@@ -112,3 +112,19 @@ def test_status_picker_localises_labels_without_changing_shared_catalogue(alice)
     groups = alice.get("/plus/status.json").json()["groups"]
     assert groups[0]["title"] == "Кит Нуви"
     assert groups[0]["items"][0][2] == "Нуви: радость"
+
+
+def test_file_size_labels_follow_interface_language():
+    from services import i18n, text
+    token = i18n.LANG.set("en")
+    try:
+        assert text.filesize(512) == "512 B"
+        assert text.filesize(1024) == "1.0 KB"
+        assert text.filesize(1024 ** 3) == "1.0 GB"
+    finally:
+        i18n.LANG.reset(token)
+    token = i18n.LANG.set("ru")
+    try:
+        assert text.filesize(1024 ** 3) == "1.0 ГБ"
+    finally:
+        i18n.LANG.reset(token)

@@ -239,6 +239,10 @@ async def security_middleware(request: Request, call_next):
     return response
 
 
+# Localise security responses before compressing the response body.
+app.add_middleware(LangMiddleware)
+app.add_middleware(TextGZip, minimum_size=1200, compresslevel=5)
+
 @app.on_event("startup")
 async def _background_jobs():
     """Фоновые задачи (раз в 10 секунд): отложенные сообщения, напоминания; раз в час — дни рождения друзей."""
@@ -333,7 +337,3 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.get("/healthz", response_class=PlainTextResponse)
 def healthz():
     return "ok"
-
-# Localise security responses before compressing the response body.
-app.add_middleware(LangMiddleware)
-app.add_middleware(TextGZip, minimum_size=1200, compresslevel=5)

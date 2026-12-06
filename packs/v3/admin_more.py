@@ -15,7 +15,7 @@ import config
 import models
 from database import engine, get_db
 from deps import log_mod, redirect, render
-from services import social
+from services import social, i18n
 from routers.posts import purge_post
 
 from . import media
@@ -143,7 +143,7 @@ def _dir_size(path):
 
 
 def _mb(b):
-    return f"{b / 1024 / 1024:.1f} МБ" if b < 1024 ** 3 else f"{b / 1024 ** 3:.2f} ГБ"
+    return f"{b / 1024 / 1024:.1f} {i18n.phrase('МБ')}" if b < 1024 ** 3 else f"{b / 1024 ** 3:.2f} {i18n.phrase('ГБ')}"
 
 
 def _db_size(db):
