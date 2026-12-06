@@ -23,6 +23,7 @@ import models
 from database import get_db
 from deps import current_user, json_error, log_mod, redirect, render
 from services.prefs import _p
+from services import i18n
 
 from . import site
 from .common import router, s
@@ -97,7 +98,7 @@ GLOBALS = {"season_state": state}
 
 
 def _can(user, key):
-    return is_on(key) or bool(user and user.is_owner)  # владелец видит заранее, чтобы проверить
+    return (state(user)["ny"] if key == "ny" else is_on(key)) or bool(user and user.is_owner)  # владелец видит заранее, чтобы проверить
 
 
 # ---------------------------------------------------------------- День матери: открытки
@@ -152,7 +153,7 @@ def mom_page(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not _can(user, "mom"):
         return redirect("/")
-    return render(request, db, "packs/v3/mom_day.html", sidebar=False, cards=CARDS, default_text=DEFAULT_TEXT.replace(" ❤", ""),
+    return render(request, db, "packs/v3/mom_day.html", sidebar=False, cards=CARDS, default_text=i18n.phrase(DEFAULT_TEXT).replace(" ❤", ""),
                   sign=(user.name or user.username) if user else "", day=mothers_day(today().year))
 
 
@@ -196,7 +197,7 @@ async def yolka_ball(request: Request, db: Session = Depends(get_db)):
     if not user:
         return json_error("Войдите, чтобы повесить шарик", 401)
     if not _can(user, "ny"):
-        return json_error("Ёлка откроется 15 декабря", 403)
+        return json_error("Ёлка сейчас недоступна", 403)
     from routers.posts import read_payload
     data = await read_payload(request)
     m = re.match(r"^data:image/png;base64,([A-Za-z0-9+/=]+)$", s(data.get("png")))

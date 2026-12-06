@@ -9,6 +9,7 @@ _tmp = tempfile.mkdtemp(prefix="app-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["UPLOAD_DIR"] = os.path.join(_tmp, "uploads")
 os.environ["SECRET_KEY"] = "test-secret"
+os.environ["LAUNCH_GATE_ENABLED"] = "0"  # Exercise the app and cloned install checks after launch.
 os.environ["OWNER_USERNAME"] = "owner"
 os.environ["EVENTS_X2"] = "0"  # двойные искры по выходным не мешают проверкам начислений
 os.environ.setdefault("VAPID_AUTO", "0")

@@ -57,3 +57,58 @@ def test_form_values_not_translated(alice):
     _lang(alice, "en")
     page = alice.get("/settings").text
     assert 'value="Москва"' in page
+
+
+def test_security_errors_use_selected_language(alice):
+    _lang(alice, "en")
+    response = alice.post(
+        "/post/create",
+        data={"content": "Сохранить"},
+        headers={"Origin": "https://unrelated.invalid", "X-Requested-With": "fetch"},
+    )
+    assert response.status_code == 403
+    assert response.json()["error"] == "Request rejected. Refresh the page and try again."
+    _lang(alice, "ru")
+    response = alice.post(
+        "/post/create",
+        data={"content": "Сохранить"},
+        headers={"Origin": "https://unrelated.invalid", "X-Requested-With": "fetch"},
+    )
+    assert response.status_code == 403
+    assert response.json()["error"] == "Запрос отклонён. Обновите страницу и попробуйте снова."
+
+
+def test_user_names_and_collection_names_keep_original_text(alice):
+    from database import SessionLocal
+    import models
+    with SessionLocal() as db:
+        user = db.query(models.User).filter_by(username="alice").one()
+        user.name = "Сохранить"
+        db.add(models.BookmarkCollection(user_id=user.id, name="Сохранить", emoji="📁"))
+        db.commit()
+    _lang(alice, "en")
+    profile = alice.get("/profile/alice").text
+    assert "<title>Сохранить (@alice)" in profile
+    bookmarks = alice.get("/bookmarks").text
+    assert "Сохранить <span" in bookmarks
+
+
+def test_family_portal_stays_russian_with_english_cookie():
+    client = make_client()
+    _lang(client, "en")
+    response = client.get("/lanka")
+    assert response.status_code == 200
+    assert "Вход в путеводитель" in response.text
+
+
+def test_status_picker_localises_labels_without_changing_shared_catalogue(alice):
+    from services import i18n
+    _lang(alice, "en")
+    groups = alice.get("/plus/status.json").json()["groups"]
+    for group in groups:
+        assert not i18n.CYR.search(group["title"])
+        assert all(not i18n.CYR.search(item[2]) for item in group["items"])
+    _lang(alice, "ru")
+    groups = alice.get("/plus/status.json").json()["groups"]
+    assert groups[0]["title"] == "Кит Нуви"
+    assert groups[0]["items"][0][2] == "Нуви: радость"

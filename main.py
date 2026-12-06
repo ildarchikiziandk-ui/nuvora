@@ -88,6 +88,8 @@ class LangMiddleware:
                 lang = i18n.pick(c["lang"].value if "lang" in c else "")
             except Exception:  # noqa: BLE001 — кривая cookie: язык по умолчанию
                 lang = "ru"
+        if scope.get("path", "") in ("/lanka", "/admin/lanka") or scope.get("path", "").startswith(("/lanka/", "/admin/lanka/")):
+            lang = "ru"
         token = i18n.LANG.set(lang)
         try:
             if lang == "ru":
@@ -121,10 +123,8 @@ class LangMiddleware:
             i18n.LANG.reset(token)
 
 
-app.add_middleware(LangMiddleware)
 from services.launch_gate import LaunchGate
 app.add_middleware(LaunchGate)
-app.add_middleware(TextGZip, minimum_size=1200, compresslevel=5)
 
 from auth import COOKIE_NAME as AUTH_COOKIE  # noqa: E402
 
@@ -182,10 +182,8 @@ async def security_middleware(request: Request, call_next):
     if not path.startswith("/static/") and request.client:  # блокировка по IP из админ-панели
         from packs.v3.admin_plus import ip_banned
         if ip_banned(request.client.host):
-            return HTMLResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                                "<body style='font-family:sans-serif;background:#f6f1e8;color:#1f1d1a;display:grid;place-items:center;min-height:90vh;"
-                                "text-align:center;padding:20px'><div><h2>Доступ ограничен</h2><p>С вашего адреса вход на сайт закрыт администрацией.</p></div>",
-                                status_code=403)
+            return _error_page(request, 403, "Доступ ограничен",
+                               "С вашего адреса вход на сайт закрыт администрацией.")
     if site.is_disabled(path):  # выключенные разделы
         if request.method == "GET" and not request.headers.get("x-requested-with"):
             return RedirectResponse("/", status_code=303)
@@ -204,8 +202,8 @@ async def security_middleware(request: Request, call_next):
                 print(f"[csrf] blocked {request.method} {request.url.path} origin={origin!r} host={request.headers.get('host')!r}")
                 if "application/json" in request.headers.get("accept", "") or request.headers.get("x-requested-with"):
                     return JSONResponse({"ok": False, "error": "Запрос отклонён. Обновите страницу и попробуйте снова."}, status_code=403)
-                return HTMLResponse("<meta charset='utf-8'><p style='font-family:sans-serif;padding:24px'>Запрос отклонён из соображений безопасности. "
-                                    "<a href='/'>Вернитесь на сайт</a>, обновите страницу и попробуйте снова.</p>", status_code=403)
+                return _error_page(request, 403, "Запрос отклонён",
+                                   "Обновите страницу и попробуйте снова.")
     # Новый OAuth-аккаунт не может обойти обязательный шаг регистрации прямым URL.
     from services.age_assurance import incomplete
     age_allowed = {"/signup/finish", "/logout", "/login", "/privacy", "/terms", "/consent",
@@ -335,3 +333,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.get("/healthz", response_class=PlainTextResponse)
 def healthz():
     return "ok"
+
+# Localise security responses before compressing the response body.
+app.add_middleware(LangMiddleware)
+app.add_middleware(TextGZip, minimum_size=1200, compresslevel=5)

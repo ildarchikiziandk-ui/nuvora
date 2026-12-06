@@ -1,0 +1,136 @@
+"""Apply the English UI update while preserving unrelated server edits."""
+import argparse
+import ast
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import subprocess
+import tempfile
+
+APP = Path("/opt/nuvora")
+BASES = {
+    "main.py": "3b800b6",
+    "services/launch_gate.py": "3b800b6",
+    "templates/launch_wait.html": "3b800b6",
+}
+for _name in (
+    "deps.py", "services/i18n.py", "packs/v3/events.py", "packs/v3/seasons.py",
+    "packs/v3/transport.py", "packs/v3/estatus.py", "templates/base.html",
+    "templates/partials/lang_switch.html", "templates/packs/v3/estatus.html",
+    "templates/packs/v3/unity_day.html",
+):
+    BASES[_name] = "7bd7d41"
+
+
+def git(app, *args):
+    return subprocess.check_output(["git", "-C", str(app), *args])
+
+
+def prepare(app, revision):
+    """Check all patches on copies before returning any proposed live changes."""
+    changes = {}
+    with tempfile.TemporaryDirectory(prefix="nuvora-english-check-") as directory:
+        stage = Path(directory)
+        for name, base in BASES.items():
+            current = app / name
+            if not current.is_file():
+                raise RuntimeError(f"Missing file: {name}. No live files changed.")
+            copied = stage / name
+            copied.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(current, copied)
+            patch = git(app, "diff", "--binary", base, revision, "--", name)
+            if not patch:
+                continue
+            command = ["git", "apply", "--whitespace=nowarn"]
+            check = subprocess.run(command + ["--check", "-"], cwd=stage, input=patch, capture_output=True)
+            if check.returncode:
+                reverse = subprocess.run(command + ["--reverse", "--check", "-"], cwd=stage, input=patch, capture_output=True)
+                if reverse.returncode == 0:
+                    continue
+                raise RuntimeError(
+                    f"Local edits overlap in {name}. No live files changed.\n"
+                    + check.stderr.decode(errors="replace")
+                )
+            subprocess.run(command + ["-"], cwd=stage, input=patch, check=True)
+            content = copied.read_bytes()
+            if name.endswith(".py"):
+                ast.parse(content, filename=name)
+            if content != current.read_bytes():
+                changes[name] = content
+
+    name = "i18n/en.json"
+    existing = json.loads((app / name).read_text())
+    desired = json.loads(git(app, "show", f"{revision}:{name}"))
+    existing.update(desired)
+    content = (json.dumps(existing, ensure_ascii=False, indent=0) + "\n").encode()
+    if content != (app / name).read_bytes():
+        changes[name] = content
+    return changes
+
+
+def check_service():
+    subprocess.run(
+        ["curl", "--fail", "--silent", "--show-error", "--retry", "12",
+         "--retry-connrefused", "--retry-delay", "1",
+         "http://127.0.0.1:8000/healthz"],
+        check=True,
+    )
+
+
+def install(app, changes):
+    backup = Path("/root") / ("nuvora-english-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    backup.mkdir()
+    for name in changes:
+        destination = backup / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(app / name, destination)
+    print("Backup:", backup, flush=True)
+    subprocess.run(["systemctl", "stop", "nuvora"], check=True)
+    try:
+        for name, content in changes.items():
+            destination = app / name
+            original = destination.stat()
+            handle, temporary = tempfile.mkstemp(prefix=".english-", dir=destination.parent)
+            try:
+                with os.fdopen(handle, "wb") as stream:
+                    stream.write(content)
+                os.chmod(temporary, stat.S_IMODE(original.st_mode))
+                os.chown(temporary, original.st_uid, original.st_gid)
+                os.replace(temporary, destination)
+            finally:
+                Path(temporary).unlink(missing_ok=True)
+        subprocess.run(["systemctl", "start", "nuvora"], check=True)
+        check_service()
+    except Exception:
+        subprocess.run(["systemctl", "stop", "nuvora"], check=False)
+        for name in changes:
+            shutil.copy2(backup / name, app / name)
+        subprocess.run(["systemctl", "start", "nuvora"], check=False)
+        print("Previous files restored. Backup:", backup)
+        raise
+    print("\nEnglish interface installed. Verify it as a guest and signed-in member.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision", help="Fetched release commit")
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+    revision = git(APP, "rev-parse", "--verify", args.revision + "^{commit}").decode().strip()
+    changes = prepare(APP, revision)
+    if not changes:
+        print("This English update is already installed.")
+        return
+    if args.check_only:
+        print("Patch checks passed. Proposed files:", len(changes))
+        return
+    if os.geteuid() != 0:
+        raise SystemExit("Run as root.")
+    install(APP, changes)
+
+
+if __name__ == "__main__":
+    main()

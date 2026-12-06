@@ -34,7 +34,8 @@ from sqlalchemy.orm import Session
 import models
 from database import get_db
 from deps import current_user, json_error, log_mod, login_redirect, redirect, render
-from services import gamification, ratelimit, social
+from services import gamification, ratelimit, social, i18n
+from services.text import plural
 
 from . import site
 from .common import router, s
@@ -212,10 +213,11 @@ def reward(db, user, sparks=0, plus_days=0, text=""):
 def gift_text(sparks, days):
     parts = []
     if days:
-        parts.append(f"{days} {'день' if days == 1 else 'дня' if days < 5 else 'дней'} Nuvora Pro")
+        day_labels = [i18n.phrase(word) for word in ("день", "дня", "дней")]
+        parts.append(plural(days, *day_labels) + " Nuvora Pro")
     if sparks:
-        parts.append(f"{sparks} искр")
-    return " и ".join(parts)
+        parts.append(i18n.phrase("{} искр").format(sparks))
+    return (" " + i18n.phrase("и") + " ").join(parts)
 
 
 def state(user=None):
@@ -241,7 +243,7 @@ def events_page(request: Request, db: Session = Depends(get_db)):
             continue
         g = GIFTS.get(k)
         rows.append({"key": k, "title": INFO[k][0], "emo": INFO[k][1], "when": INFO[k][2] if k not in ("owner_bday", "maslenitsa") or not sp else
-                     f"{sp[0].day} {MONTHS[sp[0].month]}" + (f" – {sp[1].day} {MONTHS[sp[1].month]}" if sp[1] != sp[0] else ""),
+                     f"{sp[0].day} {i18n.phrase(MONTHS[sp[0].month])}" + (f" – {sp[1].day} {i18n.phrase(MONTHS[sp[1].month])}" if sp[1] != sp[0] else ""),
                      "what": INFO[k][3], "link": INFO[k][4], "on": is_on(k), "start": sp[0] if sp else d,
                      "gift": g and gift_text(*g), "got": bool(g and user and claimed(db, user, k, year_tag(k)))})
     rows.sort(key=lambda r: (not r["on"], r["key"] != "x2", r["start"]))
@@ -560,7 +562,7 @@ def apr1(request: Request, db: Session = Depends(get_db)):
     y = today().year
     start = dt.datetime(y, 4, 1) - dt.timedelta(hours=3)
     posts = db.query(models.Post).filter(models.Post.created_at >= start, models.Post.created_at < start + dt.timedelta(days=1),
-                                         models.Post.content.ilike("%#первоеапреля%")).all()
+                                         (models.Post.content.ilike("%#первоеапреля%") | models.Post.content.ilike("%#aprilfools%"))).all()
     posts = sorted(posts, key=lambda p: -len(p.likes))[:20]
     return render(request, db, "packs/v3/apr1.html", posts=posts)
 
@@ -582,8 +584,8 @@ def events_admin(request: Request, db: Session = Depends(get_db), ok: int = 0):
     rows = []
     for k in KEYS:
         sp = next_span(k, d) if k != "x2" else None
-        when = "суббота и воскресенье, 1 июня" if k == "x2" else (f"{sp[0].day} {MONTHS[sp[0].month]} {sp[0].year}" + (
-            f" – {sp[1].day} {MONTHS[sp[1].month]}" if sp[1] != sp[0] else "") if sp else "дата не задана")
+        when = "суббота и воскресенье, 1 июня" if k == "x2" else (f"{sp[0].day} {i18n.phrase(MONTHS[sp[0].month])} {sp[0].year}" + (
+            f" – {sp[1].day} {i18n.phrase(MONTHS[sp[1].month])}" if sp[1] != sp[0] else "") if sp else "дата не задана")
         rows.append({"key": k, "title": INFO[k][0], "emo": INFO[k][1], "when": when, "mode": mode(k), "on": is_on(k), "link": INFO[k][4]})
     ob = str(site.get("owner_bday") or "")
     return render(request, db, "packs/v3/admin_events.html", sidebar=False, rows=rows, ok=ok, ob=ob)

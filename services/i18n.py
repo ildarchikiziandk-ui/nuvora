@@ -29,10 +29,10 @@ SKIP_TEMPLATES = ("terms.html", "privacy.html", "consent.html", "consent_public.
 
 
 def skip_template(name, lang=None):
-    if name == "partials/next_chapter.html":
+    if name == "partials/next_chapter.html" or name.startswith("lanka/"):
         return True  # This bilingual announcement has its own EN/RU control.
     # Для новых полных локализаций переводятся также админка и справочные версии документов.
-    return False if lang in ("kk", "be") else name.startswith(SKIP_TEMPLATES)
+    return False if lang in ("en", "kk", "be") else name.startswith(SKIP_TEMPLATES)
 PH = re.compile(r"\x01e?\d+\x02")  # e — вставка ${…} в шаблонной строке JS  # место вставки {{ … }} внутри текста шаблона
 
 
@@ -510,7 +510,7 @@ def available():
     return {key: label for key, label in LANGS.items() if key not in ("kk", "be") or is_ready(key)}
 
 
-_USER_VALUE = re.compile(r"\b(?:user|u|m|p|post|main|other|author|group|g|comment|story)\.(?:name|username|bio|content|text_overlay|description|city|website|title)\b")
+_USER_VALUE = re.compile(r"\b(?:user|u|m|p|pu|profile_user|post|main|other|author|actor|sender|receiver|recipient|person|member|friend|group|g|c|community|album|comment|story)\.(?:name|username|bio|content|text_overlay|description|city|website|title)\b")
 
 
 def protect_user_values(source):

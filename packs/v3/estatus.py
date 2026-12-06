@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from deps import current_user, json_error, redirect, render
-from services import social
+from services import social, i18n
 
 from .common import router, s
 
@@ -54,7 +54,7 @@ def status_list(request: Request, db: Session = Depends(get_db)):
         return json_error("auth", 401)
     cur = user.emoji_status or ""
     return {"ok": True, "plus": social.is_plus(user), "current": cur if cur in BY_ID else "",
-            "groups": [{"title": g["title"], "items": [[it["id"], it["img"], it["title"]] for it in g["items"]]} for g in GROUPS]}
+            "groups": [{"title": i18n.phrase(g["title"]), "items": [[it["id"], it["img"], i18n.phrase(it["title"])] for it in g["items"]]} for g in GROUPS]}
 
 
 @router.post("/plus/status")

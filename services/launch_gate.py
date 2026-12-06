@@ -2,6 +2,8 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+import config
+
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 
@@ -11,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def before_launch():
-    return datetime.now(timezone.utc) < OPEN_AT
+    return config.env_bool("LAUNCH_GATE_ENABLED", True) and datetime.now(timezone.utc) < OPEN_AT
 
 
 class LaunchGate:

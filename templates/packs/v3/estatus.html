@@ -20,7 +20,7 @@
   {% else %}<p class="small mt">Статус доступен с {{ brand_plus }}. Получить: <a href="/tasks" style="color:var(--link)">задания и розыгрыш недели</a> или промокод на <a href="/plus" style="color:var(--link)">странице {{ brand_plus }}</a>.</p>{% endif %}
 </div>
 <div class="card{% if not plus %} es-lock{% endif %}">
-  {% for g in groups %}<div class="es-group"><h3>{{ g.title }}</h3><div class="es-grid">{% for it in g["items"] %}<button type="button" data-id="{{ it.id }}" title="{{ it.title }}" class="{{ 'on' if it.id == current }}"><img src="{{ it.img }}" alt="" loading="lazy"></button>{% endfor %}</div></div>{% endfor %}
+  {% for g in groups %}<div class="es-group"><h3>{{ g["title"] }}</h3><div class="es-grid">{% for it in g["items"] %}<button type="button" data-id="{{ it.id }}" title="{{ it.title }}" class="{{ 'on' if it.id == current }}"><img src="{{ it.img }}" alt="" loading="lazy"></button>{% endfor %}</div></div>{% endfor %}
 </div>
 <script>
 (function () {

@@ -26,6 +26,12 @@ DAYS = {  # как пишется в тексте → какие дни неде
     "будни": (0, 1, 2, 3, 4), "выходные": (5, 6), "ежедневно": (0, 1, 2, 3, 4, 5, 6), "каждый день": (0, 1, 2, 3, 4, 5, 6),
     "понедельник": (0,), "вторник": (1,), "среда": (2,), "четверг": (3,), "пятница": (4,), "суббота": (5,), "воскресенье": (6,),
 }
+KEY_ALIASES = {
+    "title": "название", "source": "источник", "route": "маршрут", "stops": "остановки",
+    "weekdays": "будни", "weekends": "выходные", "daily": "ежедневно",
+    "monday": "понедельник", "tuesday": "вторник", "wednesday": "среда",
+    "thursday": "четверг", "friday": "пятница", "saturday": "суббота", "sunday": "воскресенье",
+}
 DAY_TITLE = {"будни": "Будни", "выходные": "Выходные", "ежедневно": "Ежедневно", "каждый день": "Ежедневно"}
 EXAMPLE = """# Название: Транспорт Верх-Тулы
 # Источник: расписание перевозчика (впишите, откуда взяли время)
@@ -60,13 +66,14 @@ def parse(text):
             continue
         if line.startswith("#"):
             k, _, v = line.lstrip("# ").partition(":")
-            if k.strip().lower() == "название" and v.strip():
+            k = KEY_ALIASES.get(k.strip().lower(), k.strip().lower())
+            if k == "название" and v.strip():
                 data["title"] = v.strip()[:80]
-            elif k.strip().lower() == "источник":
+            elif k == "источник":
                 data["source"] = v.strip()[:200]
             continue
         key, sep, val = line.partition(":")
-        key = key.strip().lower()
+        key = KEY_ALIASES.get(key.strip().lower(), key.strip().lower())
         if not sep:
             errors.append(f"строка {n}: нет двоеточия — непонятно, что это")
             continue

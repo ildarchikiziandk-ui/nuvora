@@ -62,7 +62,7 @@ s.hidden=false;var close=function(){s.classList.add('out');setTimeout(function()
 <script>(function(){try{if(sessionStorage.getItem('nv_season'))return;sessionStorage.setItem('nv_season','1');sessionStorage.setItem('nv_splash','1')}catch(e){return}
 var s=document.getElementById('ssplash');if(!s)return;s.hidden=false;var close=function(){s.classList.add('out');setTimeout(function(){s.remove()},450)};
 s.querySelectorAll('[data-ss-close]').forEach(function(b){b.onclick=close});
-var c=document.getElementById('ss-count');if(c){var Y={{ SS.winter_year }},end=new Date(Y,{{ SS.winter_month }},{{ SS.winter_day }},0,0,0);var w=function(n,a,b,d){n=Math.abs(n)%100;var k=n%10;return n>10&&n<20?d:k==1?a:k>1&&k<5?b:d};
+var c=document.getElementById('ss-count');if(c){var Y={{ SS.winter_year }},end=new Date(Y,{{ SS.winter_month }},{{ SS.winter_day }},0,0,0);var w=function(n,a,b,d){ {% if ui_lang() == "en" %}return Math.abs(n)===1?a:d;{% else %}n=Math.abs(n)%100;var k=n%10;return n>10&&n<20?d:k==1?a:k>1&&k<5?b:d{% endif %}};
 var tick=function(){var ms=end-new Date();if(ms<=0){document.getElementById('ss-title').textContent={% if SS.christmas %}'С Рождеством!'{% else %}'С Новым '+Y+' годом!'{% endif %};c.textContent='🎆';return}
 var d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,sec=Math.floor(ms/1e3)%60,p=function(v){return(v<10?'0':'')+v};
 c.innerHTML=(d?'<span>'+d+'</span> '+w(d,'день','дня','дней')+' ':'')+'<span>'+p(h)+':'+p(m)+':'+p(sec)+'</span>';setTimeout(tick,1000)};tick()}})()</script>
