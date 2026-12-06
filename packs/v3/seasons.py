@@ -71,9 +71,26 @@ def ny_year(d=None):
     return d.year + 1 if d.month >= 7 else d.year
 
 
-def state():
-    """Что сейчас включено — для шаблонов (base.html)."""
-    return {"snow": is_on("snow"), "mom": is_on("mom"), "ny": is_on("ny"), "ny_year": ny_year()}
+EU_COUNTRIES = frozenset("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".split())
+
+
+def state(user=None):
+    """Seasonal decorations follow the country explicitly selected at registration."""
+    country = str(getattr(user, "legal_country", "") or "").upper()
+    christmas = country == "US" or country in EU_COUNTRIES
+    d = today()
+    winter = is_on("ny", d)
+    if christmas:
+        winter = mode("ny") == "on" or (
+            mode("ny") == "auto" and d.month == 12 and d.day <= 26
+        )
+    return {
+        "snow": is_on("snow", d), "mom": is_on("mom", d),
+        "ny": winter, "ny_year": ny_year(d), "christmas": christmas,
+        "winter_year": d.year if christmas else ny_year(d),
+        "winter_month": 11 if christmas else 0,
+        "winter_day": 25 if christmas else 1,
+    }
 
 
 GLOBALS = {"season_state": state}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Новогодняя ёлка — {{ brand }}{% endblock %}
+{% block title %}{% if season_state(user).christmas %}Рождественская ёлка{% else %}Новогодняя ёлка{% endif %} — {{ brand }}{% endblock %}
 {% block content %}
 <style>
 .yk-wrap{position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:3/5}
