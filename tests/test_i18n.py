@@ -151,3 +151,24 @@ def test_localised_asset_version_changes_with_catalogue(alice, monkeypatch):
         new_version = re.search(r'/i18n/en/static/js/app.js\?v=([^"]+)', changed).group(1)
         assert new_version != en_version
     i18n.catalog_version.cache_clear()
+
+
+def test_english_catalogue_covers_main_site_templates():
+    from pathlib import Path
+    from services import i18n
+
+    catalogue = i18n.catalog("en")
+    # These literals are keyboard/normalisation data, not interface labels.
+    data_literals = {"е", "фывапролджэ"}
+    missing = {}
+    for file in Path("templates").rglob("*.html"):
+        name = str(file.relative_to("templates"))
+        if name.startswith("lanka/") or name == "partials/next_chapter.html":
+            continue
+
+        def check(value):
+            if value not in catalogue and value not in data_literals:
+                missing.setdefault(name, []).append(value)
+
+        i18n.template(file.read_text(), check)
+    assert not missing, missing
