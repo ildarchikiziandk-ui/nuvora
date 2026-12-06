@@ -14,14 +14,14 @@ MARKER = 1
 PARTIAL = """SKIP_TEMPLATES = ()
 def skip_template(name, lang=None):
     if name == "partials/next_chapter.html":
-        return True
+        return True  # This bilingual announcement has its own EN/RU control.
     return False if lang in ("kk", "be") else name.startswith(SKIP_TEMPLATES)
 MARKER = 1
 """
 NEW = """SKIP_TEMPLATES = ()
 def skip_template(name, lang=None):
     if name == "partials/next_chapter.html" or name.startswith("lanka/"):
-        return True
+        return True  # This bilingual announcement has its own EN/RU control.
     return False if lang in ("en", "kk", "be") else name.startswith(SKIP_TEMPLATES)
 MARKER = 1
 """
@@ -55,7 +55,7 @@ def release(tmp_path, monkeypatch):
     return app, target
 
 
-@pytest.mark.parametrize("source", [OLD, PARTIAL])
+@pytest.mark.parametrize("source", [OLD, PARTIAL, PARTIAL.replace("  # This bilingual announcement has its own EN/RU control.", "")])
 def test_installer_preserves_local_edits_and_supports_partial_update(release, source):
     app, target = release
     local = source + "\n# Server-only customisation\n"
@@ -65,6 +65,8 @@ def test_installer_preserves_local_edits_and_supports_partial_update(release, so
     assert (app / "services/i18n.py").read_text() == local
     assert b"# Server-only customisation" in changes["services/i18n.py"]
     assert b'name.startswith("lanka/")' in changes["services/i18n.py"]
+    if source != OLD and "# This bilingual" not in source:
+        assert b"# This bilingual" not in changes["services/i18n.py"]
     assert json.loads(changes["i18n/en.json"])["Server-only label"] == "Keep me"
     for name, content in changes.items():
         (app / name).write_bytes(content)

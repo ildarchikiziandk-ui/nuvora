@@ -42,6 +42,20 @@ def prepare(app, revision):
             copied = stage / name
             copied.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(current, copied)
+            restored_comment = False
+            comment = "  # This bilingual announcement has its own EN/RU control."
+            if name == "services/i18n.py":
+                original = copied.read_text()
+                normalised = original
+                for condition in (
+                    'if name == "partials/next_chapter.html":',
+                    'if name == "partials/next_chapter.html" or name.startswith("lanka/"):',
+                ):
+                    plain = condition + "\n        return True\n"
+                    normalised = normalised.replace(plain, condition + "\n        return True" + comment + "\n")
+                restored_comment = normalised != original
+                if restored_comment:
+                    copied.write_text(normalised)
             command = ["git", "apply", "--whitespace=nowarn"]
             for base in baselines:
                 patch = git(app, "diff", "--binary", base, revision, "--", name)
@@ -60,6 +74,8 @@ def prepare(app, revision):
                     + check.stderr.decode(errors="replace")
                 )
             content = copied.read_bytes()
+            if restored_comment:
+                content = content.replace(("        return True" + comment + "\n").encode(), b"        return True\n")
             if name.endswith(".py"):
                 ast.parse(content, filename=name)
             if content != current.read_bytes():
