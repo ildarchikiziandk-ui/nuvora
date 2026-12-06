@@ -1,4 +1,4 @@
-"""Подарочные сертификаты на Nuvora+ (админ-панель → Nuvora+).
+"""Подарочные сертификаты на Nuvora Pro (админ-панель → Nuvora Pro).
 
 Сертификат — это промокод плюс красивая картинка 1600×1000: логотип, срок, код, QR на страницу активации
 и подпись владельца. Подпись владелец загружает один раз (фото подписи на белой бумаге) — фон убирается сам,
@@ -100,7 +100,7 @@ def draw(code, days, recipient="", owner_name="", addr=None):
     d.text((248, 176), addr, font=_font("onest-500.ttf", 28), fill=MUTED)
     # заголовок
     d.text((110, 280), "Сертификат", font=_font("unbounded-700.ttf", 92), fill=INK)
-    d.text((114, 396), "на Nuvora+", font=_font("unbounded-700.ttf", 56), fill=WHALE)
+    d.text((114, 396), "на Nuvora Pro", font=_font("unbounded-700.ttf", 56), fill=WHALE)
     if recipient:
         d.text((114, 486), "для " + recipient[:40], font=_font("onest-800.ttf", 40), fill=INK)
     # срок крупно

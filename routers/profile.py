@@ -368,7 +368,7 @@ async def report_submit(username: str, request: Request, db: Session = Depends(g
 
 @router.get("/guests")
 def guests_page(request: Request, db: Session = Depends(get_db)):
-    """Гости профиля за 30 дней — возможность Nuvora+."""
+    """Гости профиля за 30 дней — возможность Nuvora Pro."""
     from datetime import datetime, timedelta
     user = current_user(request, db)
     if not user:

@@ -18,7 +18,7 @@ SECTIONS = {
     "messages": "Сообщения",
     "appearance": "Оформление",
     "accessibility": "Доступность",
-    "plus": "Nuvora+",
+    "plus": "Nuvora Pro",
 }
 
 ONOFF = None

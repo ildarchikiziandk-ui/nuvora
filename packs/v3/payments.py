@@ -1,7 +1,7 @@
-"""Покупка Искр и Nuvora+ через ЮKassa. Пока выключено: работает, только когда в .env заданы ключи магазина
+"""Покупка Искр и Nuvora Pro через ЮKassa. Пока выключено: работает, только когда в .env заданы ключи магазина
 (YOOKASSA_SHOP_ID, YOOKASSA_SECRET) и владелец включил оплату в админке («Сайт»).
 
-- Nuvora+ — по фиксированной цене из config.PLUS_PLANS: 1 месяц за 33 ₽, 3 месяца за 99 ₽.
+- Nuvora Pro — по фиксированной цене из config.PLUS_PLANS: 1 месяц за 33 ₽, 3 месяца за 99 ₽.
 - Искры — 1 Искра ≈ 0,25 ₽ (4 Искры за рубль). Купленные Искры не поднимают уровень: уровень — за активность.
 Оплату подтверждаем только по ответу самой ЮKassa (запрос статуса платежа), уведомлению на слово не верим.
 """
@@ -60,7 +60,7 @@ def apply(db, p):
     if p.kind == "plus":
         from services import gamification
         gamification.grant_plus(user, p.days or 30)
-        text = f"Спасибо за покупку! Nuvora+ активен до {user.plus_until.strftime('%d.%m.%Y')}"
+        text = f"Спасибо за покупку! Nuvora Pro активен до {user.plus_until.strftime('%d.%m.%Y')}"
     else:
         user.spent_points = (user.spent_points or 0) - p.sparks  # баланс растёт, уровень — нет
         text = f"Начислено {p.sparks} Искр — спасибо за покупку!"
@@ -116,7 +116,7 @@ async def buy(request: Request, db: Session = Depends(get_db)):
             if days not in plans:
                 return json_error("Такого срока нет")
             amount = plans[days]  # цену задаёт сервер, сумму из формы не берём
-            sparks, desc = 0, f"Nuvora+ на {days // 30} мес. (@{user.username})"
+            sparks, desc = 0, f"Nuvora Pro на {days // 30} мес. (@{user.username})"
         elif kind == "sparks":
             sparks = int(s(f.get("sparks")) or 0)
             if not 20 <= sparks <= 40000:

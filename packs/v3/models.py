@@ -232,7 +232,7 @@ class ChatGame(Base):
     updated_at = Column(DateTime, default=datetime.utcnow)
 
 
-# --- Оплата: Искры и Nuvora+ (ЮKassa) ------------------------------------------------------------------------
+# --- Оплата: Искры и Nuvora Pro (ЮKassa) ------------------------------------------------------------------------
 class Payment(Base):
     __tablename__ = "v3_payments"
     id = Column(Integer, primary_key=True)
@@ -240,7 +240,7 @@ class Payment(Base):
     kind = Column(String(8))  # plus, sparks
     amount = Column(Integer)  # ₽
     sparks = Column(Integer, default=0)
-    days = Column(Integer, default=30)  # срок Nuvora+
+    days = Column(Integer, default=30)  # срок Nuvora Pro
     status = Column(String(12), default="pending")  # pending, succeeded, canceled
     provider_id = Column(String(64), default="", index=True)
     applied = Column(Boolean, default=False)

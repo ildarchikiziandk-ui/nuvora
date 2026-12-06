@@ -54,7 +54,7 @@ def test_gift_once_and_only_when_on(monkeypatch):
     monkeypatch.setattr(events, "today", lambda: dt.date(2027, 4, 24))
     pts = _user("alice").total_points or 0
     r = c.post("/prazdniki/bday/gift", headers=J).json()
-    assert r["ok"] and "Nuvora+" in r["text"]
+    assert r["ok"] and "Nuvora Pro" in r["text"]
     u = _user("alice")
     assert (u.total_points or 0) - pts == 100 and u.is_plus
     assert not c.post("/prazdniki/bday/gift", headers=J).json()["ok"]
@@ -68,7 +68,7 @@ def test_advent(monkeypatch):
     monkeypatch.setattr(events, "today", lambda: dt.date(2026, 12, 7))
     assert "adv-cell" in c.get("/advent").text
     r = c.post("/advent/open", headers=J).json()
-    assert r["ok"] and r["day"] == 7 and "Nuvora+" in r["text"]
+    assert r["ok"] and r["day"] == 7 and "Nuvora Pro" in r["text"]
     assert not c.post("/advent/open", headers=J).json()["ok"]
     monkeypatch.setattr(events, "today", lambda: dt.date(2026, 12, 8))
     assert c.post("/advent/open", headers=J).json()["ok"]

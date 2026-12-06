@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ item.title }} — Мастерская Pro{% endblock %}
+{% block content %}
+<a href="/pro/workspace">← Мастерская Pro</a><h1>{{ item.title }}</h1>
+<form class="card pro-editor" method="post" action="/pro/items/{{ item.id }}/save" id="pro-editor">
+<input type="hidden" name="version" value="{{ item.version }}"><input type="hidden" name="kind" value="{{ item.kind }}">
+<label>Название<input name="title" value="{{ item.title }}" maxlength="160" required></label>
+<label>{% if item.kind == 'reading' %}Ссылка{% else %}Текст{% endif %}<textarea id="pro-text" name="content" maxlength="30000">{{ item.content }}</textarea></label>
+<div class="small muted pro-stats" id="pro-stats">{{ report.characters }} символов · {{ report.words }} слов · {{ report.minutes }} мин чтения</div>
+{% if item.kind == 'reading' %}<a href="{{ item.content }}" target="_blank" rel="noopener noreferrer" class="btn soft mt">Открыть источник</a>{% endif %}
+{% if item.kind == 'draft' %}<details class="mt"><summary>Добавить готовую подпись</summary>{% for s in signatures %}<button type="button" class="chip" data-pro-signature="{{ s.content }}">{{ s.title }}</button>{% else %}<p>Создайте подпись в мастерской.</p>{% endfor %}</details>{% endif %}
+<label>Метки<input name="tags" maxlength="300" value="{{ item.tags }}"></label><label>Личные заметки к материалу<textarea name="notes" maxlength="10000" style="min-height:90px">{{ item.notes }}</textarea></label>
+<label>Плановая дата<input name="planned" type="date" value="{{ item.planned }}"></label><label>Состояние<select name="status"><option value="open" {% if item.status == 'open' %}selected{% endif %}>В работе / прочитать</option><option value="done" {% if item.status == 'done' %}selected{% endif %}>Готово / прочитано</option></select></label>
+<button class="btn">Сохранить версию</button><span id="pro-unsaved" class="small muted" role="status"></span>
+</form>
+<div class="pro-toolbar"><a class="btn soft" href="/pro/items/{{ item.id }}/export/md">Markdown</a><a class="btn soft" href="/pro/items/{{ item.id }}/export/docx">Word</a>{% if item.kind == 'draft' %}<a class="btn" href="/create?pro_draft={{ item.id }}" data-pro-leave>В редактор публикации</a>{% endif %}<form method="post" action="/pro/items/{{ item.id }}/copy"><button class="btn soft">{% if item.kind == 'template' %}Создать по шаблону{% else %}Создать копию{% endif %}</button></form></div>
+<p class="small muted">Экспорт и редактор используют сохранённую версию. Перед переходом сохраните изменения.</p>
+<section class="card"><h2>Проверка текста</h2><p class="small muted">Проверка правил, без нейросети. Не проверяет факты и не заменяет модерацию.</p><ul id="pro-checks">{% for issue in report.issues %}<li>{{ issue }}</li>{% else %}<li>В проверяемых правилах проблем не найдено.</li>{% endfor %}</ul></section>
+<section class="card"><h2>Фокус для автора</h2><p>Один спокойный рабочий отрезок. Без звука и фоновой анимации.</p><div class="row"><select id="pro-focus-minutes" aria-label="Длительность фокуса"><option value="15">15 минут</option><option value="25" selected>25 минут</option><option value="45">45 минут</option></select><button class="btn" id="pro-focus" type="button">Начать</button><output id="pro-clock" role="status"></output></div></section>
+<details class="card"><summary>Сравнение с предыдущим сохранением</summary><pre class="pro-diff">{{ diff or 'Различий пока нет.' }}</pre></details>
+<details class="card"><summary>История версий ({{ versions|length }} из 30)</summary>{% for v in versions %}<details class="mb"><summary>{{ v.created_at.strftime('%d.%m.%Y %H:%M') }} · {{ v.title }}</summary><p class="pro-note">{{ v.content }}</p><form method="post" action="/pro/items/{{ item.id }}/restore/{{ v.id }}"><button class="btn soft" data-pro-confirm="Восстановить эту версию? Текущее сохранение останется в истории.">Восстановить</button></form></details>{% endfor %}</details>
+<form method="post" action="/pro/items/{{ item.id }}/delete"><button class="btn ghost" data-pro-confirm="Удалить материал и его версии?">Удалить материал</button></form>
+{% endblock %}

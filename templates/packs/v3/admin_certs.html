@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Сертификаты Nuvora+ — {{ brand }}{% endblock %}
+{% block title %}Сертификаты Nuvora Pro — {{ brand }}{% endblock %}
 {% block content %}
 <div class="row mb"><a href="/admin?tab=plus" class="btn ghost sm">{{ icon("back", "i in") }} Админ-панель</a></div>
-<div class="page-title">{{ icon("gift", "i in") }} Сертификаты Nuvora+</div>
+<div class="page-title">{{ icon("gift", "i in") }} Сертификаты Nuvora Pro</div>
 
 {% if promo %}
 <div class="card">
@@ -23,7 +23,7 @@
 <form class="card" method="post" action="/admin/certificates/new">
   <div class="card-title">Новый сертификат</div>
   <div class="form-row">
-    <label class="field"><span>Сколько дней Nuvora+</span><input name="days" type="number" value="30" min="1" max="3650" required></label>
+    <label class="field"><span>Сколько дней Nuvora Pro</span><input name="days" type="number" value="30" min="1" max="3650" required></label>
     <label class="field"><span>Для кого (необязательно)</span><input name="recipient" maxlength="40" placeholder="Например: Ивана"><small class="muted">Пишите так, как после слова «для»: для Ивана, для Маши</small></label>
   </div>
   <button class="btn">{{ icon("sparkle", "i in") }} Создать сертификат</button>

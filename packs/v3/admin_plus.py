@@ -178,7 +178,7 @@ def _balance(db, me, t, f):
 @action("plus-off")
 def _plus_off(db, me, t, f):
     t.is_plus, t.plus_until = False, None
-    return "Nuvora+ снят", False
+    return "Nuvora Pro снят", False
 
 
 @action("logout-all")

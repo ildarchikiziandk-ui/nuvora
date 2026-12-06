@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Турнир к 23 февраля — {{ brand }}{% endblock %}
 {% block content %}
-<div class="card ev-hero"><div class="ev-hero-emo">🛡️</div><div><div class="page-title" style="margin:0">Турнир к 23 февраля</div><div class="small muted">{{ start.day }}–{{ end.day }} {{ months[end.month] }}: побеждайте друзей в играх в чате — морской бой, крестики-нолики, четыре в ряд, кости. Тройка лучших получает неделю Nuvora+!</div></div></div>
+<div class="card ev-hero"><div class="ev-hero-emo">🛡️</div><div><div class="page-title" style="margin:0">Турнир к 23 февраля</div><div class="small muted">{{ start.day }}–{{ end.day }} {{ months[end.month] }}: побеждайте друзей в играх в чате — морской бой, крестики-нолики, четыре в ряд, кости. Тройка лучших получает неделю Nuvora Pro!</div></div></div>
 <div class="card">
   <div class="card-title">{{ icon("trophy", "i in") }} Таблица лидеров</div>
   {% for r in rows %}

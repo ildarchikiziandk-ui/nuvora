@@ -37,7 +37,7 @@ for _price, _names in _TIERS.items():
 
 
 MAX_ALIASES = 2  # дополнительные логины: всего у человека до трёх
-MAX_ALIASES_PLUS = 4  # с Nuvora+ — до пяти
+MAX_ALIASES_PLUS = 4  # с Nuvora Pro — до пяти
 
 
 def max_aliases(user):

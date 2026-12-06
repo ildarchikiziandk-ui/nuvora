@@ -172,7 +172,7 @@
   function enhance(source) {
     if(enhanced.has(source) || source.closest('.nv-picker') || source.hasAttribute('data-native-picker'))return;
     const label=titleOf(source),trigger=button('','nv-picker-trigger');trigger.dataset.nvControl='';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
-    source.classList.add('nv-source-control');source.tabIndex=-1;source.setAttribute('aria-hidden','true');source.insertAdjacentElement('afterend',trigger);
+    source.style.setProperty('pointer-events','none','important');source.classList.add('nv-source-control');source.tabIndex=-1;source.setAttribute('aria-hidden','true');source.insertAdjacentElement('afterend',trigger);
     function sync(){
       let text='';if(source.tagName==='SELECT'){const opts=[...source.selectedOptions];text=source.multiple?(opts.length?`${T.selected}: ${opts.length}`:T.choose):opts[0]?.label||T.choose;}
       else if(source.value && source.type!=='color'){try{const d=source.type==='time'?null:new Date(source.value+(source.type==='date'?'T12:00:00':source.type==='month'?'-01T12:00:00':''));text=source.type==='time'?source.value:new Intl.DateTimeFormat(locale,source.type==='month'?{year:'numeric',month:'long'}:source.type==='datetime-local'?{dateStyle:'medium',timeStyle:'short'}:{dateStyle:'long'}).format(d)}catch(_){text=source.value}}
@@ -183,7 +183,7 @@
       trigger.setAttribute('aria-required',String(source.required));if(source.getAttribute('aria-describedby'))trigger.setAttribute('aria-describedby',source.getAttribute('aria-describedby'));
     }
     function open(){if(source.disabled || source.matches(':disabled') || source.readOnly)return;if(source.tagName==='SELECT')openSelect(source,trigger);else if(source.type==='color')openColor(source,trigger);else openDateTime(source,trigger)}
-    trigger.onclick=open;source.addEventListener('click',e=>{e.preventDefault();open()});source.addEventListener('focus',()=>trigger.focus());source.addEventListener('input',sync);source.addEventListener('change',()=>{sync();trigger.removeAttribute('aria-invalid')});
+    source.addEventListener('pointerdown',e=>{e.preventDefault()});source.addEventListener('mousedown',e=>{e.preventDefault()});trigger.onclick=e=>{e.preventDefault();e.stopPropagation();open()};source.addEventListener('click',e=>{e.preventDefault();open()});source.addEventListener('focus',()=>trigger.focus());source.addEventListener('input',sync);source.addEventListener('change',()=>{sync();trigger.removeAttribute('aria-invalid')});
     let errorNode=null;
     const setError=message=>{
       if(message && !errorNode){errorNode=el('span','nv-control-error');errorNode.id='nv-control-error-'+(++serial);errorNode.setAttribute('role','alert');trigger.after(errorNode);trigger.setAttribute('aria-describedby',[(source.getAttribute('aria-describedby')||''),errorNode.id].filter(Boolean).join(' '))}

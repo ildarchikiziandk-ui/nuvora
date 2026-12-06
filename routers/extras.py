@@ -286,7 +286,7 @@ async def gift_send(username: str, request: Request, db: Session = Depends(get_d
     if not ok:
         return json_error(note or "Этот подарок сейчас недоступен")
     if g[0] in plus.EXCLUSIVE_GIFTS and not plus.active(user):
-        return json_error("Этот подарок доступен только с Nuvora+")
+        return json_error("Этот подарок доступен только с Nuvora Pro")
     price = plus.gift_price(user, g[3])
     if extras.balance(user) < price:
         return json_error(f"Не хватает искр: нужно {price}, у вас {extras.balance(user)}")

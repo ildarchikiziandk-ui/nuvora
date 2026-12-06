@@ -1,4 +1,4 @@
-/* Статус у имени для Nuvora+: нажал на свой значок у имени — маленькое окно, где его можно поменять.
+/* Статус у имени для Nuvora Pro: нажал на свой значок у имени — маленькое окно, где его можно поменять.
    На чужой значок — подсказка, что это такое. Список стикеров — /plus/status.json. */
 (function () {
   let pop = null, data = null;
@@ -27,7 +27,7 @@
     close();
     pop = document.createElement('div'); pop.className = 'es-pop';
     if (!data.plus) {
-      pop.innerHTML = '<div class="es-pop-note"><b>Статус у имени — для Nuvora+</b><br>Получить Nuvora+ можно за <a href="/tasks" style="color:var(--link)">задания и розыгрыш недели</a>.</div>';
+      pop.innerHTML = '<div class="es-pop-note"><b>Статус у имени — для Nuvora Pro</b><br>Получить Nuvora Pro можно за <a href="/tasks" style="color:var(--link)">задания и розыгрыш недели</a>.</div>';
       place(pop, anchor); return;
     }
     pop.innerHTML = `<div class="es-pop-h"><span class="grow">Статус у имени</span>${data.current ? '<button class="btn ghost sm" data-clear>Убрать</button>' : ''}<button class="icon-btn" data-x aria-label="Закрыть">✕</button></div>
@@ -52,7 +52,7 @@
     close();
     pop = document.createElement('div'); pop.className = 'es-pop';
     const img = anchor.querySelector('img');
-    pop.innerHTML = `<div class="es-pop-note" style="text-align:center">${img ? `<img src="${img.src}" alt="">` : ''}<b>Статус Nuvora+</b><br><span class="small muted">С Nuvora+ у имени можно поставить свой стикер — их больше двухсот.</span>${me() ? '<br><a class="btn sm mt" href="/plus/status">Выбрать свой</a>' : ''}</div>`;
+    pop.innerHTML = `<div class="es-pop-note" style="text-align:center">${img ? `<img src="${img.src}" alt="">` : ''}<b>Статус Nuvora Pro</b><br><span class="small muted">С Nuvora Pro у имени можно поставить свой стикер — их больше двухсот.</span>${me() ? '<br><a class="btn sm mt" href="/plus/status">Выбрать свой</a>' : ''}</div>`;
     place(pop, anchor);
   }
 

@@ -1,7 +1,7 @@
-"""Статус у имени для Nuvora+ (6.11.2026, просьба владельца): вместо кружка Plus рядом с именем стоит выбранный
+"""Статус у имени для Nuvora Pro (6.11.2026, просьба владельца): вместо кружка Plus рядом с именем стоит выбранный
 нарисованный стикер. 215 вариантов без подписей — мордочки 12 персонажей Nuvora с разными настроениями и предметы
 в том же стиле. Картинки и список рисует `python3 tools/status_art.py` (static/estatus/<id>.webp и index.json).
-Выбор — страница /plus/status (Nuvora+ → «Статус у имени»)."""
+Выбор — страница /plus/status (Nuvora Pro → «Статус у имени»)."""
 import json
 import os
 
@@ -31,7 +31,7 @@ GROUPS, BY_ID = _build()
 
 
 def img_of(user):
-    """Картинка статуса у имени, если у человека Nuvora+ и статус выбран; иначе пусто."""
+    """Картинка статуса у имени, если у человека Nuvora Pro и статус выбран; иначе пусто."""
     code = getattr(user, "emoji_status", "") or ""
     return BY_ID.get(code, "") if code and social.is_plus(user) else ""
 
@@ -63,7 +63,7 @@ async def status_save(request: Request, db: Session = Depends(get_db)):
     if not user:
         return json_error("auth", 401)
     if not social.is_plus(user):
-        return json_error("Статус у имени — для Nuvora+", 403)
+        return json_error("Статус у имени — для Nuvora Pro", 403)
     from routers.posts import read_payload
     code = s((await read_payload(request)).get("id"))[:40]
     if code and code not in BY_ID:

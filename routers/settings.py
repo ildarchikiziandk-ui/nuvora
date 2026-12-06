@@ -22,7 +22,7 @@ router = APIRouter()
 
 SECTION_META = [("profile", "Профиль", "user"), ("account", "Аккаунт", "key"), ("feed", "Лента", "home"), ("privacy", "Приватность", "lock"),
                 ("notifications", "Уведомления", "bell"), ("messages", "Сообщения", "chat"), ("appearance", "Оформление", "palette"),
-                ("accessibility", "Доступность", "accessibility"), ("security", "Безопасность", "shield"), ("plus", "Nuvora+", "sparkle"),
+                ("accessibility", "Доступность", "accessibility"), ("security", "Безопасность", "shield"), ("plus", "Nuvora Pro", "sparkle"),
                 ("data", "Данные", "package")]
 SECTIONS = tuple(k for k, _, _ in SECTION_META)
 # Поиск по настройкам: разделы, карточки и все переключатели

@@ -425,7 +425,7 @@ def view(db, g, user):
 # ---------------------------------------------------------------- подарки из переписки
 @router.get("/v3/gifts")
 def gifts_list(request: Request, db: Session = Depends(get_db)):
-    """Подарки с ценой для этого человека (скидка Nuvora+) и его баланс Искр — для окна «Подарок» в чате."""
+    """Подарки с ценой для этого человека (скидка Nuvora Pro) и его баланс Искр — для окна «Подарок» в чате."""
     from services import extras, plus
     user = current_user(request, db)
     if not user:

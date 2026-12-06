@@ -152,11 +152,11 @@ def update_streak(user, db):
         user.streak_days = (user.streak_days or 0) + 1
         if prefs.get(user, "notify_achievements"):
             db.add(models.Notification(user_id=user.id, type="system", text=f"Заморозка спасла ваш стрик (пропущено дней: {missed})"))
-    elif missed == 1 and _shield_ready(user):  # Nuvora+: один пропуск в неделю прощается
+    elif missed == 1 and _shield_ready(user):  # Nuvora Pro: один пропуск в неделю прощается
         user.plus_shield_date = today
         user.streak_days = (user.streak_days or 0) + 1
         if prefs.get(user, "notify_achievements"):
-            db.add(models.Notification(user_id=user.id, type="streak", text="Защита стрика Nuvora+ сохранила вашу серию"))
+            db.add(models.Notification(user_id=user.id, type="streak", text="Защита стрика Nuvora Pro сохранила вашу серию"))
     else:
         user.streak_days = 1
     user.last_streak_date = today
