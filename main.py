@@ -177,7 +177,7 @@ async def security_middleware(request: Request, call_next):
         if not staff:  # технические работы: сайт видят только владелец и модераторы
             return HTMLResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
                                 "<body style='font-family:sans-serif;background:#f6f1e8;color:#1f1d1a;display:grid;place-items:center;min-height:90vh;"
-                                "text-align:center;padding:20px'><div><img src='/static/brand/logo-180.png' width=64 height=64 style='border-radius:18px'>"
+                                "text-align:center;padding:20px'><div><img src='/static/brand/nuvora-icon-180.png' width=64 height=64 style='border-radius:18px'>"
                                 f"<h2>Nuvora</h2><p>{html_escape(site.get('maintenance_text'))}</p></div>", status_code=503)
     if not path.startswith("/static/") and request.client:  # блокировка по IP из админ-панели
         from packs.v3.admin_plus import ip_banned

@@ -51,6 +51,7 @@ def release(tmp_path, monkeypatch):
     old = commit(app, OLD)
     partial = commit(app, PARTIAL)
     target = commit(app, NEW)
+    monkeypatch.setattr(english_update, "BRAND_ASSETS", ())
     monkeypatch.setattr(english_update, "BASES", {"services/i18n.py": (old, partial)})
     return app, target
 
@@ -82,3 +83,20 @@ def test_installer_leaves_live_files_untouched_when_rules_conflict(release):
         english_update.prepare(app, target)
     assert (app / "services/i18n.py").read_text() == local
     assert (app / "i18n/en.json").read_bytes() == dictionary
+
+
+def test_install_restores_existing_and_removes_new_assets_on_failed_health(tmp_path, monkeypatch):
+    app = tmp_path / 'site'
+    app.mkdir()
+    (app / 'old.png').write_bytes(b'old-logo')
+    monkeypatch.setattr(english_update, 'BACKUP_ROOT', tmp_path)
+    monkeypatch.setattr(english_update.subprocess, 'run', lambda *args, **kw: None)
+    def fail():
+        assert (app / 'old.png').read_bytes() == b'new-logo'
+        assert (app / 'static/brand/new.png').read_bytes() == b'new-icon'
+        raise RuntimeError('health failed')
+    monkeypatch.setattr(english_update, 'check_service', fail)
+    with pytest.raises(RuntimeError, match='health failed'):
+        english_update.install(app, {'old.png': b'new-logo', 'static/brand/new.png': b'new-icon'})
+    assert (app / 'old.png').read_bytes() == b'old-logo'
+    assert not (app / 'static/brand/new.png').exists()

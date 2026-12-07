@@ -1,12 +1,12 @@
-const CACHE_NAME = 'app-__VERSION__';
+const CACHE_NAME = 'brand2026-app-__VERSION__';
 const OLD_MEDIA = 'media-v1';  // раньше хранили и фото; теперь без интернета сохраняется только текст — кэш фото стираем
-const PAGES_CACHE = 'pages-v1-__VERSION__';  // последние открытые страницы — их видно без интернета
+const PAGES_CACHE = 'brand2026-pages-v1-__VERSION__';  // последние открытые страницы — их видно без интернета
 const PAGES_MAX = 120;
 const SLOW_MS = 8000;  // сеть тормозит дольше — сразу показываем сохранённую страницу, а свежую подкладываем в кэш
 // какие страницы сохраняем для офлайна (личные, но только на этом устройстве; стираются при выходе из аккаунта)
 const PAGE_OK = /^\/($|messages\/?$|notifications$|explore$|games(\/2048|\/word|\/offline)?$|help$|ai$|capsule$|bookmarks$|whats-new$|profile\/[\w.-]+$|post\/\d+$|messages\/[\w.-]+$)/;
 const BRAND = '__BRAND__';
-const PRECACHE = ['/static/icon-192.png', '/static/brand/logo-180.png', '/offline'];
+const PRECACHE = ['/static/brand/nuvora-icon-192.png', '/static/brand/nuvora-icon-180.png', '/offline'];
 // «Игры без интернета»: страница, её скрипты, стили, иконки и шрифты скачиваются сразу (список подставляет сервер)
 const OFFLINE = [/*__OFFLINE__*/];
 
@@ -97,7 +97,7 @@ self.addEventListener('push', e => {
   let data = {};
   try { data = e.data.json(); } catch (err) { data = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(data.title || BRAND, {
-    body: data.body || '', icon: '/static/icon-192.png', badge: '/static/icon-192.png',
+    body: data.body || '', icon: '/static/brand/nuvora-icon-192.png', badge: '/static/brand/nuvora-icon-192.png',
     data: { url: data.url || '/' }, vibrate: [200, 100, 200], tag: data.url || 'app-notification', renotify: true
   }));
 });

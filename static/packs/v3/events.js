@@ -73,7 +73,7 @@
   }).catch(() => {});
 
   // 1 апреля: кит плавает по экрану
-  if (has('apr1') && moving()) { const w = document.createElement('img'); w.src = '/static/brand/logo-mark-warm.png'; w.className = 'ev-whale'; w.alt = ''; document.body.appendChild(w);
+  if (has('apr1') && moving()) { const w = document.createElement('img'); w.src = '/static/brand/nuvora.svg'; w.className = 'ev-whale'; w.alt = ''; document.body.appendChild(w);
     let t0 = performance.now(); const swim = t => { if (!moving()) { w.remove(); return; } const p = ((t - t0) / 16000) % 1, x = -80 + p * (innerWidth + 160), y = innerHeight * .35 + Math.sin(p * 12) * 40;
       w.style.transform = `translate(${x}px, ${y}px) scaleX(-1)`; requestAnimationFrame(swim); }; requestAnimationFrame(swim); }
 

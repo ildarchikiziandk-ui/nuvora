@@ -132,8 +132,8 @@ def manifest():
         "name": config.BRAND_NAME, "short_name": config.BRAND_NAME, "description": config.BRAND_TAGLINE,
         "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#f4ede3", "theme_color": "#f4ede3",
         "orientation": "portrait", "lang": "ru", "categories": ["social"],
-        "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
+        "icons": [{"src": "/static/brand/nuvora-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+                  {"src": "/static/brand/nuvora-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
         "shortcuts": [{"name": "Сообщения", "url": "/messages"}, {"name": "Уведомления", "url": "/notifications"}],
     }, media_type="application/manifest+json")
 

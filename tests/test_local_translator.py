@@ -127,3 +127,20 @@ def test_madlad_detects_same_language_before_inference():
     engine.identifier = type('Identifier', (), {'classify': lambda self, text: ('ru', 1.0)})()
     engine.phrase = lambda *args: pytest.fail('Same-language text must not reach inference')
     assert engine.translate('Привет!', 'ru') == 'Привет!'
+
+
+def test_provider_preserves_rich_markers_links_and_code(monkeypatch):
+    monkeypatch.setattr(provider, 'settings', lambda: {'provider': 'local', 'local_token': 'test-token', 'folder_id': ''})
+    original = '**Привет** __курсив__ ~~старое~~ ||секрет|| `a < b` https://nvra.pro/x @rubl'
+    def respond(req):
+        protected = json.loads(req.content)['texts'][0]
+        assert '**' not in protected and '__' not in protected and 'https://' not in protected
+        assert 'NVPH0000TOKEN' in protected
+        return httpx.Response(200, json={'translations':[{'text':protected.replace('Привет','Hello')}]})
+    factory = httpx.AsyncClient
+    monkeypatch.setattr(provider.httpx, 'AsyncClient', lambda **kw: factory(transport=httpx.MockTransport(respond), **kw))
+    assert asyncio.run(provider.translate_one(original, 'en', 'ru')) == original.replace('Привет','Hello')
+    protected, slots = provider.protect_formatting('NVPH0000TOKEN **Привет**')
+    assert provider.restore_formatting(protected, slots) == 'NVPH0000TOKEN **Привет**'
+    with pytest.raises(provider.TranslationError):
+        provider.restore_formatting('Missing markers', slots)

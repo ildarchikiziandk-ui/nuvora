@@ -289,3 +289,18 @@ def test_russian_chat_hides_translate_but_english_chat_shows_it(alice, bob):
     assert 'data-translate-kind="message"' not in page
     alice.post('/messages/send', json={'receiver': 'bob', 'content': 'Hello, how are you?'}, headers=J)
     assert 'data-translate-kind="message"' in alice.get('/messages/bob').text
+
+
+def test_formatted_translation_is_escaped_rendered_and_cached(alice, monkeypatch):
+    configured(monkeypatch)
+    value = '**Bold** __italic__ ~~removed~~ `code` ||hidden||\n<script>alert(1)</script>'
+    mock_provider(monkeypatch, value)
+    pid = post(alice, '**Привет** __курсив__')
+    for _ in range(2):
+        data = request(alice, 'post', pid, target='en').json()
+        assert data['translation'] == value
+        rendered = data['translation_html']
+        for markup in ('<b>Bold</b>', '<i>italic</i>', '<s>removed</s>', '<code class="rt-code">code</code>', 'class="spoiler"', '<br>'):
+            assert markup in rendered
+        assert '<script>' not in rendered
+        assert '&lt;script&gt;' in rendered

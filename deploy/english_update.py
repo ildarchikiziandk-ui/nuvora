@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 
 APP = Path("/opt/nuvora")
+BACKUP_ROOT = Path("/root")
 BASES = {
     "main.py": ("3b800b6",),
     "services/launch_gate.py": ("3b800b6",),
@@ -28,6 +29,70 @@ for _name in ("services/content_translation.py", "routers/translation.py", "temp
 BASES["deps.py"] = ("8339f06", "7bd7d41")
 BASES["packs/v3/calls.py"] = ("00ce047",)
 BASES["services/i18n.py"] = ("7bd7d41", "3b800b6")
+
+for _name in (
+    'main.py',
+    'packs/v3/communities.py',
+    'routers/misc.py',
+    'routers/translation.py',
+    'services/content_translation.py',
+    'services/icons.py',
+    'services/assets.py',
+    'services/translation_provider.py',
+    'static/css/translation.css',
+    'static/errors/502.html',
+    'static/js/more.js',
+    'static/js/translation.js',
+    'static/packs/appearance/accent.js',
+    'static/packs/v3/events.js',
+    'static/packs/z_design/design.js',
+    'static/sw.js',
+    'templates/about.html',
+    'templates/bare.html',
+    'templates/base.html',
+    'templates/connection_check.html',
+    'templates/discover/layout.html',
+    'templates/discover/search.html',
+    'templates/home.html',
+    'templates/lanka/base.html',
+    'templates/offline.html',
+    'templates/packs/v3/app_install.html',
+    'templates/packs/v3/dayyot.html',
+    'templates/packs/v3/mar8.html',
+    'templates/packs/v3/mom_day.html',
+    'templates/partials/next_chapter.html',
+):
+    BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ("e6df601",)) + ("e6df601",)))
+
+BRAND_ASSETS = (
+    'static/brand/logo-1024.png',
+    'static/brand/logo-180.png',
+    'static/brand/logo-dark.png',
+    'static/brand/logo-mark-black.png',
+    'static/brand/logo-mark-warm.png',
+    'static/brand/logo-mark-white.png',
+    'static/brand/logo-mono.png',
+    'static/brand/logo-warm.png',
+    'static/brand/team-badge.png',
+    'static/brand/nuvora-team-badge.png',
+    'static/brand/nuvora-dark.png',
+    'static/brand/nuvora-icon-180.png',
+    'static/brand/nuvora-icon-192.png',
+    'static/brand/nuvora-icon-512.png',
+    'static/brand/nuvora-icon-64.png',
+    'static/brand/nuvora-mark-black.png',
+    'static/brand/nuvora-mark-white.png',
+    'static/brand/nuvora-mark.png',
+    'static/brand/nuvora-mono.png',
+    'static/brand/nuvora-warm.png',
+    'static/brand/season/logo-mom.png',
+    'static/brand/season/logo-ny.png',
+    'static/favicon.png',
+    'static/icon-192.png',
+    'static/icon-512.png',
+    'static/logo.svg',
+    'static/brand/nuvora.svg',
+)
 
 
 def git(app, *args):
@@ -85,6 +150,12 @@ def prepare(app, revision):
             if content != current.read_bytes():
                 changes[name] = content
 
+    for name in BRAND_ASSETS:
+        desired = git(app, "show", f"{revision}:{name}")
+        path = app / name
+        if not path.exists() or path.read_bytes() != desired:
+            changes[name] = desired
+
     name = "i18n/en.json"
     existing = json.loads((app / name).read_text())
     desired = json.loads(git(app, "show", f"{revision}:{name}"))
@@ -105,9 +176,13 @@ def check_service():
 
 
 def install(app, changes):
-    backup = Path("/root") / ("nuvora-english-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    backup = BACKUP_ROOT / ("nuvora-english-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     backup.mkdir()
+    missing = [name for name in changes if not (app / name).exists()]
+    (backup / "new_files.json").write_text(json.dumps(missing))
     for name in changes:
+        if name in missing:
+            continue
         destination = backup / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(app / name, destination)
@@ -116,12 +191,13 @@ def install(app, changes):
     try:
         for name, content in changes.items():
             destination = app / name
-            original = destination.stat()
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            original = destination.stat() if destination.exists() else destination.parent.stat()
             handle, temporary = tempfile.mkstemp(prefix=".english-", dir=destination.parent)
             try:
                 with os.fdopen(handle, "wb") as stream:
                     stream.write(content)
-                os.chmod(temporary, stat.S_IMODE(original.st_mode))
+                os.chmod(temporary, 0o644 if name in missing else stat.S_IMODE(original.st_mode))
                 os.chown(temporary, original.st_uid, original.st_gid)
                 os.replace(temporary, destination)
             finally:
@@ -131,7 +207,10 @@ def install(app, changes):
     except Exception:
         subprocess.run(["systemctl", "stop", "nuvora"], check=False)
         for name in changes:
-            shutil.copy2(backup / name, app / name)
+            if name in missing:
+                (app / name).unlink(missing_ok=True)
+            else:
+                shutil.copy2(backup / name, app / name)
         subprocess.run(["systemctl", "start", "nuvora"], check=False)
         print("Previous files restored. Backup:", backup)
         raise

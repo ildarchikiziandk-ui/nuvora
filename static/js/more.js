@@ -116,8 +116,8 @@
       const total = (r.notifications || 0) + (r.messages || 0);
       if (on('app_badge') && navigator.setAppBadge) { try { total ? navigator.setAppBadge(total) : navigator.clearAppBadge(); } catch (e) { /* не поддерживается */ } }
       if (last && document.hidden && on('desktop_notify') && window.Notification && Notification.permission === 'granted' && !/NuvoraApp/.test(navigator.userAgent)) {
-        if (r.messages > last.messages) new Notification('Новое сообщение', { body: 'Непрочитанных: ' + r.messages, icon: '/static/icon-192.png', tag: 'nv-msg' }).onclick = () => { focus(); location.href = '/messages'; };
-        else if (r.notifications > last.notifications) new Notification('Новое уведомление', { body: 'Непрочитанных: ' + r.notifications, icon: '/static/icon-192.png', tag: 'nv-notif' }).onclick = () => { focus(); location.href = '/notifications'; };
+        if (r.messages > last.messages) new Notification('Новое сообщение', { body: 'Непрочитанных: ' + r.messages, icon: '/static/brand/nuvora-icon-192.png', tag: 'nv-msg' }).onclick = () => { focus(); location.href = '/messages'; };
+        else if (r.notifications > last.notifications) new Notification('Новое уведомление', { body: 'Непрочитанных: ' + r.notifications, icon: '/static/brand/nuvora-icon-192.png', tag: 'nv-notif' }).onclick = () => { focus(); location.href = '/notifications'; };
       }
       last = r;
     };
@@ -262,7 +262,7 @@
     const lockedNeeded = () => { const h = ls.get(KEY, ''); if (!h) return false; const t = +(sessionStorage.getItem('nv_unlock') || 0); return Date.now() - t > 60000; };
     function lock() {
       if ($('#nv-lock')) return;
-      const el = document.createElement('div'); el.id = 'nv-lock'; el.innerHTML = `<div class="lock-box"><img src="/static/icon-192.png" alt=""><b>Введите код-пароль</b><div class="pin-dots"><i></i><i></i><i></i><i></i></div><div class="pin-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(n => `<button type="button" data-n="${n}"${n === '' ? ' disabled' : ''}>${n}</button>`).join('')}</div><form method="post" action="/logout"><button class="btn ghost sm">Забыли код? Выйти</button></form></div>`;
+      const el = document.createElement('div'); el.id = 'nv-lock'; el.innerHTML = `<div class="lock-box"><img src="/static/brand/nuvora-icon-192.png" alt=""><b>Введите код-пароль</b><div class="pin-dots"><i></i><i></i><i></i><i></i></div><div class="pin-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(n => `<button type="button" data-n="${n}"${n === '' ? ' disabled' : ''}>${n}</button>`).join('')}</div><form method="post" action="/logout"><button class="btn ghost sm">Забыли код? Выйти</button></form></div>`;
       document.body.appendChild(el); document.documentElement.classList.add('nv-locked');
       let code = '';
       const dots = () => $$('.pin-dots i', el).forEach((d, i) => d.classList.toggle('on', i < code.length));

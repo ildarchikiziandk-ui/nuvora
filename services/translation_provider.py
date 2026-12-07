@@ -1,6 +1,7 @@
 """Локальный M2M100 или явно настроенный Yandex. Автопереключения наружу нет."""
 import json
 import os
+import re
 from pathlib import Path
 
 import httpx
@@ -85,10 +86,35 @@ def decode(raw, count):
         raise TranslationError("invalid_response") from None
 
 
+# Protect Nuvora's formatting and literal spans before machine translation.
+_RICH_TOKENS = re.compile(r"`[^`\n]{1,300}`|https?://[^\s<>]+|(?<!\w)@[A-Za-z0-9_]{3,30}|\*\*|__|~~|\|\|")
+
+
+def protect_formatting(text):
+    slots = {}
+    def replace(match):
+        index = len(slots)
+        token = f"NVPH{index:04d}TOKEN"
+        while token in text or token in slots:
+            index += 1
+            token = f"NVPH{index:04d}TOKEN"
+        slots[token] = match.group()
+        return token
+    return _RICH_TOKENS.sub(replace, text), slots
+
+
+def restore_formatting(text, slots):
+    for token in slots:
+        if text.count(token) != 1:
+            raise TranslationError("formatting_not_preserved")
+    return re.sub(r"NVPH\d{4}TOKEN", lambda m: slots.get(m.group(), m.group()), text)
+
+
 async def translate_one(text, target, source=None):
     # Не поддерживаем произвольные URL, прокси окружения, редиректы и повторы.
     try:
-        body, auth = payload([text], target, source), headers()
+        protected, slots = protect_formatting(text)
+        body, auth = payload([protected], target, source), headers()
         async with httpx.AsyncClient(timeout=httpx.Timeout(190 if is_local() else 15, connect=3), trust_env=False, follow_redirects=False) as client:
             async with client.stream("POST", endpoint(), json=body, headers=auth) as response:
                 response.raise_for_status()
@@ -98,7 +124,7 @@ async def translate_one(text, target, source=None):
                     if size > 131072:
                         raise TranslationError("invalid_response")
                     chunks.append(chunk)
-        return decode(b"".join(chunks), 1)[0]
+        return restore_formatting(decode(b"".join(chunks), 1)[0], slots)
     except httpx.HTTPError:
         # Ни ключ, ни текст, ни тело ошибки провайдера не попадают в журнал.
         raise TranslationError("provider_unavailable") from None

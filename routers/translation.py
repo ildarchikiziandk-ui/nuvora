@@ -51,13 +51,13 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
     key = service.revision(payload.kind, payload.object_id, text, payload.target, payload.source)
     cached = service.cache_get(db, key) if public else None
     if cached is not None:
-        return JSONResponse({"ok": True, "translation": cached, "target": payload.target, "provider": provider.label(), "cached": True},
+        return JSONResponse({"ok": True, "translation": cached, "translation_html": service.rendered_translation(cached), "target": payload.target, "provider": provider.label(), "cached": True},
                             headers={"Cache-Control": "private, no-store"})
     try:
         if not provider.configured():
             return error("Переводчик ещё не подключён.", 503)
         await run_in_threadpool(service.reserve, user.id, len(text))
-        translated = await provider.translate_one(text, payload.target, payload.source)
+        translated = await provider.translate_one(text, payload.target, payload.source or service.detected_language(text))
     except service.QuotaExceeded:
         return error("Дневной лимит перевода исчерпан.", 429)
     except (provider.TranslationError, ValueError, OSError):
@@ -72,7 +72,7 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
         return error("Материал недоступен.", 404)
     if public and current[1]:
         service.cache_put(db, key, translated)
-    return JSONResponse({"ok": True, "translation": translated, "target": payload.target, "provider": provider.label(), "cached": False},
+    return JSONResponse({"ok": True, "translation": translated, "translation_html": service.rendered_translation(translated), "target": payload.target, "provider": provider.label(), "cached": False},
                         headers={"Cache-Control": "private, no-store"})
 
 

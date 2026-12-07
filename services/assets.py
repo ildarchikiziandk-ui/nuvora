@@ -1,4 +1,4 @@
-"""Версия статики: хэш содержимого стилей и скриптов.
+"""Версия статики: хэш содержимого стилей, скриптов и фирменного знака.
 
 Одна и та же версия на сервере и в приложении для Android: приложение везёт эти файлы внутри APK
 и отдаёт их мгновенно (и без сети), но только пока версия совпадает с серверной — после обновления
@@ -25,7 +25,8 @@ def versioned_files(static_dir):
 
 def static_version(static_dir):
     h = hashlib.sha1()
-    for rel in versioned_files(static_dir):
+    brand = ["brand/nuvora.svg", "brand/nuvora-mark.png", "brand/nuvora-icon-192.png", "brand/nuvora-icon-512.png"]
+    for rel in versioned_files(static_dir) + [p for p in brand if os.path.isfile(os.path.join(static_dir, p))]:
         h.update(rel.encode())
         with open(os.path.join(static_dir, rel), "rb") as fh:
             h.update(fh.read())

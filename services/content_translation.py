@@ -74,7 +74,7 @@ def readable(db, user, kind, object_id):
 
 def revision(kind, object_id, text, target, source=None):
     engine = provider.settings().get("model_version","local-m2m100-int8-v1") if provider.is_local() else "yandex-v2"
-    return hashlib.sha256(f"{kind}:{object_id}:{target}:{source or 'auto'}:{engine}:{text}".encode()).hexdigest()
+    return hashlib.sha256(f"{kind}:{object_id}:{target}:{source or 'auto'}:{engine}:rich-v1:{text}".encode()).hexdigest()
 
 
 def reserve(user_id, amount):
@@ -123,3 +123,12 @@ def purge_cache(db):
     db.query(models.ContentTranslationCache).filter(models.ContentTranslationCache.expires_at <= datetime.utcnow()).delete(synchronize_session=False)
     db.query(models.TranslationQuota).filter(models.TranslationQuota.day < (
         datetime.utcnow() - timedelta(days=40)).strftime("%Y-%m-%d")).delete(synchronize_session=False)
+
+
+def rendered_translation(value):
+    """Use the same escaped formatting as posts, never trust provider HTML."""
+    from services import text, i18n
+    from html import escape
+    rendered = str(text.richtext(value))
+    hint = escape(i18n.phrase("Спойлер — нажмите, чтобы открыть"), quote=True)
+    return rendered.replace('title="Спойлер — нажмите, чтобы открыть"', 'title="' + hint + '"')

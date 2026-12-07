@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#18181b"/>
-  <path d="M32 11 C34 25 39 30 53 32 C39 34 34 39 32 53 C30 39 25 34 11 32 C25 30 30 25 32 11 Z" fill="#fff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" fill="none"><title>Nuvora</title><defs><mask id="eye"><rect width="160" height="110" fill="white"/><circle cx="134" cy="53" r="4.7" fill="black"/></mask></defs><g mask="url(#eye)"><path fill="#805337" d="M38 43C21 40 14 29 13 13C28 13 36 17 42 27C48 17 58 13 74 13C73 28 64 37 51 41C47 50 54 57 65 55C83 51 94 26 118 22C140 18 153 33 153 52C154 72 140 86 122 86C103 85 91 61 74 63C60 66 54 84 47 91C34 81 29 61 38 43Z"/><path fill="#805337" d="M56 96C66 86 70 73 81 76C94 80 105 99 128 96C104 114 75 110 56 96Z"/></g></svg>

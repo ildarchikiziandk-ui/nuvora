@@ -5,12 +5,12 @@
   const color = root.dataset.accent;
   if (!/^#[0-9a-f]{6}$/.test(color || '')) return;
   const hex = color.slice(1);
-  const icon = '/appearance/brand/icon/' + hex + '.png';
-  const known = new Set(['/static/brand/logo-180.png', '/static/brand/logo-mark-warm.png', '/static/brand/logo-warm.png', '/static/brand/logo-1024.png', '/static/icon-192.png', '/static/icon-512.png']);
+  const icon = '/appearance/brand/icon/' + hex + '.png?brand=20261207';
+  const known = new Set(['/static/brand/nuvora-icon-180.png', '/static/brand/nuvora.svg', '/static/brand/logo-warm.png', '/static/brand/logo-1024.png', '/static/brand/nuvora-icon-192.png', '/static/brand/nuvora-icon-512.png']);
   function logos(container) {
     const ink = getComputedStyle(root).getPropertyValue('--accent').trim();
     const visible = /^#[0-9a-f]{6}$/i.test(ink) ? ink.slice(1) : hex;
-    const mark = '/appearance/brand/mark/' + visible + '.svg';
+    const mark = '/appearance/brand/mark/' + visible + '.svg?brand=20261207';
     container.querySelectorAll('img').forEach(img => {
       const src = img.getAttribute('src');
       if (known.has(src) || img.dataset.nvBrand === 'mark') {

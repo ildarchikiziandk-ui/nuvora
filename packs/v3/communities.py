@@ -128,7 +128,7 @@ def ensure_official(db):
     if not c:
         c = m.Community(slug=OFFICIAL_SLUG, name="Nuvora", kind="channel", is_official=True, owner_id=owner.id, open_wall=False,
                         description="Официальное сообщество Nuvora: новости, обновления, конкурсы и всё самое важное.",
-                        avatar="/static/brand/logo-180.png")
+                        avatar="/static/brand/nuvora-icon-180.png")
         db.add(c)
         db.flush()
         _join(db, c, owner, "owner")
