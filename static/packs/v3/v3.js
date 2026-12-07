@@ -233,9 +233,9 @@
       else if (k === '⏎' || k === 'Enter') {
         if (typed.length < 5) { msgEl.textContent = 'Нужно 5 букв'; wg.querySelector('.cur')?.classList.add('shake'); setTimeout(() => wg.querySelector('.cur')?.classList.remove('shake'), 400); return; }
         busy = true;
-        try { const r = await A.api('/games/word/guess', { word: typed }); st = r; typed = ''; if (r.solved) play('confetti'); } catch (e) {}
+        try { const r = await A.api('/games/word/guess', { word: typed, language: wg.dataset.language }); st = r; typed = ''; if (r.solved) play('confetti'); } catch (e) {}
         busy = false;
-      } else if (/^[а-яё]$/i.test(k) && typed.length < 5) typed += k.toLowerCase().replace('ё', 'е');
+      } else if ((wg.dataset.language==='en'?/^[a-z]$/i:/^[а-яё]$/i).test(k) && typed.length < 5) typed += k.toLowerCase().replace('ё', 'е');
       draw();
     };
     kb.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });

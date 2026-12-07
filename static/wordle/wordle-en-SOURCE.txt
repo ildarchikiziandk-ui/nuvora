@@ -1,0 +1,3 @@
+English allowed guesses: https://github.com/tabatkins/wordle-list
+MIT license; revision 255b9469c4dad99a3b95cc4ddbe139b3d3747868
+Daily answers are a separate Nuvora list of common words.

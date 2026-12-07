@@ -5877,5 +5877,13 @@
 "Исходящий видеозвонок": "Outgoing video call",
 "Входящий видеозвонок": "Incoming video call",
 "— мягкий силуэт кита. Его можно использовать в постах о": "— a soft whale silhouette. You can use it in posts about",
-"Перевод готовится в фоне. Оригинал доступен.": "The translation is being prepared in the background. The original is available."
+"Перевод готовится в фоне. Оригинал доступен.": "The translation is being prepared in the background. The original is available.",
+"Был(а) в сети {}": "Last seen {}",
+"записывает голосовое…": "recording a voice message…",
+"записывает кружок…": "recording a video message…",
+"печатает…": "typing…",
+"Нужно слово из 5 английских букв": "Enter a five-letter English word",
+"Такого слова нет в словаре": "Word not in the dictionary",
+"Запись недоступна в этом браузере": "Recording is not supported by this browser",
+"Не удалось начать запись": "Could not start recording"
 }

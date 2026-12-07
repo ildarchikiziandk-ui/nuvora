@@ -110,7 +110,7 @@ def messages_list(request: Request, db: Session = Depends(get_db)):
             continue
         chats.append({"other": other, "preview": preview_of(m), "mine": m.sender_id == user.id, "time": m.created_at,
                       "unread": unread_rows.get(other_id, 0), "muted": other_id in muted, "pinned": other_id in pinned,
-                      "read": m.is_read, "online": social.is_online(other)})
+                      "read": m.is_read, "online": social.is_online(other), "status": presence_text(other)})
     sets = {s.peer_id: s for s in db.query(models.ChatSetting).filter(models.ChatSetting.user_id == user.id, models.ChatSetting.peer_id > 0)}
     for c in chats:
         st = sets.get(c["other"].id)
@@ -381,11 +381,11 @@ def poll_messages(username: str, request: Request, after: int = 0, db: Session =
     if not prefs.get(other, "read_receipts"):
         last_read = 0
     typing = db.query(models.TypingStatus).filter_by(user_id=other.id, target_id=user.id).first()
-    is_typing = bool(typing and (datetime.utcnow() - typing.updated_at).total_seconds() < 6)
+    is_typing = bool(typing and prefs.get(other, "typing_status") and (datetime.utcnow() - typing.updated_at).total_seconds() < 6)
     typing_kind = (typing.kind or "text") if is_typing else ""
     return JSONResponse({"ok": True, "html": render_messages(request, user, msgs) if msgs else "", "ids": [m.id for m in msgs],
                          "last_id": max([after] + [m.id for m in msgs]), "read_upto": last_read, "typing": is_typing, "typing_kind": typing_kind,
-                         "online": social.is_online(other)})
+                         "online": social.is_online(other), "status": presence_text(other)})
 
 
 @router.get("/messages/older/{username}")
@@ -410,12 +410,27 @@ def message_fragment(msg_id: int, request: Request, db: Session = Depends(get_db
     return JSONResponse({"ok": True, "html": render_messages(request, user, [m])})
 
 
+def presence_text(other):
+    from services import i18n, text
+    if social.is_online(other):
+        value = i18n.phrase('в сети')
+    elif other.last_seen and other.show_online is not False:
+        value = i18n.phrase('Был(а) в сети {}').format(text.timeago(other.last_seen))
+    else:
+        value = '@' + other.username
+    if other.dnd_until and other.dnd_until > datetime.utcnow():
+        value = i18n.phrase('Не беспокоить') + ' · ' + value
+    return value
+
+
 @router.post("/messages/typing/{username}")
 def typing(username: str, request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     other = _get_user(db, username)
     if not user or not other or social.is_blocked_between(db, user, other):
         return JSONResponse({"ok": False})
+    if not social.can_message(db, user, other)[0]:
+        return JSONResponse({"ok": False}, status_code=403)
     if not prefs.get(user, "typing_status"):
         return JSONResponse({"ok": True})
     kind = request.query_params.get("kind") or "text"

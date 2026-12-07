@@ -53,10 +53,15 @@ NAMES.update({key: ENGLISH["labels"][NAMES[original]] for key, original in EN_ID
 PACK_OF.update({key: PACK_OF[original] for key, original in EN_IDS.items()})
 
 
-def url(name):
-    if name in EN_IDS:
-        return f"/static/stickers/en/{PACK_OF[name]}/{EN_IDS[name]}.webp"
-    return f"/static/stickers/{PACK_OF[name]}/{name}.webp"
+def url(name, language=None):
+    original = EN_IDS.get(name, name)
+    prefix = 'en/' if (language or i18n.current()) == 'en' else ''
+    return f"/static/stickers/{prefix}{PACK_OF[original]}/{original}.webp"
+
+
+def display_name(name):
+    original = EN_IDS.get(name, name)
+    return ENGLISH['labels'][NAMES[original]] if i18n.current() == 'en' else i18n.phrase(NAMES[original])
 
 
 def from_marker(content):

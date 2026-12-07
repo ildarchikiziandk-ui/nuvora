@@ -71,6 +71,9 @@ for _name in ("packs/v3/stickers.py", "packs/v3/chat.py", "static/packs/v3/media
 for _name in ("main.py", "routers/translation.py", "static/js/translation.js", "services/content_translation.py", "templates/partials/macros.html"):
     BASES[_name] += ("bea92df",)
 
+for _name in ('packs/v3/chat.py', 'packs/v3/games.py', 'packs/v3/stickers.py', 'routers/messages.py', 'static/js/chat.js', 'static/packs/v3/offline/word.js', 'static/packs/v3/v3.js', 'templates/conversation.html', 'templates/group_chat.html', 'templates/packs/v3/games_offline.html', 'templates/packs/v3/word.html'):
+    BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ()) + ("bf3d3c0",)))
+
 # Some server templates are one long line. Change only known asset URLs,
 # preserving language, styling and other server-only markup byte for byte.
 PATH_ONLY_UPDATES = {
@@ -149,6 +152,12 @@ BRAND_ASSETS = (
 
 
 EXTRA_FILES = (
+    'packs/zz_chat/__init__.py',
+    'static/packs/zz_chat/chat.css',
+    'static/packs/zz_chat/chat.js',
+    'static/wordle/wordle-en.txt',
+    'static/wordle/wordle-en-LICENSE.txt',
+    'static/wordle/wordle-en-SOURCE.txt',
     'services/post_translation.py',
     'i18n/stickers_en.json',
     'static/stickers/en/nuvi/privet.webp',

@@ -11,6 +11,6 @@
   </div>
   <div class="og-play" id="og-play" hidden></div>
 </div>
-<script type="application/json" id="og-data">{{ dict(og_data, kb=["йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"])|tojson }}</script>
+<script type="application/json" id="og-data">{{ og_data|tojson }}</script>
 {% endblock %}
 {% block scripts %}{% for f in og_files if f.endswith(".js") %}<script src="{{ js_src(f) }}?v={{ static_v }}" defer></script>{% endfor %}{% endblock %}

@@ -29,7 +29,7 @@ def test_english_picker_translates_names_and_selects_english_art(alice):
     assert pack['stickers'][0]['url'] == '/static/stickers/nuvi/privet.webp'
 
 
-def test_sent_sticker_keeps_chosen_language_when_recipient_switches(alice, bob):
+def test_sent_sticker_uses_recipient_interface_language(alice, bob):
     friends(alice, bob)
     for key in ('privet', 'en-privet'):
         result = alice.post('/messages/send', json={'receiver': 'bob', 'content': f'[[v3:st:{key}]]'}, headers=J)
@@ -37,8 +37,9 @@ def test_sent_sticker_keeps_chosen_language_when_recipient_switches(alice, bob):
     for language in ('ru', 'en'):
         bob.get(f'/lang/{language}?next=/messages', follow_redirects=False)
         html = bob.get('/messages/alice').text
-        assert '/static/stickers/nuvi/privet.webp' in html
-        assert '/static/stickers/en/nuvi/privet.webp' in html
+        expected='/static/stickers/en/nuvi/privet.webp' if language=='en' else '/static/stickers/nuvi/privet.webp'
+        other='/static/stickers/nuvi/privet.webp' if language=='en' else '/static/stickers/en/nuvi/privet.webp'
+        assert expected in html and other not in html
     assert alice.post('/messages/send', json={'receiver':'bob','content':'[[v3:st:en-nope]]'}, headers=J).status_code == 400
 
 
@@ -55,7 +56,7 @@ def test_every_english_sticker_has_transparent_artwork():
     root = Path(__file__).resolve().parents[1]
     assert len(stickers.EN_IDS) == 91
     for key in stickers.EN_IDS:
-        path = root / stickers.url(key).lstrip('/')
+        path = root / stickers.url(key,'en').lstrip('/')
         with Image.open(path) as image:
             assert image.size == (320,320)
             assert image.mode == 'RGBA'
@@ -69,4 +70,6 @@ def test_english_sticker_sends_in_group_chat(alice, bob):
     group_id = int(response.headers['location'].rstrip('/').split('/')[-1])
     result = alice.post(f'/groups/{group_id}/send', data={'content':'[[v3:st:en-privet]]'}, headers=J)
     assert result.json()['ok']
+    assert '/static/stickers/nuvi/privet.webp' in bob.get(f'/groups/{group_id}').text
+    bob.get('/lang/en?next=/messages',follow_redirects=False)
     assert '/static/stickers/en/nuvi/privet.webp' in bob.get(f'/groups/{group_id}').text

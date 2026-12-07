@@ -20,7 +20,9 @@
       const d = OG.data(), words = d.words5 || [], kb = d.kb || [], day = today(), daily = ctx.opt.kind === 'day';
       if (!words.length) { ctx.status('Словарь не загрузился — откройте страницу ещё раз при подключении'); return; }
       const answer = daily ? words[hash('nuvora-offline-' + day) % words.length] : OG.pick(words);
-      const saved = daily ? OG.store.get('word:' + day, null) : null;
+      const storageKey='word:'+(d.language==='en'?'en:':'')+day;
+      const valid=new Set(d.validWords5||words);
+      const saved = daily ? OG.store.get(storageKey, null) : null;
       const rows = saved && saved.rows ? saved.rows : [];
       let typed = '', over = false;
       const letters = kb.join('');
@@ -38,7 +40,7 @@
         const best = {};
         rows.forEach(w => { const s = score(w, answer); [...w].forEach((ch, i) => { const o = best[ch]; best[ch] = s[i] === 'g' || o === 'g' ? 'g' : s[i] === 'y' || o === 'y' ? 'y' : 'n'; }); });
         ctx.box.querySelectorAll('.og-wkb [data-k]').forEach(b => { b.className = (b.classList.contains('wide') ? 'wide ' : '') + (best[b.dataset.k] || ''); });
-        if (daily) OG.store.set('word:' + day, { rows });
+        if (daily) OG.store.set(storageKey, { rows });
       };
       const finish = () => {
         over = true; draw();
@@ -50,6 +52,7 @@
         if (k === 'Backspace') typed = typed.slice(0, -1);
         else if (k === 'Enter') {
           if (typed.length < 5) { ctx.status('Нужно 5 букв'); const c = grid.querySelector('.cur'); if (c) { c.classList.add('shake'); ctx.later(() => c.classList.remove('shake'), 400); } return; }
+          if(d.language==='en'&&!valid.has(typed)){ctx.status('Такого слова нет в словаре');return;}
           rows.push(typed); typed = '';
           if (rows[rows.length - 1] === answer || rows.length >= 6) { finish(); return; }
           ctx.status(`Попытка ${rows.length + 1} из 6`);

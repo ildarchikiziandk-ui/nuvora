@@ -53,7 +53,6 @@
   {% for _s in pack_slot("chat_after_box") %}{% include _s %}{% endfor %}
   <div class="tiny faint center" style="padding:2px 0" title="Текст сообщений хранится на сервере в зашифрованном виде (AES-256-GCM)">{{ icon("lock", "i in") }} Переписка зашифрована</div>
   <button type="button" class="jump-down hidden" id="jump-down" title="Вниз">{{ icon("back", "i") }}<b id="jump-n" class="hidden">0</b></button>
-  <div class="typing hidden" id="typing" style="padding:4px 10px"><span id="typing-who">{{ dname(other) }}</span> <span id="typing-what">печатает</span><span class="typing-dots"><i></i><i></i><i></i></span></div>
   {% if can_send %}
   <div class="convo-input cmp" id="cmp" data-voice-max="{{ plus_limit(user, 'voice') }}" data-circle-max="{{ plus_limit(user, 'circle') }}">
     <div class="reply-bar hidden" id="reply-bar"><span class="grow ellipsis" id="reply-text"></span><button class="icon-btn" onclick="clearReply()">{{ icon("x", "i in") }}</button></div>
@@ -123,18 +122,28 @@ toBottom();
 function addDaySeps(){ let prev=null; box.querySelectorAll('.day-sep').forEach(d=>d.remove());
   box.querySelectorAll('.msg').forEach(m=>{ const d=m.dataset.time; if(d!==prev){ const s=document.createElement('div'); s.className='day-sep'; const dt=new Date(d+'T00:00:00'); const today=new Date(); s.textContent = dt.toDateString()===today.toDateString()?'Сегодня':dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}); m.before(s); prev=d; } }); }
 addDaySeps();
+let pollBusy=false;
 async function poll(){
+  if(pollBusy) return; pollBusy=true;
   try{
     const r = await (await fetch(`/messages/poll/${OTHER}?after=${lastId}`)).json();
     if(!r.ok) return;
     if(r.html){ document.getElementById('empty-chat')?.remove(); const near = box.scrollHeight-box.scrollTop-box.clientHeight<120;
-      const tmp=document.createElement('div'); tmp.innerHTML=r.html;
+      const tmp=document.createElement('div'); tmp.innerHTML=r.html; const incoming=tmp.querySelectorAll('.msg:not(.mine)').length;
       tmp.querySelectorAll('.msg').forEach(m=>{ const ex=document.getElementById(m.id); if(ex) ex.replaceWith(m); else { m.classList.add('appear'); box.appendChild(m); } });
-      lastId = Math.max(lastId, r.last_id); addDaySeps(); if(near) toBottom(); else { unseen+=tmp.querySelectorAll('.msg:not(.mine)').length; if(unseen){ jn.textContent=unseen; jn.classList.remove('hidden'); } } }
+      lastId = Math.max(lastId, r.last_id); addDaySeps(); if(near) toBottom(); else { unseen+=incoming; if(unseen){ jn.textContent=unseen; jn.classList.remove('hidden'); } } }
     document.querySelectorAll('[data-tick]:not(.read)').forEach(t=>{ if(+t.dataset.tick<=r.read_upto){ t.innerHTML=window.ICON_TICKS; t.classList.add('read'); } });
-    document.getElementById('typing').classList.toggle('hidden', !r.typing); const tw=document.getElementById('typing-what'), tt=r.typing_kind==='voice' ? 'записывает голосовое' : r.typing_kind==='circle' ? 'записывает кружок' : 'печатает'; if(tw.textContent!==tt) tw.textContent=tt;
-    const st=document.getElementById('chat-status'); if(r.online && !st.dataset.on){ st.dataset.on=1; st.innerHTML='<span style="color:var(--online)">в сети</span>'; }
-  }catch(e){}
+    const st=document.getElementById('chat-status');
+    if(st){
+      const tt=r.typing_kind==='voice' ? 'записывает голосовое…' : r.typing_kind==='circle' ? 'записывает кружок…' : 'печатает…';
+      if(!st.dataset.idle) st.dataset.idle=st.textContent;
+      if(r.status) st.dataset.idle=r.status;
+      st.textContent=r.typing?tt:st.dataset.idle;
+      st.classList.toggle('is-typing',!!r.typing);
+      st.classList.toggle('is-online',!!r.online&&!r.typing);
+      st.setAttribute('aria-live','polite');
+    }
+  }catch(e){}finally{pollBusy=false;}
 }
 // часто спрашиваем, пока идёт разговор; если минуту тихо — раз в 7,5 секунды, чтобы не грузить телефон и сеть
 let lastAct=Date.now(), tick=0; ['keydown','pointerdown','scroll'].forEach(ev=>addEventListener(ev,()=>{ lastAct=Date.now(); },{passive:true,capture:true}));
@@ -145,19 +154,24 @@ async function refreshMsg(id){ const r=await App.get(`/messages/fragment/${id}`)
 if(inp){
   try{ const d=localStorage.getItem(DKEY); if(d && !inp.value){ inp.value=d; setTimeout(()=>inp.dispatchEvent(new Event('input')),0); } }catch(e){}
   inp.addEventListener('input',()=>{ inp.style.height='auto'; inp.style.height=Math.min(inp.scrollHeight,140)+'px'; if(inp.value) typingPing(); try{ inp.value.trim()?localStorage.setItem(DKEY,inp.value):localStorage.removeItem(DKEY); }catch(e){} });
-  inp.addEventListener('keydown',e=>{ if(e.key==='Enter' && ((APP.prefs||{}).enter_to_send===false ? (e.ctrlKey||e.metaKey) : !e.shiftKey) && !document.querySelector('.suggest.open')){ e.preventDefault(); submit(); } if(e.key==='ArrowUp' && !inp.value){ const mine=[...box.querySelectorAll('.msg.mine')].pop(); if(mine) startEdit(mine.dataset.id, mine.dataset.raw); } });
+  inp.addEventListener('keydown',e=>{ if(!e.isComposing && e.key==='Enter' && ((APP.prefs||{}).enter_to_send===false ? (e.ctrlKey||e.metaKey) : !e.shiftKey) && !document.querySelector('.suggest.open')){ e.preventDefault(); submit(); } if(e.key==='ArrowUp' && !inp.value){ const mine=[...box.querySelectorAll('.msg.mine')].pop(); if(mine) startEdit(mine.dataset.id, mine.dataset.raw); } });
 }
 let lastTyping=0; function typingPing(kind){ const n=Date.now(); if(n-lastTyping>3000){ lastTyping=n; fetch(`/messages/typing/${OTHER}?kind=${kind||'text'}`,{method:'POST'}); } }
 window.chatTyping = typingPing;
+let textSending=false;
 async function submit(){
+  if(textSending) return;
   const text = inp.value.trim(); if(!text) return;
   if(editId){ await App.api(`/messages/${editId}/edit`,{content:text}); await refreshMsg(editId); cancelEdit(); return; }
-  inp.value=''; inp.style.height='auto'; inp.dispatchEvent(new Event('input')); try{ localStorage.removeItem(DKEY); }catch(e){}
-  await sendText(text);
+  textSending=true;
+  try{
+    const sent=await sendText(text);
+    if(sent && inp.value.trim()===text){ inp.value=''; inp.style.height='auto'; inp.dispatchEvent(new Event('input')); try{localStorage.removeItem(DKEY)}catch(e){} }
+  }finally{ textSending=false; }
 }
 window.sendText = async function(text){
   const extra = window._sendExtra || {}; window._sendExtra = null;
-  try{ const r=await App.api('/messages/send',Object.assign({receiver:OTHER, content:text, reply_to_id:replyTo, ttl:ttl}, extra)); if(r.scheduled) App.toast('Сообщение запланировано'); else if(extra.silent) App.toast('Отправлено без звука'); clearReply(); document.getElementById('emoji-panel').classList.add('hidden'); await poll(); toBottom(); }catch(e){}
+  try{ const r=await App.api('/messages/send',Object.assign({receiver:OTHER, content:text, reply_to_id:replyTo, ttl:ttl}, extra)); if(r.scheduled) App.toast('Сообщение запланировано'); else if(extra.silent) App.toast('Отправлено без звука'); clearReply(); document.getElementById('emoji-panel').classList.add('hidden'); await poll(); toBottom(); return true; }catch(e){ return false; }
 };
 // долгое нажатие на «Отправить» — без звука или по расписанию
 (function(){ const sb=document.querySelector('.cmp-send'), sm=document.getElementById('send-menu'); if(!sb||!sm) return; let t=0;

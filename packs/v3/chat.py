@@ -179,12 +179,12 @@ def ttt_rematch(game_id: int, request: Request, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------- карточки в переписке (слот message_extra)
 def card(msg, user):
     """HTML карточки опроса или игры внутри пузыря сообщения."""
-    from .stickers import NAMES, from_marker, url
+    from .stickers import NAMES, from_marker, url, display_name
     st = from_marker(msg.content)
     if st:
         from html import escape
         from services import i18n
-        label = escape(i18n.phrase(NAMES[st]), quote=True)
+        label = escape(display_name(st), quote=True)
         return Markup(f'<img class="v3-sticker" src="{url(st)}" alt="{label}" title="{label}" width="160" height="160" loading="lazy">')
     try:
         kind, oid = msg.content[5:-2].split(":", 1)

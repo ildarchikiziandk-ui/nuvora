@@ -59,8 +59,21 @@ async function poll(){ try{ const r=await (await fetch(`/api/groups/${GID}/messa
 let lastAct=Date.now(), tick=0; ['keydown','pointerdown','scroll'].forEach(ev=>addEventListener(ev,()=>{ lastAct=Date.now(); },{passive:true,capture:true}));
 setInterval(()=>{ tick++; if(document.hidden) return; if(Date.now()-lastAct>60000 && tick%3) return; const n=last; poll().then(()=>{ if(last!==n) lastAct=Date.now(); }); },3000);
 const f=document.getElementById('gform'), inp=document.getElementById('ginp');
-async function send(){ const fd=new FormData(f); const gf=document.getElementById('gfile').files[0]; if(!inp.value.trim() && !gf) return; f.reset(); if(gf && window.nvShrinkVideo){ const sm=await nvShrinkVideo(gf); if(sm!==gf) fd.set('file',sm); } inp.style.height='auto'; inp.dispatchEvent(new Event('input'));
-  try{ await App.api(`/groups/${GID}/send`,fd); await poll(); box.scrollTop=box.scrollHeight; }catch(e){} }
+let sending=false;
+async function send(){
+  if(sending) return;
+  const fd=new FormData(f), original=inp.value, gf=document.getElementById('gfile').files[0];
+  if(!original.trim() && !gf) return;
+  sending=true;
+  try{
+    if(gf && window.nvShrinkVideo){ const sm=await nvShrinkVideo(gf); if(sm!==gf)fd.set('file',sm); }
+    await App.api(`/groups/${GID}/send`,fd);
+    if(inp.value===original)inp.value='';
+    if(document.getElementById('gfile').files[0]===gf)document.getElementById('gfile').value='';
+    inp.style.height='auto'; inp.dispatchEvent(new Event('input'));
+    await poll();box.scrollTop=box.scrollHeight;
+  }catch(e){}finally{sending=false;}
+}
 f.addEventListener('submit',e=>{ e.preventDefault(); send(); });
 document.getElementById('gfile').addEventListener('change',send);
 window.chatComposer({root:f, input:inp, onText:()=>send(), onMedia: async (blob, kind, name)=>{ const fd=new FormData(); fd.append('file',blob,name); if(kind==='video') fd.append('circle','1'); try{ await App.api(`/groups/${GID}/send`,fd); await poll(); box.scrollTop=box.scrollHeight; }catch(e){} }});

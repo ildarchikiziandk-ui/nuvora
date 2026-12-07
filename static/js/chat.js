@@ -148,6 +148,7 @@
     let starting = false;
     async function start() {
       if (starting || (rec && rec.state === 'recording')) return;  // второе нажатие, пока система спрашивает доступ
+      if(!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia){App.toast('Запись недоступна в этом браузере',true);return;}
       starting = true;
       const kind = mode;
       try {
@@ -161,10 +162,13 @@
       const types = kind === 'video' ? ['video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
       const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
       chunks = []; cancelled = false;
+      try {
       rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
       rec.onstop = () => finish(kind, rec.mimeType || mime);
-      rec.start(250); t0 = Date.now(); navigator.vibrate?.(20);
+      rec.start(250);
+      }catch(error){stream?.getTracks().forEach(track=>track.stop());stream=null;stopCamera();rec=null;refresh();App.toast('Не удалось начать запись',true);return;}
+      t0 = Date.now(); navigator.vibrate?.(20);
       label.textContent = kind === 'video' ? 'Видеокружок' : 'Голосовое';
       panel.classList.remove('hidden');
       if (kind === 'video') circleBox.classList.remove('hidden');
