@@ -246,6 +246,16 @@ app.add_middleware(LangMiddleware)
 app.add_middleware(TextGZip, minimum_size=1200, compresslevel=5)
 
 @app.on_event("startup")
+def _start_post_translation_worker():
+    post_translation.start()
+
+
+@app.on_event("shutdown")
+def _stop_post_translation_worker():
+    post_translation.stop()
+
+
+@app.on_event("startup")
 async def _background_jobs():
     """Фоновые задачи (раз в 10 секунд): отложенные сообщения, напоминания; раз в час — дни рождения друзей."""
     import asyncio
@@ -339,13 +349,3 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.get("/healthz", response_class=PlainTextResponse)
 def healthz():
     return "ok"
-
-
-@app.on_event("startup")
-def _start_post_translation_worker():
-    post_translation.start()
-
-
-@app.on_event("shutdown")
-def _stop_post_translation_worker():
-    post_translation.stop()
