@@ -157,7 +157,7 @@
       {%- if cm and not as_channel %}<a class="post-comm" href="/c/{{ cm.slug }}">{{ community_avatar(cm, 18) }} {{ cm.name }}</a>{% endif %}
       {%- if user and user.id == main.user_id %}<textarea class="hidden" id="raw-{{ main.id }}">{{ main.content or "" }}</textarea>{% endif %}
       {%- if p.is_repost and p.original_comment %}
-        <div class="post-text">{{ p.original_comment|rich }}</div>
+        <div class="post-text" {% if translation_needed(p.original_comment) %}data-auto-post-id="{{ p.id }}"{% endif %}>{{ p.original_comment|rich }}</div>
         {%- if orig %}
         <a href="/post/{{ orig.id }}" class="quote" style="display:block;">
           <div class="row small mb">{{ avatar(orig.author, 22) }} <b>{{ orig.author.name or orig.author.username }}</b> <span class="muted">@{{ orig.author.username }} · {{ orig.created_at|ago }}</span></div>

@@ -1,0 +1,22 @@
+{
+  "packs": {
+    "nuvi": "Nuvi the Whale", "mur": "Mur the Cat", "kapi": "Kapi the Capybara",
+    "ping": "Ping the Penguin", "fox": "Fysya the Fox", "panda": "Bao the Panda",
+    "duck": "Quack the Duckling", "bear": "Topa the Bear"
+  },
+  "labels": {
+    "Привет!": "Hi!", "Спасибо": "Thanks", "Люблю": "Love you", "Ха-ха": "Ha-ha",
+    "Окей": "Okay", "Ура!": "Yay!", "Грущу": "Feeling sad", "Злюсь": "So angry",
+    "Вау!": "Wow!", "Сплю": "Sleeping", "Кофе?": "Coffee?", "Огонь": "On fire",
+    "Обнимаю": "Hugs", "Думаю…": "Thinking…", "Жду": "Waiting", "Пока!": "Bye!",
+    "Пшикалка": "Spray time", "Мяу!": "Meow!", "Мур-мур": "Purr-purr",
+    "Ну пожалуйста": "Pretty please", "Обиделся": "Feeling hurt", "Голодный": "Hungry",
+    "Ой всё": "Oh, whatever", "Хи-хи": "Hee-hee", "Спокойно": "Stay calm",
+    "Кайф": "Good vibes", "Норм": "All good", "Доброе утро": "Good morning",
+    "Спокойной ночи": "Goodnight", "Устал": "So tired", "Работаю": "Working",
+    "Пятница!": "Friday!", "Ну и ладно": "Never mind", "Ого": "Whoa!", "Ого!": "Whoa!",
+    "Ок": "OK", "Круто!": "Awesome!", "Холодно": "So cold", "Хей!": "Hey!",
+    "Хитро": "Sneaky", "Победа!": "Victory!", "Ладно": "Alright", "Лень…": "Feeling lazy…",
+    "Кря!": "Quack!", "Уиии!": "Wheee!", "Обидно": "That hurts", "Обнимашки": "Big hugs"
+  }
+}

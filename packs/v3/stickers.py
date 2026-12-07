@@ -1,7 +1,10 @@
 """Наборы стикеров: «Кит Нуви», «Кот Мур», «Капибара Капи», «Пингвин Пинг», «Лиса Фыся», «Панда Бао», «Утёнок Кря», «Мишка Топа». Картинки лежат в static/stickers/<набор>
 (встроены в приложение, не занимают место на сервере). В сообщении стикер — метка [[v3:st:имя]].
 Картинки рисуют tools/stickers_gen.py, tools/stickers_more.py и tools/stickers_new.py. Наборы можно выключать в админ-панели."""
+import json
+from pathlib import Path
 from fastapi.responses import JSONResponse
+from services import i18n
 
 from . import site
 from .common import router
@@ -44,8 +47,16 @@ NAMES = {k: n for _, _, items in PACKS for k, n in items}
 PACK_OF = {k: pid for pid, _, items in PACKS for k, _ in items}
 
 
+ENGLISH = json.loads((Path(__file__).resolve().parents[2] / "i18n/stickers_en.json").read_text())
+EN_IDS = {"en-" + name: name for name in NAMES}
+NAMES.update({key: ENGLISH["labels"][NAMES[original]] for key, original in EN_IDS.items()})
+PACK_OF.update({key: PACK_OF[original] for key, original in EN_IDS.items()})
+
+
 def url(name):
-    return f"/static/stickers/{PACK_OF[name]}/{name}.webp"  # без версии: встроены в приложение (services/assets.STABLE)
+    if name in EN_IDS:
+        return f"/static/stickers/en/{PACK_OF[name]}/{EN_IDS[name]}.webp"
+    return f"/static/stickers/{PACK_OF[name]}/{name}.webp"
 
 
 def from_marker(content):
@@ -70,9 +81,14 @@ def allowed_text(content):
 
 
 def picker():
-    return [{"id": pid, "title": title, "stickers": [{"id": k, "name": n, "url": url(k)} for k, n in items]} for pid, title, items in enabled_packs()]
+    english = i18n.current() == "en"
+    return [{"id": pid, "title": ENGLISH["packs"][pid] if english else i18n.phrase(title),
+             "stickers": [{"id": "en-" + k if english else k,
+                           "name": ENGLISH["labels"][n] if english else i18n.phrase(n),
+                           "url": url("en-" + k if english else k)} for k, n in items]}
+            for pid, title, items in enabled_packs()]
 
 
 @router.get("/v3/stickers")
 def stickers_list():
-    return JSONResponse({"ok": True, "packs": picker()}, headers={"Cache-Control": "private, max-age=300"})
+    return JSONResponse({"ok": True, "packs": picker()}, headers={"Cache-Control": "private, no-store", "Vary": "Cookie, Accept-Language"})

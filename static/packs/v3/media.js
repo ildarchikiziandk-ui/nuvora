@@ -57,11 +57,12 @@
 /* Стикеры: панель над полем ввода с вкладками наборов, по нажатию — отправка */
 (function () {
   'use strict';
-  let packs = null, panel = null, tab = 0;
+  let packs = null, panel = null, tab = 0, packLanguage = null;
   try { tab = +localStorage.getItem('st-tab') || 0; } catch (e) {}
   async function load() {
-    if (packs) return packs;
-    try { packs = (await (await fetch('/v3/stickers', { headers: { 'X-Requested-With': 'fetch' } })).json()).packs || []; } catch (e) { packs = []; }
+    const language = document.documentElement.lang;
+    if (packs && packLanguage === language) return packs;
+    try { packs = (await (await fetch('/v3/stickers', { cache: 'no-store', headers: { 'X-Requested-With': 'fetch' } })).json()).packs || []; packLanguage = language; } catch (e) { packs = []; }
     return packs;
   }
   async function send(btn, id) {

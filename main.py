@@ -18,6 +18,8 @@ from routers import (admin, api, auth_routes, chatx, explore, extras, features, 
 
 import packs  # noqa: E402  модули Nuvora 3.0: таблицы, маршруты, иконки, настройки
 packs.load()
+from services import post_translation
+post_translation.install_hooks()
 migrations.run()
 
 from services import icons as _icons  # noqa: E402
@@ -337,3 +339,13 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.get("/healthz", response_class=PlainTextResponse)
 def healthz():
     return "ok"
+
+
+@app.on_event("startup")
+def _start_post_translation_worker():
+    post_translation.start()
+
+
+@app.on_event("shutdown")
+def _stop_post_translation_worker():
+    post_translation.stop()

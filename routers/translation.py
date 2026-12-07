@@ -35,8 +35,6 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
         return error("Войдите, чтобы переводить текст.", 401)
     if not provider.is_local() and not payload.external_consent:
         return error("Подтвердите отправку выбранного текста переводчику.", 400)
-    if not ratelimit.hit(f"translation:{user.id}", 20, 60):
-        return error("Слишком много запросов. Попробуйте позже.", 429)
     original = service.readable(db, user, payload.kind, payload.object_id)
     if not original:
         return error("Материал недоступен.", 404)
@@ -48,11 +46,45 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
         return JSONResponse({"ok": True, "translation": text, "target": payload.target,
                              "skipped": True, "reason": "same_language"},
                             headers={"Cache-Control": "private, no-store"})
+    if payload.kind == "post" and provider.is_local():
+        from services import post_translation as stored
+        detected = service.detected_language(text)
+        source_hint = payload.source if payload.source and payload.source != detected else ''
+        row = stored.get(db, payload.object_id, text, payload.target, source_hint)
+        if row and row.status == 'ready':
+            return JSONResponse({"ok": True, "translation": row.translation,
+                                 "translation_html": service.rendered_translation(row.translation),
+                                 "target": payload.target, "provider": provider.label(), "cached": True},
+                                headers={"Cache-Control": "private, no-store"})
+        if row and row.status == 'same':
+            return JSONResponse({"ok": True, "translation": text, "target": payload.target, "skipped": True},
+                                headers={"Cache-Control": "private, no-store"})
+        # Preserve a still-valid translation from the previous temporary cache.
+        previous = service.cache_get(db, service.revision(payload.kind, payload.object_id, text, payload.target, payload.source)) if public else None
+        if not provider.configured():
+            return error("Переводчик ещё не подключён.", 503)
+        if not row:
+            if not ratelimit.hit(f"translation:{user.id}", 20, 60):
+                return error("Слишком много запросов. Попробуйте позже.", 429)
+            row_key = stored.enqueue(db, payload.object_id, text, payload.target, source_hint, requested=True)
+            row = db.get(stored.PostTranslation, row_key)
+        if previous is not None:
+            row.translation, row.status = previous, 'ready'
+            db.commit()
+            return JSONResponse({"ok": True, "translation": previous,
+                                 "translation_html": service.rendered_translation(previous),
+                                 "target": payload.target, "cached": True, "provider": provider.label()},
+                                headers={"Cache-Control": "private, no-store"})
+        db.commit()
+        return JSONResponse({"ok": True, "pending": True, "target": payload.target, "retry_after": 10},
+                            status_code=202, headers={"Cache-Control": "private, no-store"})
     key = service.revision(payload.kind, payload.object_id, text, payload.target, payload.source)
     cached = service.cache_get(db, key) if public else None
     if cached is not None:
         return JSONResponse({"ok": True, "translation": cached, "translation_html": service.rendered_translation(cached), "target": payload.target, "provider": provider.label(), "cached": True},
                             headers={"Cache-Control": "private, no-store"})
+    if not ratelimit.hit(f"translation:{user.id}", 20, 60):
+        return error("Слишком много запросов. Попробуйте позже.", 429)
     try:
         if not provider.configured():
             return error("Переводчик ещё не подключён.", 503)

@@ -50,7 +50,7 @@ def readable(db, user, kind, object_id):
         obj = db.get(models.Post, object_id)
         if not social.can_view_post(db, user, obj):
             return None
-        return obj.content or "", bool(social.can_view_post(db, None, obj))
+        return obj.content or obj.original_comment or "", bool(social.can_view_post(db, None, obj))
     if kind == "message":
         from routers.messages import visible_to, special_kind
         obj = db.get(models.Message, object_id)

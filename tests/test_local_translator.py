@@ -112,6 +112,11 @@ def test_local_content_does_not_require_external_consent(alice, monkeypatch):
     mock_provider(monkeypatch, 'Сәлем')
     pid = post(alice)
     response = request(alice, 'post', pid, external_consent=False)
+    assert response.status_code == 202 and response.json()['pending']
+    from services import post_translation
+    while post_translation.run_one():
+        pass
+    response = request(alice, 'post', pid, external_consent=False)
     assert response.status_code == 200
     assert response.json()['provider'] == 'Локальный переводчик Nuvora'
     assert alice.get('/translate/info').json()['local'] is True

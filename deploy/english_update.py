@@ -65,6 +65,12 @@ for _name in (
 ):
     BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ("e6df601",)) + ("e6df601",)))
 
+for _name in ("packs/v3/stickers.py", "packs/v3/chat.py", "static/packs/v3/media.js"):
+    BASES[_name] = ("bea92df",)
+
+for _name in ("main.py", "routers/translation.py", "static/js/translation.js", "services/content_translation.py", "templates/partials/macros.html"):
+    BASES[_name] += ("bea92df",)
+
 # Some server templates are one long line. Change only known asset URLs,
 # preserving language, styling and other server-only markup byte for byte.
 PATH_ONLY_UPDATES = {
@@ -142,6 +148,103 @@ BRAND_ASSETS = (
 )
 
 
+EXTRA_FILES = (
+    'services/post_translation.py',
+    'i18n/stickers_en.json',
+    'static/stickers/en/nuvi/privet.webp',
+    'static/stickers/en/nuvi/spasibo.webp',
+    'static/stickers/en/nuvi/lyublyu.webp',
+    'static/stickers/en/nuvi/haha.webp',
+    'static/stickers/en/nuvi/ok.webp',
+    'static/stickers/en/nuvi/ura.webp',
+    'static/stickers/en/nuvi/grust.webp',
+    'static/stickers/en/nuvi/zlyus.webp',
+    'static/stickers/en/nuvi/vau.webp',
+    'static/stickers/en/nuvi/splyu.webp',
+    'static/stickers/en/nuvi/kofe.webp',
+    'static/stickers/en/nuvi/ogon.webp',
+    'static/stickers/en/nuvi/obnimayu.webp',
+    'static/stickers/en/nuvi/dumayu.webp',
+    'static/stickers/en/nuvi/zhdu.webp',
+    'static/stickers/en/nuvi/poka.webp',
+    'static/stickers/en/nuvi/pshikalka.webp',
+    'static/stickers/en/mur/mur-myau.webp',
+    'static/stickers/en/mur/mur-murmur.webp',
+    'static/stickers/en/mur/mur-spasibo.webp',
+    'static/stickers/en/mur/mur-pozhaluysta.webp',
+    'static/stickers/en/mur/mur-obidelsya.webp',
+    'static/stickers/en/mur/mur-golodny.webp',
+    'static/stickers/en/mur/mur-oy-vsyo.webp',
+    'static/stickers/en/mur/mur-lyublyu.webp',
+    'static/stickers/en/mur/mur-hihi.webp',
+    'static/stickers/en/mur/mur-splyu.webp',
+    'static/stickers/en/mur/mur-zhdu.webp',
+    'static/stickers/en/mur/mur-poka.webp',
+    'static/stickers/en/kapi/kapi-spokoyno.webp',
+    'static/stickers/en/kapi/kapi-kayf.webp',
+    'static/stickers/en/kapi/kapi-norm.webp',
+    'static/stickers/en/kapi/kapi-utro.webp',
+    'static/stickers/en/kapi/kapi-noch.webp',
+    'static/stickers/en/kapi/kapi-ustal.webp',
+    'static/stickers/en/kapi/kapi-rabotayu.webp',
+    'static/stickers/en/kapi/kapi-pyatnica.webp',
+    'static/stickers/en/kapi/kapi-nu-i-ladno.webp',
+    'static/stickers/en/kapi/kapi-obnimayu.webp',
+    'static/stickers/en/kapi/kapi-ogo.webp',
+    'static/stickers/en/kapi/kapi-ok.webp',
+    'static/stickers/en/ping/ping-privet.webp',
+    'static/stickers/en/ping/ping-spasibo.webp',
+    'static/stickers/en/ping/ping-lyublyu.webp',
+    'static/stickers/en/ping/ping-haha.webp',
+    'static/stickers/en/ping/ping-ok.webp',
+    'static/stickers/en/ping/ping-kruto.webp',
+    'static/stickers/en/ping/ping-grust.webp',
+    'static/stickers/en/ping/ping-vau.webp',
+    'static/stickers/en/ping/ping-holodno.webp',
+    'static/stickers/en/ping/ping-obnimayu.webp',
+    'static/stickers/en/fox/fox-hey.webp',
+    'static/stickers/en/fox/fox-spasibo.webp',
+    'static/stickers/en/fox/fox-lyublyu.webp',
+    'static/stickers/en/fox/fox-haha.webp',
+    'static/stickers/en/fox/fox-hitro.webp',
+    'static/stickers/en/fox/fox-pobeda.webp',
+    'static/stickers/en/fox/fox-grust.webp',
+    'static/stickers/en/fox/fox-vau.webp',
+    'static/stickers/en/fox/fox-splyu.webp',
+    'static/stickers/en/fox/fox-obnimayu.webp',
+    'static/stickers/en/panda/panda-privet.webp',
+    'static/stickers/en/panda/panda-spasibo.webp',
+    'static/stickers/en/panda/panda-lyublyu.webp',
+    'static/stickers/en/panda/panda-haha.webp',
+    'static/stickers/en/panda/panda-ladno.webp',
+    'static/stickers/en/panda/panda-ura.webp',
+    'static/stickers/en/panda/panda-grust.webp',
+    'static/stickers/en/panda/panda-vau.webp',
+    'static/stickers/en/panda/panda-len.webp',
+    'static/stickers/en/panda/panda-obnimayu.webp',
+    'static/stickers/en/duck/duck-krya.webp',
+    'static/stickers/en/duck/duck-spasibo.webp',
+    'static/stickers/en/duck/duck-lyublyu.webp',
+    'static/stickers/en/duck/duck-haha.webp',
+    'static/stickers/en/duck/duck-ok.webp',
+    'static/stickers/en/duck/duck-uii.webp',
+    'static/stickers/en/duck/duck-grust.webp',
+    'static/stickers/en/duck/duck-vau.webp',
+    'static/stickers/en/duck/duck-splyu.webp',
+    'static/stickers/en/duck/duck-obnimayu.webp',
+    'static/stickers/en/bear/bear-privet.webp',
+    'static/stickers/en/bear/bear-spasibo.webp',
+    'static/stickers/en/bear/bear-lyublyu.webp',
+    'static/stickers/en/bear/bear-haha.webp',
+    'static/stickers/en/bear/bear-norm.webp',
+    'static/stickers/en/bear/bear-ura.webp',
+    'static/stickers/en/bear/bear-obidno.webp',
+    'static/stickers/en/bear/bear-vau.webp',
+    'static/stickers/en/bear/bear-splyu.webp',
+    'static/stickers/en/bear/bear-obnimashki.webp',
+)
+
+
 def git(app, *args):
     return subprocess.check_output(["git", "-C", str(app), *args])
 
@@ -215,9 +318,13 @@ def prepare(app, revision):
             if content != current.read_bytes():
                 changes[name] = content
 
-    for name in BRAND_ASSETS:
+    for name in BRAND_ASSETS + EXTRA_FILES:
         desired = git(app, "show", f"{revision}:{name}")
         path = app / name
+        if name.endswith('.py'):
+            ast.parse(desired, filename=name)
+            if path.exists() and path.read_bytes() != desired:
+                raise RuntimeError(f"Existing custom module in {name}. No live files changed.")
         if not path.exists() or path.read_bytes() != desired:
             changes[name] = desired
 
@@ -242,7 +349,7 @@ def check_service():
 
 def install(app, changes):
     backup = BACKUP_ROOT / ("nuvora-english-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
-    backup.mkdir()
+    backup.mkdir(mode=0o700)
     missing = [name for name in changes if not (app / name).exists()]
     (backup / "new_files.json").write_text(json.dumps(missing))
     for name in changes:
@@ -251,6 +358,13 @@ def install(app, changes):
         destination = backup / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(app / name, destination)
+    database_file = app / "quant.db"
+    if database_file.is_file():
+        import sqlite3
+        with sqlite3.connect("file:" + str(database_file) + "?mode=ro", uri=True) as source:
+            with sqlite3.connect(backup / "quant.db") as destination:
+                source.backup(destination)
+        os.chmod(backup / "quant.db", 0o600)
     print("Backup:", backup, flush=True)
     subprocess.run(["systemctl", "stop", "nuvora"], check=True)
     try:
@@ -279,7 +393,7 @@ def install(app, changes):
         subprocess.run(["systemctl", "start", "nuvora"], check=False)
         print("Previous files restored. Backup:", backup)
         raise
-    print("\nEnglish interface installed. Verify it as a guest and signed-in member.")
+    print("\nNuvora update installed. Verify English stickers and saved post translations.")
 
 
 def main():

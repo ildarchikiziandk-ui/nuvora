@@ -52,6 +52,7 @@ def release(tmp_path, monkeypatch):
     partial = commit(app, PARTIAL)
     target = commit(app, NEW)
     monkeypatch.setattr(english_update, "BRAND_ASSETS", ())
+    monkeypatch.setattr(english_update, "EXTRA_FILES", ())
     monkeypatch.setattr(english_update, "BASES", {"services/i18n.py": (old, partial)})
     return app, target
 
@@ -137,3 +138,20 @@ def test_path_update_preserves_changed_single_line_search_template(release, monk
     with pytest.raises(RuntimeError, match='Unexpected changes beyond'):
         english_update.prepare(app, unexpected)
     assert path.read_bytes() == local
+
+
+def test_install_backs_up_sqlite_database(tmp_path, monkeypatch):
+    import sqlite3
+    app=tmp_path/'site';app.mkdir()
+    with sqlite3.connect(app/'quant.db') as db:
+        db.execute('CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT)')
+        db.execute('INSERT INTO records VALUES (1, ?)', ('existing data',))
+    (app/'old.txt').write_bytes(b'old')
+    monkeypatch.setattr(english_update,'BACKUP_ROOT',tmp_path)
+    monkeypatch.setattr(english_update.subprocess,'run',lambda *args,**kw: None)
+    monkeypatch.setattr(english_update,'check_service',lambda:None)
+    english_update.install(app,{'old.txt':b'new'})
+    backup=next(tmp_path.glob('nuvora-english-*'))
+    with sqlite3.connect(backup/'quant.db') as db:
+        assert db.execute('SELECT value FROM records').fetchone()==('existing data',)
+    assert (app/'old.txt').read_bytes()==b'new'
