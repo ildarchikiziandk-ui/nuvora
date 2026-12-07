@@ -61,6 +61,7 @@ for _name in (
     'templates/packs/v3/mar8.html',
     'templates/packs/v3/mom_day.html',
     'templates/partials/next_chapter.html',
+    'templates/partials/macros.html',
 ):
     BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ("e6df601",)) + ("e6df601",)))
 
