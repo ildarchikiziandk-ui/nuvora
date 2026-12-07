@@ -102,6 +102,9 @@ def _js_src(path):
     return f"/static/{path}" if lang == "ru" else f"/i18n/{lang}/static/{path}"
 
 
+from services.content_translation import translation_needed
+env.globals["translation_needed"] = translation_needed
+
 env.globals.update(js_src=_js_src, ui_lang=i18n.current, html_lang=lambda: i18n.HTML_LANG[i18n.current()], ui_langs=i18n.available(),
                    tr=lambda s: Markup(i18n.phrase(s)) if isinstance(s, Markup) else i18n.phrase(s))
 

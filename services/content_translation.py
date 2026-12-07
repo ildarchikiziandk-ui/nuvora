@@ -1,11 +1,43 @@
 """Перевод только выбранного доступного объекта. Бюджет резервируется до HTTP."""
 import hashlib
+import re
+import threading
+from functools import lru_cache
 from datetime import datetime, timedelta
 
 from sqlalchemy import update
 from database import SessionLocal
 import models
 from services import social, translation_provider as provider
+
+
+# One classifier per worker; no text is stored in a detection cache.
+_DETECTION_LOCK = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _identifier():
+    from langid.langid import LanguageIdentifier, model
+    identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
+    identifier.set_languages(["ru", "en", "kk", "be", "de", "fr", "es", "it", "pt", "pl", "nl", "sv", "fi", "da"])
+    return identifier
+
+
+def detected_language(text):
+    cleaned = re.sub(r"https?://\S+|@[\w.]+", " ", text or "")
+    # Very short greetings lack enough evidence for statistical identification.
+    if " ".join(re.findall(r"[а-яё]+", cleaned.lower())) in {"как дела", "как ты", "норм", "ага", "угу", "да", "нет", "окей"} and not re.search(r"[a-zA-ZіІўЎәӘғҒқҚңҢөӨұҰүҮһҺ]", cleaned):
+        return "ru"
+    if not any(char.isalpha() for char in cleaned):
+        return None
+    with _DETECTION_LOCK:
+        return _identifier().classify(cleaned)[0]
+
+
+def translation_needed(text, target=None):
+    from services import i18n
+    language = detected_language(text)
+    return bool(language and language != (target or i18n.current()))
 
 
 class QuotaExceeded(Exception):

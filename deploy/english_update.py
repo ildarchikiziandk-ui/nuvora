@@ -23,6 +23,9 @@ for _name in (
     "templates/packs/v3/unity_day.html",
 ):
     BASES[_name] = ("7bd7d41",)
+for _name in ("services/content_translation.py", "routers/translation.py", "templates/partials/messages.html", "templates/partials/group_messages.html", "templates/partials/macros.html", "requirements.txt"):
+    BASES[_name] = ("8339f06",)
+BASES["deps.py"] = ("8339f06", "7bd7d41")
 BASES["packs/v3/calls.py"] = ("00ce047",)
 BASES["services/i18n.py"] = ("7bd7d41", "3b800b6")
 
@@ -150,6 +153,7 @@ def main():
         return
     if os.geteuid() != 0:
         raise SystemExit("Run as root.")
+    subprocess.run([str(APP / "venv/bin/python"), "-m", "pip", "install", "langid==1.1.6"], check=True)
     install(APP, changes)
 
 

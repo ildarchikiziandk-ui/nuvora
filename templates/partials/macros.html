@@ -109,7 +109,7 @@
 {%- if p.mood or p.location %}<div class="post-sub tiny muted">{% if p.mood and mood_by.get(p.mood) %}{% set m = mood_by[p.mood] %}{{ emo(m[1]) }} чувствует себя {{ m[2] }}{% endif %}{% if p.mood and p.location %} · {% endif %}{% if p.location %}{{ icon("map", "i in") }} {{ p.location }}{% endif %}</div>{% endif %}
 {%- if p.content_warning %}<div class="cw-wrap" data-cw><button type="button" class="cw-btn" data-cw-open>{{ icon("alert", "i in") }} {{ p.content_warning }} <span>— показать</span></button><div class="cw-body">{% endif %}
 {%- if p.content %}
-<div class="post-text {% if p.is_long and not full %}clamp{% endif %}{% if p.bg %} bg-text bg-{{ p.bg }}{% endif %}" id="text-{{ p.id }}" data-auto-post-id="{{ p.id }}">{{ p.content|rich }}</div>
+<div class="post-text {% if p.is_long and not full %}clamp{% endif %}{% if p.bg %} bg-text bg-{{ p.bg }}{% endif %}" id="text-{{ p.id }}" {% if translation_needed(p.content) %}data-auto-post-id="{{ p.id }}"{% endif %}>{{ p.content|rich }}</div>
 {%- if p.is_long and not full %}<button class="read-more" data-act="expand" data-id="{{ p.id }}">Читать полностью · ~{{ reading_minutes(p.content) }} мин</button>{% endif %}
 {%- endif %}
 {%- if p.poll %}{{ poll_block(p, user, st) }}{% endif %}
@@ -229,7 +229,7 @@
 
 {# меню «⋯» поста: отдаётся по запросу /post/<id>/menu #}
 {% macro post_menu(p, main, user, can_mod=false) -%}
-            {% if user and main.content %}<button type="button" data-translate-kind="post" data-translate-id="{{ main.id }}">{{ icon("globe", "i in") }} Перевести</button>{% endif %}
+            {% if user and main.content and translation_needed(main.content) %}<button type="button" data-translate-kind="post" data-translate-id="{{ main.id }}">{{ icon("globe", "i in") }} Перевести</button>{% endif %}
             <button data-act="copy" data-id="{{ main.id }}">{{ icon("link") }} Копировать ссылку</button>
             {%- if main.content %}<button data-act="copy-text" data-id="{{ main.id }}">{{ icon("clipboard", "i in") }} Копировать текст</button>{% endif %}
             <a href="https://t.me/share/url?url={{ (site_url ~ '/post/' ~ main.id ~ ('?from=' ~ user.username if user else ''))|urlencode }}" target="_blank" rel="noopener">{{ icon("plane", "i in") }} В Telegram</a>

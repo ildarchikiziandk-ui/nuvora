@@ -57,7 +57,7 @@ class Engine:
         return lead + output + tail
 
     def translate(self, text, target, source=None, deadline=None):
-        source = source or (self.identifier.classify(text)[0] if getattr(self,'architecture','m2m100')!='madlad400' else None)
+        source = source or self.identifier.classify(text)[0]
         if source == target:
             return text
         if getattr(self,'architecture','m2m100')!='madlad400':self.tokenizer.src_lang=source

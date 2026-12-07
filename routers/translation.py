@@ -44,6 +44,10 @@ async def translate_content(payload: TranslationRequest, request: Request, db: S
     user_id = user.id
     if not text.strip() or len(text) > 15000:
         return error("Для перевода нужен текст длиной до 15 000 символов.", 400)
+    if payload.source == payload.target or not service.translation_needed(text, payload.target):
+        return JSONResponse({"ok": True, "translation": text, "target": payload.target,
+                             "skipped": True, "reason": "same_language"},
+                            headers={"Cache-Control": "private, no-store"})
     key = service.revision(payload.kind, payload.object_id, text, payload.target, payload.source)
     cached = service.cache_get(db, key) if public else None
     if cached is not None:

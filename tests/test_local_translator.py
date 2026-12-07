@@ -119,3 +119,11 @@ def test_local_content_does_not_require_external_consent(alice, monkeypatch):
     assert local != content.revision('post', pid, 'Привет', 'kk', 'en')
     monkeypatch.setattr(provider, 'settings', lambda: original)
     assert local != content.revision('post', pid, 'Привет', 'kk')
+
+
+def test_madlad_detects_same_language_before_inference():
+    engine = Engine.__new__(Engine)
+    engine.architecture = 'madlad400'
+    engine.identifier = type('Identifier', (), {'classify': lambda self, text: ('ru', 1.0)})()
+    engine.phrase = lambda *args: pytest.fail('Same-language text must not reach inference')
+    assert engine.translate('Привет!', 'ru') == 'Привет!'

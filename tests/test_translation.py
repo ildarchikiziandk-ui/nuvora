@@ -243,3 +243,49 @@ def test_session_revoked_during_provider_call(alice, monkeypatch):
         return "Не показывать"
     monkeypatch.setattr(TP, "translate_one", revoked)
     assert request(alice, "post", pid).status_code == 401
+
+
+@pytest.mark.parametrize('text', ['Привет, мир!', 'Норм', 'Как дела?', 'Да', 'Спасибо', 'Сегодня отличная погода и я иду гулять.', '123 😂'])
+def test_same_language_posts_skip_provider_cache_and_quota(alice, monkeypatch, text):
+    configured(monkeypatch)
+    calls = mock_provider(monkeypatch)
+    monkeypatch.setattr(CT, 'reserve', lambda *args: pytest.fail('Same language must not consume quota'))
+    monkeypatch.setattr(CT, 'cache_get', lambda *args: pytest.fail('Old translations must not override original'))
+    monkeypatch.setattr(TP, 'is_local', lambda: True)
+    pid = post(alice, text)
+    result = request(alice, 'post', pid, target='ru').json()
+    assert result['ok'] and result['skipped'] and result['translation'] == text
+    assert calls == []
+    page = alice.get(f'/post/{pid}').text
+    assert f'data-translate-id="{pid}"' not in page
+    assert f'data-auto-post-id="{pid}"' not in page
+
+
+@pytest.mark.parametrize('kind', ['message', 'group_message'])
+def test_same_language_chat_skips_provider(alice, monkeypatch, kind):
+    monkeypatch.setattr(TP, 'is_local', lambda: True)
+    monkeypatch.setattr(CT, 'readable', lambda *args: ('Привет! Как дела?', False))
+    calls = mock_provider(monkeypatch)
+    result = request(alice, kind, 1, target='ru').json()
+    assert result['ok'] and result['skipped']
+    assert result['translation'] == 'Привет! Как дела?'
+    assert calls == []
+
+
+def test_english_still_translates_into_russian(alice, monkeypatch):
+    configured(monkeypatch)
+    calls = mock_provider(monkeypatch, 'Привет, как дела?')
+    pid = post(alice, 'Hello, how are you?')
+    result = request(alice, 'post', pid, target='ru').json()
+    assert result['ok'] and result['translation'] == 'Привет, как дела?'
+    assert len(calls) == 1
+    assert CT.translation_needed('Добры дзень, як справы?', 'ru')
+    assert CT.translation_needed('Сәлем! Қалың қалай?', 'ru')
+
+
+def test_russian_chat_hides_translate_but_english_chat_shows_it(alice, bob):
+    alice.post('/messages/send', json={'receiver': 'bob', 'content': 'Привет! Как дела?'}, headers=J)
+    page = alice.get('/messages/bob').text
+    assert 'data-translate-kind="message"' not in page
+    alice.post('/messages/send', json={'receiver': 'bob', 'content': 'Hello, how are you?'}, headers=J)
+    assert 'data-translate-kind="message"' in alice.get('/messages/bob').text
