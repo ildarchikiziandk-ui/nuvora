@@ -65,6 +65,52 @@ for _name in (
 ):
     BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ("e6df601",)) + ("e6df601",)))
 
+# Some server templates are one long line. Change only known asset URLs,
+# preserving language, styling and other server-only markup byte for byte.
+PATH_ONLY_UPDATES = {
+    'static/errors/502.html': ("e6df601", (
+        (b'/static/brand/logo-180.png', b'/static/brand/nuvora-icon-180.png'),
+    )),
+    'templates/bare.html': ("e6df601", (
+        (b'/static/brand/logo-180.png', b'/static/brand/nuvora-icon-180.png'),
+    )),
+    'templates/connection_check.html': ("e6df601", (
+        (b'/static/icon-512.png', b'/static/brand/nuvora-icon-512.png'),
+    )),
+    'templates/discover/layout.html': ("e6df601", (
+        (b'/static/favicon.png', b'/static/brand/nuvora-icon-64.png'),
+    )),
+    'templates/discover/search.html': ("e6df601", (
+        (b'/static/brand/logo-mark-warm.png', b'/static/brand/nuvora.svg'),
+    )),
+    'templates/home.html': ("e6df601", (
+        (b'/static/brand/logo-180.png', b'/static/brand/nuvora-icon-180.png'),
+    )),
+    'templates/lanka/base.html': ("e6df601", (
+        (b'/static/icon-192.png', b'/static/brand/nuvora-icon-192.png'),
+    )),
+    'templates/offline.html': ("e6df601", (
+        (b'/static/brand/logo-180.png', b'/static/brand/nuvora-icon-180.png'),
+    )),
+    'templates/packs/v3/app_install.html': ("e6df601", (
+        (b'/static/brand/logo-180.png', b'/static/brand/nuvora-icon-180.png'),
+    )),
+    'templates/packs/v3/dayyot.html': ("e6df601", (
+        (b'/static/favicon.png', b'/static/brand/nuvora-icon-64.png'),
+        (b'/static/brand/logo-180.png', b'/static/brand/nuvora-icon-180.png'),
+    )),
+    'templates/packs/v3/mar8.html': ("e6df601", (
+        (b'/static/brand/logo-mark-warm.png', b'/static/brand/nuvora.svg'),
+    )),
+    'templates/packs/v3/mom_day.html': ("e6df601", (
+        (b'/static/brand/season/logo-mom.png', b'/static/brand/nuvora.svg'),
+    )),
+    'templates/partials/next_chapter.html': ("e6df601", (
+        (b'/static/brand/logo-mark-warm.png', b'/static/brand/nuvora.svg'),
+    )),
+}
+
+
 BRAND_ASSETS = (
     'static/brand/logo-1024.png',
     'static/brand/logo-180.png',
@@ -109,6 +155,24 @@ def prepare(app, revision):
             current = app / name
             if not current.is_file():
                 raise RuntimeError(f"Missing file: {name}. No live files changed.")
+            if name in PATH_ONLY_UPDATES:
+                base, replacements = PATH_ONLY_UPDATES[name]
+                baseline = git(app, "show", f"{base}:{name}")
+                desired = git(app, "show", f"{revision}:{name}")
+                expected = baseline
+                for old, new in replacements:
+                    expected = expected.replace(old, new)
+                if expected != desired:
+                    raise RuntimeError(f"Unexpected changes beyond the asset URL in {name}. No live files changed.")
+                original = current.read_bytes()
+                if not any(old in original or new in original for old, new in replacements):
+                    raise RuntimeError(f"Unknown brand asset URL in {name}. No live files changed.")
+                content = original
+                for old, new in replacements:
+                    content = content.replace(old, new)
+                if content != original:
+                    changes[name] = content
+                continue
             copied = stage / name
             copied.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(current, copied)

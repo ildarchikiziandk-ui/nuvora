@@ -100,3 +100,40 @@ def test_install_restores_existing_and_removes_new_assets_on_failed_health(tmp_p
         english_update.install(app, {'old.png': b'new-logo', 'static/brand/new.png': b'new-icon'})
     assert (app / 'old.png').read_bytes() == b'old-logo'
     assert not (app / 'static/brand/new.png').exists()
+
+
+@pytest.mark.parametrize('installed', [False, True])
+def test_path_update_preserves_changed_single_line_search_template(release, monkeypatch, installed):
+    app, _ = release
+    name = 'templates/discover/layout.html'
+    old = b'/static/favicon.png'
+    new = b'/static/brand/nuvora-icon-64.png'
+    baseline = b'<html lang="ru"><link rel="icon" href="' + old + b'"><body>Search</body></html>\n'
+    path = app / name
+    path.parent.mkdir(parents=True)
+    path.write_bytes(baseline)
+    base = commit(app, NEW)
+    path.write_bytes(baseline.replace(old, new))
+    target = commit(app, NEW)
+    monkeypatch.setattr(english_update, 'BASES', {name: (base,)})
+    monkeypatch.setattr(english_update, 'PATH_ONLY_UPDATES', {name: (base, ((old, new),))})
+    local = baseline.replace(b'lang="ru"', b'lang="{{ html_lang() }}"').replace(b'</body>', b'<aside>Server-only</aside></body>')
+    if installed:
+        local = local.replace(old, new)
+    path.write_bytes(local)
+    changes = english_update.prepare(app, target)
+    assert path.read_bytes() == local
+    assert changes.get(name, local) == local.replace(old, new)
+    for file, content in changes.items():
+        (app / file).write_bytes(content)
+    assert english_update.prepare(app, target) == {}
+    path.write_bytes(local.replace(new if installed else old, b'/private/custom-icon.png'))
+    with pytest.raises(RuntimeError, match='Unknown brand asset URL'):
+        english_update.prepare(app, target)
+    path.write_bytes(local)
+    path.write_bytes(baseline.replace(old, new) + b'Unexpected upstream template change')
+    unexpected = commit(app, NEW)
+    path.write_bytes(local)
+    with pytest.raises(RuntimeError, match='Unexpected changes beyond'):
+        english_update.prepare(app, unexpected)
+    assert path.read_bytes() == local
