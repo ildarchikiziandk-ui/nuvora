@@ -10,7 +10,7 @@
   $$('[data-notif-action]').forEach(button => button.addEventListener('click', async () => {
     const ids = $$('[data-notif-id]:checked').map(x => Number(x.dataset.notifId));
     if (!ids.length) { notify('Сначала выберите уведомления'); return; }
-    if (button.dataset.notifAction === 'delete' && !confirm('Удалить выбранные уведомления?')) return;
+    if (button.dataset.notifAction === 'delete' && !await App.confirm('Удалить выбранные уведомления?')) return;
     button.disabled = true;
     try {
       await App.api('/notifications/selection', { ids, action: button.dataset.notifAction });
@@ -42,8 +42,8 @@
       const button = document.createElement('button'); button.type = 'button'; button.className = 'btn soft sm';
       button.style.whiteSpace = 'normal'; button.style.textAlign = 'left';
       button.textContent = new Date(entry.time).toLocaleString() + ': ' + entry.text.slice(0, 60);
-      button.addEventListener('click', () => {
-        if (textarea.value && textarea.value !== entry.text && !confirm('Восстановить эту версию? Текущий текст останется в истории.')) return;
+      button.addEventListener('click', async () => {
+        if (textarea.value && textarea.value !== entry.text && !await App.confirm('Восстановить эту версию? Текущий текст останется в истории.')) return;
         if (!snapshot(true)) { notify('Не удалось сохранить текущую версию. Восстановление отменено, чтобы не потерять текст.'); return; }
         textarea.value=entry.text; textarea.dispatchEvent(new Event('input',{bubbles:true})); textarea.focus();
       });
@@ -64,8 +64,8 @@
   let timer;
   textarea.addEventListener('input', () => { paused = false; dirty=true; clearTimeout(timer); timer=setTimeout(snapshot,1500); });
   window.addEventListener('pagehide',() => snapshot());
-  clear.addEventListener('click', () => {
-    if (!confirm('Удалить историю этого черновика на устройстве? Текст в редакторе останется.')) return;
+  clear.addEventListener('click', async () => {
+    if (!await App.confirm('Удалить историю этого черновика на устройстве? Текст в редакторе останется.')) return;
     clearTimeout(timer); paused = true; dirty=false;
     try { localStorage.removeItem(key); versions=[]; status.textContent='История удалена'; draw(); } catch (_) { notify('Не удалось очистить историю'); }
   });

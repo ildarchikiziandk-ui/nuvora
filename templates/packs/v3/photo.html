@@ -28,5 +28,5 @@
     try{ await App.api(`/photos/${pid}/tag`,fd); location.reload(); }catch(er){} });
   document.querySelectorAll('[data-untag]').forEach(b=>b.onclick=async()=>{ const fd=new FormData(); fd.append('user',b.dataset.untag); try{ await App.api(`/photos/${pid}/untag`,fd); location.reload(); }catch(e){} });
   const cap=document.getElementById('ph-cap'); if(cap) cap.onclick=async()=>{ const t=prompt('Подпись к фото',{{ p.caption|tojson }}); if(t===null) return; const fd=new FormData(); fd.append('caption',t); try{ await App.api(`/photos/${pid}/caption`,fd); location.reload(); }catch(e){} };
-  const del=document.getElementById('ph-del'); if(del) del.onclick=async()=>{ if(!confirm('Удалить фото?')) return; try{ const r=await App.api(`/photos/${pid}/delete`); location.href=r.url; }catch(e){} };
+  const del=document.getElementById('ph-del'); if(del) del.onclick=async()=>{ if(!await App.confirm('Удалить фото?')) return; try{ const r=await App.api(`/photos/${pid}/delete`); location.href=r.url; }catch(e){} };
 })();</script>{% endblock %}

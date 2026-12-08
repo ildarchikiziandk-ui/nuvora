@@ -8,7 +8,7 @@
 <div class="card"><div class="card-title">Что занимает место</div>
   <div class="v3-astat"><div><b>{{ up }}</b><span>загрузки ({{ up_n }} файлов): посты, аватарки, истории, вложения</span></div>
     <div><b>{{ dbs }}</b><span>база данных</span></div><div><b>{{ app }}</b><span>копия APK для обновлений</span></div></div></div>
-<form class="card" method="post" action="/admin/storage/chat-media" onsubmit="return confirm('Стереть с сервера вложения чатов старше {{ keep }} дней?')">
+<form class="card" method="post" action="/admin/storage/chat-media" data-confirm="Стереть с сервера вложения чатов старше {{ keep }} дней?">
   <div class="card-title">Вложения в чатах</div>
   <p class="small muted mb">Сейчас в чатах {{ chat_media }} вложений. Старше {{ keep }} дней — {{ old_media }}: они стираются автоматически раз в минуту небольшими порциями, а эта кнопка стирает всё сразу. Посты, аватарки и истории не трогаются.</p>
   <button class="btn soft">Стереть старые вложения сейчас</button></form>

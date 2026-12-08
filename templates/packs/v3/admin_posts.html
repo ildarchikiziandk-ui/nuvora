@@ -18,7 +18,7 @@
   <div class="row wrap mt" style="gap:6px">
     {% if p.is_published %}<form method="post" action="/admin/posts/{{ p.id }}/hide"><button class="btn soft sm">Скрыть из ленты</button></form>
     {% else %}<form method="post" action="/admin/posts/{{ p.id }}/publish"><button class="btn soft sm">Опубликовать</button></form>{% endif %}
-    <form method="post" action="/admin/posts/{{ p.id }}/delete" onsubmit="return confirm('Удалить пост навсегда?')"><button class="btn ghost sm danger">Удалить</button></form>
+    <form method="post" action="/admin/posts/{{ p.id }}/delete" data-confirm="Удалить пост навсегда?"><button class="btn ghost sm danger">Удалить</button></form>
   </div></div>
 {% else %}<div class="card empty">Ничего не найдено</div>{% endfor %}
 {% endblock %}

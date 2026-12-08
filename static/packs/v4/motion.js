@@ -99,8 +99,10 @@
     });
   }, true);
   document.addEventListener('submit', event => {
-    const message = event.target.dataset.rkConfirm;
-    if (message && !confirm(message)) event.preventDefault();
+    const form = event.target, message = form.dataset.rkConfirm;
+    if (!message || form.dataset.rkConfirmed === '1') return;
+    event.preventDefault();
+    App.confirm(message).then(yes => { if (yes) { form.dataset.rkConfirmed = '1'; form.requestSubmit(); } });
   });
   window.NVMotion = { get mode() { return root.dataset.motion; }, get active() { return active.size; } };
 })();

@@ -8,7 +8,7 @@
   {% for ip, uids in shared %}<div class="row small" style="gap:8px;padding:7px 0;border-top:1px solid var(--border);align-items:flex-start;flex-wrap:wrap">
     <code class="kbd">{{ ip }}</code><span class="tag-pill">{{ uids|length }} акк.</span>
     <span class="grow" style="min-width:160px">{% for uid in uids|sort %}{% set u = users.get(uid) %}{% if u %}<a href="/admin/u/{{ u.username }}">@{{ u.username }}</a>{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}</span>
-    {% if ip in banned %}<span class="tiny" style="color:var(--like)">заблокирован</span>{% else %}<form method="post" action="/admin/logins/ban-ip" onsubmit="return confirm('Заблокировать адрес {{ ip }}? Все с него перестанут попадать на сайт.')"><input type="hidden" name="ip" value="{{ ip }}"><button class="btn ghost sm danger">Заблокировать IP</button></form>{% endif %}
+    {% if ip in banned %}<span class="tiny" style="color:var(--like)">заблокирован</span>{% else %}<form method="post" action="/admin/logins/ban-ip" data-confirm="Заблокировать адрес {{ ip }}? Все с него перестанут попадать на сайт."><input type="hidden" name="ip" value="{{ ip }}"><button class="btn ghost sm danger">Заблокировать IP</button></form>{% endif %}
   </div>{% else %}<div class="empty small">Не найдено</div>{% endfor %}</div>
 <div class="card"><div class="card-title">{{ icon("login", "i in") }} Последние входы</div>
   {% for r in recent %}{% set u = users.get(r.user_id) %}<div class="row small" style="gap:8px;padding:6px 0;border-top:1px solid var(--border);flex-wrap:wrap">

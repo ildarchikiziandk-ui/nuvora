@@ -27,7 +27,7 @@
     <textarea name="banned_ips" rows="3" placeholder="203.0.113.7">{{ banned_ips }}</textarea></label>
   <button class="btn mt">Сохранить</button>
 </form>
-<form class="card" method="post" action="/admin/site/notify-all" onsubmit="return confirm('Отправить уведомление всем ({{ users_n }})?')">
+<form class="card" method="post" action="/admin/site/notify-all" data-confirm="Отправить уведомление всем ({{ users_n }})?">
   <div class="card-title">Уведомление всем</div>
   <p class="small muted mb">Придёт в «Уведомления» каждому незаблокированному пользователю — {{ users_n }}.</p>
   <textarea name="text" maxlength="500" rows="2" placeholder="Например: «Вышло обновление 3.1 — загляните в „Что нового“»" required></textarea>
@@ -36,6 +36,6 @@
 <div class="card" id="groups"><div class="card-title"><span>Группы</span><span class="faint small">{{ groups|length }}</span></div>
   <p class="small muted mb">Видно название, владельца и число участников. Переписку в группах читать нельзя.</p>
   {% for g, n in groups %}<div class="row" style="gap:10px;padding:6px 0;border-bottom:1px solid var(--border)"><div class="grow" style="min-width:0"><b class="ellipsis" style="display:block">{{ g.name }}</b><span class="tiny faint">{{ n }} участн. · владелец {% if owners.get(g.owner_id) %}<a href="/admin/u/{{ owners[g.owner_id].username }}">@{{ owners[g.owner_id].username }}</a>{% else %}—{% endif %} · {{ g.created_at|ago }}</span></div>
-    <form method="post" action="/admin/groups/{{ g.id }}/delete" onsubmit="return confirm('Удалить группу «{{ g.name }}» со всеми сообщениями?')"><button class="btn ghost sm danger">Удалить</button></form></div>
+    <form method="post" action="/admin/groups/{{ g.id }}/delete" data-confirm="Удалить группу «{{ g.name }}» со всеми сообщениями?"><button class="btn ghost sm danger">Удалить</button></form></div>
   {% else %}<div class="empty small">Групп нет</div>{% endfor %}</div>
 {% endblock %}

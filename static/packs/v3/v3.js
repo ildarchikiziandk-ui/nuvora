@@ -24,7 +24,7 @@
   }
   document.addEventListener('v3refresh', e => refreshCard(e.target));  // морской бой (sea.js) и другие просят обновить карточку
   on('[data-v3-vote]', async b => { try { await A.api(`/v3/poll/${b.dataset.v3Vote}/vote`, { option: b.dataset.opt }); refreshCard(b); } catch (e) {} });
-  on('[data-v3-close]', async b => { if (!confirm('Закрыть опрос? Голосовать больше будет нельзя.')) return; try { await A.api(`/v3/poll/${b.dataset.v3Close}/close`); refreshCard(b); } catch (e) {} });
+  on('[data-v3-close]', async b => { if (!await A.confirm('Закрыть опрос? Голосовать больше будет нельзя.')) return; try { await A.api(`/v3/poll/${b.dataset.v3Close}/close`); refreshCard(b); } catch (e) {} });
   on('[data-v3-move]', async b => { b.disabled = true; try { await A.api(`/v3/ttt/${b.dataset.v3Move}/move`, { cell: b.dataset.cell }); refreshCard(b); } catch (e) { b.disabled = false; } });
   on('[data-v3-rematch]', async b => { try { await A.api(`/v3/ttt/${b.dataset.v3Rematch}/rematch`); window.poll?.(); } catch (e) {} });
   // живые карточки (открытый опрос, идущая партия) обновляются сами, пока чат открыт
@@ -163,7 +163,7 @@
         const members = $$('.v3-fchats input:checked', md).map(i => i.value);
         try { const r = await A.api('/v3/folders', { id: f ? f.id : '', name: $('#v3-fn', md).value, members }); md.classList.remove('open'); cur = r.id; store.set('v3folder', cur); load(); } catch (e) {}
       };
-      if (f) $('#v3-fdel', md).onclick = async () => { if (!confirm('Удалить папку? Чаты останутся.')) return; await A.api(`/v3/folders/${f.id}/delete`); md.classList.remove('open'); cur = ''; store.set('v3folder', ''); load(); };
+      if (f) $('#v3-fdel', md).onclick = async () => { if (!await A.confirm('Удалить папку? Чаты останутся.')) return; await A.api(`/v3/folders/${f.id}/delete`); md.classList.remove('open'); cur = ''; store.set('v3folder', ''); load(); };
     };
     let lp = 0;
     fbar.addEventListener('pointerdown', e => { const b = e.target.closest('[data-folder]'); if (!b || !b.dataset.folder) return; lp = setTimeout(() => { lp = -1; edit(folders.find(x => String(x.id) === b.dataset.folder)); }, 500); });
@@ -182,7 +182,7 @@
   $$('.v3-cap-left[data-v3-ts]').forEach(el => { const left = +el.dataset.v3Ts; el.textContent = left > 86400 ? 'через ' + plural(Math.ceil(left / 86400), 'день', 'дня', 'дней') : 'скоро'; });
   on('[data-v3-hide]', async b => {
     const u = b.dataset.v3Hide;
-    if (!confirm(`Не показывать посты @${u} 30 дней? Подписка останется.`)) return;
+    if (!await A.confirm(`Не показывать посты @${u} 30 дней? Подписка останется.`)) return;
     try { await A.api(`/v3/hide/${encodeURIComponent(u)}`); A.toast('Скрыто на 30 дней'); $$('.post').forEach(p => { if (p.querySelector(`[data-v3-hide="${CSS.escape(u)}"]`)) p.remove(); }); } catch (e) {}
   });
 
@@ -205,7 +205,7 @@
     capF.addEventListener('change', () => dt.classList.toggle('hidden', capF.period.value !== 'date'));
     capF.addEventListener('submit', async e => { e.preventDefault(); try { await A.api('/capsule', formData(capF)); A.toast('Письмо запечатано'); setTimeout(() => location.reload(), 500); } catch (err) {} });
   }
-  on('[data-v3-capdel]', async b => { if (!confirm('Удалить письмо?')) return; try { await A.api(`/capsule/${b.dataset.v3Capdel}/delete`); b.closest('.v3-letter').remove(); } catch (e) {} });
+  on('[data-v3-capdel]', async b => { if (!await A.confirm('Удалить письмо?')) return; try { await A.api(`/capsule/${b.dataset.v3Capdel}/delete`); b.closest('.v3-letter').remove(); } catch (e) {} });
 
   // ================================================================ «Словечко»
   const wg = $('#v3-word');
@@ -297,7 +297,7 @@
 
   // ================================================================ резервные коды
   on('[data-v3-backup]', async b => {
-    if (b.dataset.done === '1' || (b.textContent.includes('новые') && !confirm('Старые коды перестанут работать. Создать новые?'))) return;
+    if (b.dataset.done === '1' || (b.textContent.includes('новые') && !await A.confirm('Старые коды перестанут работать. Создать новые?'))) return;
     try {
       const r = await A.api('/v3/backup-codes'); const pre = $('#v3-codes');
       pre.textContent = r.codes.join('\n'); pre.classList.remove('hidden');
@@ -415,7 +415,7 @@
     if (ans) { f.reset(); f.id.value = ''; f.miss_id.value = ans.dataset.nuvaAnswer; f.question.value = ans.dataset.q; f.scrollIntoView({ behavior: 'smooth' }); f.answer.focus(); }
     if (edit) { const d = JSON.parse(edit.dataset.nuvaEdit); Object.keys(d).forEach(k => { if (f[k]) f[k].value = d[k] || ''; }); f.miss_id.value = ''; f.scrollIntoView({ behavior: 'smooth' }); }
     if (del) {
-      if (!confirm(del.dataset.kind === 'answer' ? 'Удалить ответ?' : 'Убрать вопрос из списка?')) return;
+      if (!await A.confirm(del.dataset.kind === 'answer' ? 'Удалить ответ?' : 'Убрать вопрос из списка?')) return;
       try { await A.api(`/ai/admin/${del.dataset.kind}/${del.dataset.nuvaDel}/delete`); del.closest('.nuva-row').remove(); } catch (err) {}
     }
   });
@@ -518,7 +518,7 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-v3-alias]'); if (!b) return;
     const h = b.dataset.v3Alias, a = b.dataset.a;
-    if (!confirm(a === 'delete' ? `Отказаться от @${h}? Его сможет занять кто-то другой.` : `Сделать @${h} основным логином? Нынешний станет дополнительным.`)) return;
+    if (!await A.confirm(a === 'delete' ? `Отказаться от @${h}? Его сможет занять кто-то другой.` : `Сделать @${h} основным логином? Нынешний станет дополнительным.`)) return;
     try { await A.api(`/settings/aliases/${encodeURIComponent(h)}/${a}`); location.reload(); } catch (err) {}
   });
 })();

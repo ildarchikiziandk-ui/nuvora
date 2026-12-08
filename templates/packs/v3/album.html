@@ -20,5 +20,5 @@
 {% block scripts %}<script>
 (function(){ const inp=document.getElementById('al-files');
   if(inp) inp.onchange=async()=>{ const fd=new FormData(); [...inp.files].slice(0,30).forEach(f=>fd.append('photos',f)); try{ const r=await App.api('/albums/{{ a.id }}/upload',fd,{title:'Загружаем фото'}); App.toast('Добавлено фото: '+r.added); setTimeout(()=>location.reload(),400); }catch(e){} };
-  const del=document.getElementById('al-del'); if(del) del.onclick=async()=>{ if(!confirm('Удалить альбом и все фото в нём?')) return; try{ const r=await App.api('/albums/{{ a.id }}/delete'); location.href=r.url; }catch(e){} };
+  const del=document.getElementById('al-del'); if(del) del.onclick=async()=>{ if(!await App.confirm('Удалить альбом и все фото в нём?')) return; try{ const r=await App.api('/albums/{{ a.id }}/delete'); location.href=r.url; }catch(e){} };
 })();</script>{% endblock %}

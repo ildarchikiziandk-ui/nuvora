@@ -49,14 +49,14 @@
     <form method="post" action="/admin/star/{{ t.username }}"><button class="btn soft sm">{{ "Снять" if t.is_starred else "Дать" }} звезду</button></form>
     {% if not t.is_owner %}<form method="post" action="/admin/mod/{{ t.username }}"><button class="btn soft sm">{{ "Снять" if t.is_moderator else "Сделать" }} модератором</button></form>{% endif %}
     {% if user.is_owner %}<form method="post" action="/admin/u/{{ t.username }}/team"><button class="btn soft sm">{{ "Убрать значок «Команда Nuvora»" if t.is_team else "Дать значок «Команда Nuvora»" }}</button></form>{% endif %}
-    {% if user.is_owner and not user.co_owner and t.id != user.id %}<form method="post" action="/admin/u/{{ t.username }}/coowner" onsubmit="return confirm('{{ 'Снять совладельца' if t.co_owner else 'Дать полный доступ, как у вас' }} — @{{ t.username }}?')"><button class="btn soft sm">{{ "Снять совладельца" if t.co_owner else "Сделать совладельцем" }}</button></form>{% endif %}
+    {% if user.is_owner and not user.co_owner and t.id != user.id %}<form method="post" action="/admin/u/{{ t.username }}/coowner" data-confirm="{{ 'Снять совладельца' if t.co_owner else 'Дать полный доступ, как у вас' }} — @{{ t.username }}?"><button class="btn soft sm">{{ "Снять совладельца" if t.co_owner else "Сделать совладельцем" }}</button></form>{% endif %}
   </div></div>
 
 <div class="card"><div class="card-title">Безопасность</div>
   <div class="row wrap" style="gap:8px">
-    <form method="post" action="/admin/reset-password/{{ t.username }}" onsubmit="return confirm('Сбросить пароль?')"><button class="btn soft sm">Сбросить пароль</button></form>
+    <form method="post" action="/admin/reset-password/{{ t.username }}" data-confirm="Сбросить пароль?"><button class="btn soft sm">Сбросить пароль</button></form>
     <form method="post" action="/admin/u/{{ t.username }}/logout-all"><button class="btn soft sm">Выйти на всех устройствах</button></form>
-    {% if t.two_factor_enabled %}<form method="post" action="/admin/u/{{ t.username }}/disable-2fa" onsubmit="return confirm('Отключить 2FA?')"><button class="btn soft sm">Отключить 2FA</button></form>{% endif %}
+    {% if t.two_factor_enabled %}<form method="post" action="/admin/u/{{ t.username }}/disable-2fa" data-confirm="Отключить 2FA?"><button class="btn soft sm">Отключить 2FA</button></form>{% endif %}
     {% if not t.email_verified %}<form method="post" action="/admin/u/{{ t.username }}/verify-email"><button class="btn soft sm">Подтвердить email</button></form>{% endif %}
     <form method="post" action="/admin/u/{{ t.username }}/private"><button class="btn soft sm">{{ "Открыть" if t.is_private else "Закрыть" }} профиль</button></form>
     <form method="post" action="/admin/u/{{ t.username }}/posts-lock"><button class="btn soft sm" title="Без публикации постов и без чужих постов: остаются чаты, свой профиль и остальные функции">{{ "Вернуть посты и ленту" if v3_posts_locked(t) else "Только чаты и профиль" }}</button></form>
@@ -80,11 +80,11 @@
 
 <div class="card"><div class="card-title">Контент</div>
   <div class="row wrap" style="gap:8px">
-    <form method="post" action="/admin/u/{{ t.username }}/delete-posts" onsubmit="return confirm('Удалить все посты?')"><button class="btn ghost sm danger">Удалить все посты</button></form>
-    <form method="post" action="/admin/u/{{ t.username }}/delete-comments" onsubmit="return confirm('Удалить все комментарии?')"><button class="btn ghost sm danger">Удалить все комментарии</button></form>
-    <form method="post" action="/admin/u/{{ t.username }}/delete-stories" onsubmit="return confirm('Удалить все истории?')"><button class="btn ghost sm danger">Удалить истории</button></form>
-    {% for a, l in [("reset-avatar","Сбросить фото"),("reset-cover","Сбросить обложку"),("reset-bio","Очистить описание"),("reset-name","Имя = логин"),("reset-status","Убрать статус")] %}<form method="post" action="/admin/u/{{ t.username }}/{{ a }}" onsubmit="return confirm('{{ l }}?')"><button class="btn ghost sm">{{ l }}</button></form>{% endfor %}
-    {% if not t.is_owner %}<form method="post" action="/admin/delete-user/{{ t.username }}" onsubmit="return confirm('Удалить аккаунт @{{ t.username }} со всеми данными? Это навсегда.')"><button class="btn danger sm">Удалить аккаунт</button></form>{% endif %}
+    <form method="post" action="/admin/u/{{ t.username }}/delete-posts" data-confirm="Удалить все посты?"><button class="btn ghost sm danger">Удалить все посты</button></form>
+    <form method="post" action="/admin/u/{{ t.username }}/delete-comments" data-confirm="Удалить все комментарии?"><button class="btn ghost sm danger">Удалить все комментарии</button></form>
+    <form method="post" action="/admin/u/{{ t.username }}/delete-stories" data-confirm="Удалить все истории?"><button class="btn ghost sm danger">Удалить истории</button></form>
+    {% for a, l in [("reset-avatar","Сбросить фото"),("reset-cover","Сбросить обложку"),("reset-bio","Очистить описание"),("reset-name","Имя = логин"),("reset-status","Убрать статус")] %}<form method="post" action="/admin/u/{{ t.username }}/{{ a }}" data-confirm="{{ l }}?"><button class="btn ghost sm">{{ l }}</button></form>{% endfor %}
+    {% if not t.is_owner %}<form method="post" action="/admin/delete-user/{{ t.username }}" data-confirm="Удалить аккаунт @{{ t.username }} со всеми данными? Это навсегда."><button class="btn danger sm">Удалить аккаунт</button></form>{% endif %}
   </div>
   {% if posts %}<div class="pref-group">Последние посты</div>{% for p in posts %}<a class="row small" href="/post/{{ p.id }}" style="padding:4px 0;gap:8px"><span class="grow ellipsis">{{ (p.content or "медиа")[:90] }}</span><span class="faint tiny">{{ p.created_at|ago }}</span></a>{% endfor %}{% endif %}
   {% if comments %}<div class="pref-group">Последние комментарии</div>{% for c in comments %}<a class="row small" href="/post/{{ c.post_id }}" style="padding:4px 0;gap:8px"><span class="grow ellipsis">{{ (c.content or "")[:90] }}</span><span class="faint tiny">{{ c.created_at|ago }}</span></a>{% endfor %}{% endif %}

@@ -58,9 +58,9 @@
         <form method="post" action="/admin/star/{{ u.username }}"><button>{{ "Снять" if u.is_starred else "Дать" }} звезду</button></form>
         <form method="post" action="/admin/mod/{{ u.username }}"><button>{{ "Снять" if u.is_moderator else "Сделать" }} модератором</button></form>
         <form method="post" action="/admin/plus/{{ u.username }}"><input type="hidden" name="days" value="30"><button>Подарить Pro 30 дн.</button></form>
-        <form method="post" action="/admin/reset-password/{{ u.username }}" onsubmit="return confirm('Сбросить пароль @{{ u.username }}?')"><button>{{ icon("key", "i in") }} Сбросить пароль</button></form>
+        <form method="post" action="/admin/reset-password/{{ u.username }}" data-confirm="Сбросить пароль @{{ u.username }}?"><button>{{ icon("key", "i in") }} Сбросить пароль</button></form>
         <form method="post" action="/admin/points/{{ u.username }}"><input type="hidden" name="points" value="100"><button>+100 искр</button></form>
-        <form method="post" action="/admin/delete-user/{{ u.username }}" onsubmit="return confirm('Удалить @{{ u.username }} со всеми данными?')"><button class="danger">Удалить аккаунт</button></form>
+        <form method="post" action="/admin/delete-user/{{ u.username }}" data-confirm="Удалить @{{ u.username }} со всеми данными?"><button class="danger">Удалить аккаунт</button></form>
         {% endif %}
       {% endif %}
     </div></div></td></tr>
@@ -149,7 +149,7 @@
   <label class="field"><span>Сколько раз</span><input name="target_count" type="number" value="10" min="1"></label><label class="field"><span>Награда</span><input name="points" type="number" value="150" min="1"></label></div>
   <button class="btn">Запустить на 7 дней</button></form>
 <div class="card"><div class="card-title">{{ icon("ticket", "i in") }} Розыгрыш недели</div><p class="small mb">Приз: <b>{{ raffle.prize }}</b> · участников: {{ raffle.entries|length }} · билетов: {{ raffle.entries|sum(attribute="tickets") }}</p>
-  <form method="post" action="/admin/raffle/draw" onsubmit="return confirm('Провести розыгрыш сейчас? Недельные искры будут обнулены.')"><button class="btn">Провести розыгрыш</button></form></div>
+  <form method="post" action="/admin/raffle/draw" data-confirm="Провести розыгрыш сейчас? Недельные искры будут обнулены."><button class="btn">Провести розыгрыш</button></form></div>
 
 {% elif tab == "legal" and is_owner %}
 <div class="card small muted">Автоматическая проверка соответствия законам РФ. Это памятка, а не юридическое заключение: пункты «{{ icon("circle", "i in") }} сделать» и спорные вопросы стоит обсудить с юристом.</div>

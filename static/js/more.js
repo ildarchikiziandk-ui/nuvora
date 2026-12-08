@@ -134,7 +134,11 @@
     if (!P.external_warn) return;
     document.addEventListener('click', e => {
       const a = e.target.closest('a[href^="http"]'); if (!a || a.host === location.host) return;
-      if (!confirm('Вы уходите с Nuvora на сайт ' + a.host + '. Продолжить?')) { e.preventDefault(); e.stopImmediatePropagation(); }
+      if (a.dataset.nvExternalApproved === '1') { delete a.dataset.nvExternalApproved; return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      App.confirm('Вы уходите с Nuvora на сайт ' + a.host + '. Продолжить?').then(yes => {
+        if (yes) { a.dataset.nvExternalApproved = '1'; a.click(); }
+      });
     }, true);
   });
 
@@ -292,7 +296,7 @@
       if (prompt('Повторите код') !== a) return toast('Коды не совпали', true);
       ls.set(KEY, await sha(a)); try { sessionStorage.setItem('nv_unlock', Date.now()); } catch (e) { /* без сессии */ } refresh(); toast('Код-пароль включён');
     };
-    $('#pin-off', box).onclick = () => { if (confirm('Выключить код-пароль на этом устройстве?')) { ls.del(KEY); refresh(); toast('Код-пароль выключен'); } };
+    $('#pin-off', box).onclick = async () => { if (await App.confirm('Выключить код-пароль на этом устройстве?')) { ls.del(KEY); refresh(); toast('Код-пароль выключен'); } };
   });
 
   // 20. Очистить кэш приложения

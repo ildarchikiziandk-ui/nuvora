@@ -17,7 +17,7 @@
 {% endblock %}
 {% block scripts %}
 <script>
-document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async () => { if (!confirm('Удалить эту историю?')) return;
+document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async () => { if (!await App.confirm('Удалить эту историю?')) return;
   try { await App.api(`/stories/${b.dataset.sdel}/delete`); document.getElementById('as-' + b.dataset.sdel).remove(); App.toast('История удалена'); } catch (e) {} });
 </script>
 {% endblock %}

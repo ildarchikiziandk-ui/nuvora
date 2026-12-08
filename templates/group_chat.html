@@ -79,7 +79,7 @@ document.getElementById('gfile').addEventListener('change',send);
 window.chatComposer({root:f, input:inp, onText:()=>send(), onMedia: async (blob, kind, name)=>{ const fd=new FormData(); fd.append('file',blob,name); if(kind==='video') fd.append('circle','1'); try{ await App.api(`/groups/${GID}/send`,fd); await poll(); box.scrollTop=box.scrollHeight; }catch(e){} }});
 inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&((APP.prefs||{}).enter_to_send===false?(e.ctrlKey||e.metaKey):!e.shiftKey)&&!document.querySelector('.suggest.open')){ e.preventDefault(); send(); } });
 inp.addEventListener('input',()=>{ inp.style.height='auto'; inp.style.height=Math.min(inp.scrollHeight,140)+'px'; });
-document.addEventListener('click',async e=>{ const d=e.target.closest('[data-gdel]'); if(!d) return; if(!confirm('Удалить сообщение?')) return; await App.api(`/groups/${GID}/messages/${d.dataset.gdel}/delete`); location.reload(); });
+document.addEventListener('click',async e=>{ const d=e.target.closest('[data-gdel]'); if(!d) return; if(!await App.confirm('Удалить сообщение?')) return; await App.api(`/groups/${GID}/messages/${d.dataset.gdel}/delete`); location.reload(); });
 })();
 </script>
 {% endblock %}

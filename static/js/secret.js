@@ -219,8 +219,8 @@
     });
   });
   var del = document.getElementById('secret-delete');
-  if (del) del.addEventListener('click', function () {
-    if (!confirm('Удалить секретный чат у обоих участников? Сообщения и ключи будут уничтожены.')) return;
+  if (del) del.addEventListener('click', async function () {
+    if (!await App.confirm('Удалить секретный чат у обоих участников? Сообщения и ключи будут уничтожены.')) return;
     post('/secret/' + chatId + '/delete').then(function () { lsDel(store(me, chatId)); location.href = '/secret'; });
   });
 

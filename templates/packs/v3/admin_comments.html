@@ -14,7 +14,7 @@
   <div class="row wrap mt" style="gap:6px">
     {% if c.is_hidden %}<form method="post" action="/admin/comments/{{ c.id }}/show"><button class="btn soft sm">Показать</button></form>
     {% else %}<form method="post" action="/admin/comments/{{ c.id }}/hide"><button class="btn soft sm">Скрыть</button></form>{% endif %}
-    <form method="post" action="/admin/comments/{{ c.id }}/delete" onsubmit="return confirm('Удалить комментарий и ответы на него?')"><button class="btn ghost sm danger">Удалить</button></form>
+    <form method="post" action="/admin/comments/{{ c.id }}/delete" data-confirm="Удалить комментарий и ответы на него?"><button class="btn ghost sm danger">Удалить</button></form>
   </div></div>
 {% else %}<div class="card empty">Ничего не найдено</div>{% endfor %}
 {% endblock %}

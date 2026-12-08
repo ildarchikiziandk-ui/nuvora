@@ -46,5 +46,5 @@
     try{ const r=await App.api(`/c/${slug}/${j?'leave':'join'}`); b.dataset.joined=r.joined?'1':'0'; b.textContent=r.joined?'Вы подписаны':'Подписаться'; b.classList.toggle('soft',r.joined); document.querySelector('[data-cn]').textContent=r.n; }catch(e){} });
   const add=document.getElementById('c-admin-add'); if(add) add.addEventListener('submit',async e=>{ e.preventDefault(); try{ await App.api(`/c/${slug}/admin-add`,new FormData(add)); location.reload(); }catch(er){} });
   document.querySelectorAll('[data-cadmin]').forEach(b=>b.onclick=async()=>{ const fd=new FormData(); fd.append('username',b.dataset.u); try{ await App.api(`/c/${slug}/admin-remove`,fd); location.reload(); }catch(e){} });
-  const del=document.getElementById('c-del'); if(del) del.onclick=async()=>{ if(!confirm('Удалить навсегда? Записи будут скрыты.')) return; try{ const r=await App.api(`/c/${slug}/delete`); location.href=r.url; }catch(e){} };
+  const del=document.getElementById('c-del'); if(del) del.onclick=async()=>{ if(!await App.confirm('Удалить навсегда? Записи будут скрыты.')) return; try{ const r=await App.api(`/c/${slug}/delete`); location.href=r.url; }catch(e){} };
 })();</script>{% endblock %}
