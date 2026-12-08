@@ -1012,6 +1012,10 @@ def test_chat_features(alice, bob):
     assert r["look"]["wallpaper"] == "whales" and r["look"]["bubble_color"] == "#7c3aed"
     page = alice.get("/messages/bob").text
     assert "has-wp" in page and "--mine:#7c3aed" in page and "cf-l" in page
+    assert alice.post('/chats/bob/look', files={'wallpaper_file': ('wall.png', png_bytes(), 'image/png')}, headers=J).json()['look']['wallpaper'].startswith('/uploads/')
+    assert '/uploads/' in alice.get('/messages/bob').text
+    assert alice.post('/chats/bob/look', data={'wallpaper': 'ocean'}, headers=J).json()['look']['wallpaper'] == 'ocean'
+    assert 'linear-gradient(160deg' in alice.get('/messages/bob').text
     # отложенное сообщение: собеседник не видит до времени доставки
     mid = alice.post("/messages/send", json={"receiver": "bob", "content": "с днём рождения!", "schedule": "30"}, headers=J).json()["id"]
     assert "с днём рождения" not in bob.get("/messages/alice").text

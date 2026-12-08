@@ -1,6 +1,10 @@
 /* Keep the message list, header and composer in one layout instead of overlapping layers. */
 .chat-page * {-webkit-tap-highlight-color:transparent}
 .chat-page .convo {min-height:0;isolation:isolate}
+.chat-page .convo.has-wp .convo-box {background:var(--wp)!important;background-attachment:local!important}
+.nv-confirm-copy {margin:8px 0 22px;line-height:1.5;overflow-wrap:anywhere}
+.nv-confirm-actions {justify-content:flex-end;gap:8px}
+.nv-confirm-actions .btn {min-width:94px;-webkit-tap-highlight-color:transparent}
 .chat-page #chat-status.is-online {color:var(--online)}
 .chat-page #chat-status.is-typing {color:var(--accent);font-weight:600}
 .chat-page .cmp-row {background:transparent!important;box-shadow:none!important;border:0!important;align-items:flex-end}

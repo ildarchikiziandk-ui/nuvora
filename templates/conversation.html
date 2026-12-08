@@ -195,11 +195,11 @@ window.renameContact = async ()=>{ const md=App.modal('Как записать �
 window.chatStats = async ()=>{ const r=await App.get(`/messages/${OTHER}/stats`); App.modal('Статистика переписки',`<div class="grid-2"><div class="stat-tile"><b>${r.total}</b><span>сообщений</span></div><div class="stat-tile"><b>${r.since||'—'}</b><span>первое сообщение</span></div><div class="stat-tile"><b>${r.mine} / ${r.theirs}</b><span>ваших / собеседника</span></div><div class="stat-tile"><b>${r.voices}</b><span>голосовых</span></div><div class="stat-tile"><b>${r.media}</b><span>фото и кружков</span></div><div class="stat-tile"><b>${r.streak||0}</b><span>дней огонька</span></div></div>`); };
 // оформление
 (function(){ const f=document.getElementById('look-form'); if(!f) return; const cv=document.getElementById('convo');
-  const save=async(reset)=>{ const fd=new FormData(f); if(reset) fd.set('reset','1'); const r=await App.api(`/chats/${OTHER}/look`,fd); location.reload(); };
+  const save=async(reset)=>{ const fd=new FormData(f); if(reset) fd.set('reset','1'); try{ await App.api(`/chats/${OTHER}/look`,fd); location.reload(); }catch(e){ App.toast('Не удалось сохранить оформление',true); } };
   f.addEventListener('submit',e=>{ e.preventDefault(); save(false); });
   document.getElementById('look-reset').onclick=()=>save(true);
-  f.querySelector('[name=wallpaper_file]').addEventListener('change',()=>{ f.querySelectorAll('[name=wallpaper]').forEach(r=>r.checked=false); save(false); });
-  f.querySelectorAll('[name=wallpaper]').forEach(r=>r.addEventListener('change',()=>{ const sp=r.nextElementSibling; cv.style.setProperty('--wp', sp.style.background||'none'); cv.classList.toggle('has-wp', !!r.value); }));
+  f.querySelector('[name=wallpaper_file]').addEventListener('change',e=>{ if(e.target.files.length) f.querySelectorAll('[name=wallpaper]').forEach(r=>r.checked=false); });
+  f.querySelectorAll('[name=wallpaper]').forEach(r=>r.addEventListener('change',()=>{ f.querySelector('[name=wallpaper_file]').value=''; const sp=r.nextElementSibling; cv.style.setProperty('--wp', sp.style.background||'none'); cv.classList.toggle('has-wp', !!r.value); }));
   f.querySelectorAll('[name=bubble]').forEach(r=>r.addEventListener('change',()=>{ if(r.value) cv.style.setProperty('--mine', r.nextElementSibling.style.background); else cv.style.removeProperty('--mine'); }));
 })();
 // панель действий сообщения создаётся из одного шаблона при наведении или касании (а не рисуется у каждого сообщения)
@@ -229,7 +229,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(editId) cancel
 window.toggleSearch = ()=>{ const s=document.getElementById('chat-search'); s.classList.toggle('hidden'); document.getElementById('chat-search-q').focus(); };
 document.getElementById('chat-search-q').addEventListener('input',e=>{ const q=e.target.value.toLowerCase(); let first=null;
   box.querySelectorAll('.msg').forEach(m=>{ const hit=q && (m.dataset.raw||'').toLowerCase().includes(q); m.classList.toggle('highlight',hit); m.style.opacity=(!q||hit)?1:.35; if(hit&&!first) first=m; }); first?.scrollIntoView({block:'center'}); });
-window.clearChat = async ()=>{ if(!confirm('Удалить все ваши сообщения в этом чате у обоих собеседников?')) return; await App.api(`/chats/clear/${OTHER}`); location.reload(); };
+window.clearChat = async ()=>{ if(!await App.confirm('Удалить все ваши сообщения в этом чате у обоих собеседников?')) return; await App.api(`/chats/clear/${OTHER}`); location.reload(); };
 document.addEventListener('click', async e=>{
   const j=e.target.closest('[data-jump]'); if(j){ let t=document.getElementById('msg-'+j.dataset.jump); for(let i=0;!t&&i<10&&await loadOlder();i++) t=document.getElementById('msg-'+j.dataset.jump); if(t){ t.scrollIntoView({block:'center'}); t.classList.add('highlight'); setTimeout(()=>t.classList.remove('highlight'),1500);} return; }
   const b=e.target.closest('[data-mact]'); if(!b) return;
@@ -238,7 +238,7 @@ document.addEventListener('click', async e=>{
     if(a==='react'){ await App.api(`/messages/${id}/react`,{emoji:b.dataset.emoji}); await refreshMsg(id); }
     else if(a==='reply'){ replyTo=id; document.getElementById('reply-text').textContent=(m.dataset.sum||'Вложение').slice(0,80); document.getElementById('reply-bar').classList.remove('hidden'); inp.focus(); }
     else if(a==='edit'){ startEdit(id, m.dataset.raw); }
-    else if(a==='delete'){ if(!confirm('Удалить сообщение у всех?')) return; await App.api(`/messages/${id}/delete`); m.remove(); }
+    else if(a==='delete'){ if(!await App.confirm({{ 'Удалить сообщение у всех?'|tojson }}, {{ 'Удалить'|tojson }})) return; await App.api(`/messages/${id}/delete`); m.remove(); }
     else if(a==='hide'){ await App.api(`/messages/${id}/hide`); m.remove(); App.toast('Удалено у вас'); }
     else if(a==='pin'){ const r=await App.api(`/messages/${id}/pin`); App.toast(r.pinned?'Сообщение закреплено':'Откреплено'); setTimeout(()=>location.reload(),500); }
     else if(a==='star'){ const r=await App.api(`/messages/${id}/star`); b.classList.toggle('on', r.starred); App.toast(r.starred?'Добавлено в избранное':'Убрано из избранного'); }
@@ -274,7 +274,7 @@ window.selectMode = (on)=>{ const cv=document.getElementById('convo'); cv.classL
       if(b.dataset.sel==='cancel') return selectMode(false);
       if(!picked.length) return App.toast('Ничего не выбрано', true);
       if(b.dataset.sel==='copy'){ await navigator.clipboard.writeText(picked.map(m=>m.dataset.raw).filter(Boolean).join('\n')); App.toast('Скопировано: '+picked.length); selectMode(false); }
-      else { if(!confirm('Удалить у вас '+picked.length+' сообщ.? У собеседника они останутся.')) return; for(const m of picked){ try{ await App.api(`/messages/${m.dataset.id}/hide`); m.remove(); }catch(er){} } App.toast('Удалено у вас'); selectMode(false); } }; }
+      else { if(!await App.confirm('Удалить у вас '+picked.length+' сообщ.? У собеседника они останутся.')) return; for(const m of picked){ try{ await App.api(`/messages/${m.dataset.id}/hide`); m.remove(); }catch(er){} } App.toast('Удалено у вас'); selectMode(false); } }; }
 };
 box.addEventListener('click',e=>{ if(!document.getElementById('convo').classList.contains('select-mode')) return; const m=e.target.closest('.msg'); if(!m) return; e.preventDefault(); e.stopPropagation(); m.classList.toggle('picked'); const n=box.querySelectorAll('.msg.picked').length; document.getElementById('sel-n').textContent=n?('Выбрано: '+n):'Выберите сообщения'; },true);
 inp?.addEventListener('paste', async e=>{ for(const it of e.clipboardData?.items||[]){ if(it.type.startsWith('image/')){ e.preventDefault(); const fd=new FormData(); fd.append('receiver',OTHER); fd.append('file',it.getAsFile(),'paste.png'); await App.api('/messages/send-media',fd); await poll(); toBottom(); } } });

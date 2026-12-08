@@ -104,7 +104,7 @@ else if(location.search.indexOf('section=')>=0){var t2=document.querySelector('.
   </div>
   <button class="btn">Сохранить</button>
 </form>
-<form class="card" method="post" action="/settings/pause" onsubmit="return confirm('{{ 'Снять паузу?' if user.is_paused else 'Поставить аккаунт на паузу? Ваш профиль и посты скроются от других, пока вы не вернётесь.' }}')">
+<form class="card" method="post" action="/settings/pause" data-confirm="{{ 'Снять паузу?' if user.is_paused else 'Поставить аккаунт на паузу? Ваш профиль и посты скроются от других, пока вы не вернётесь.' }}">
   <div class="card-title">{{ icon("pause", "i in") }} Пауза аккаунта {% if user.is_paused %}<span class="tag-pill">включена</span>{% endif %}</div>
   <p class="small muted mb">Профиль и посты временно скрываются от всех. Данные не удаляются, вернуть всё можно одной кнопкой.</p>
   <button class="btn {% if not user.is_paused %}ghost{% endif %}">{% if user.is_paused %}{{ icon("play", "i in") }} Снять паузу{% else %}{{ icon("pause", "i in") }} Поставить на паузу{% endif %}</button>
@@ -214,7 +214,7 @@ else if(location.search.indexOf('section=')>=0){var t2=document.querySelector('.
 <div class="card" style="border-color:color-mix(in srgb,var(--danger) 40%,transparent)">
   <div class="card-title" style="color:var(--danger)">Удалить аккаунт</div>
   <p class="small muted mb">Все посты, истории, сообщения и подписки будут удалены безвозвратно.</p>
-  <form method="post" action="/settings/delete_account" onsubmit="return confirm('Удалить аккаунт навсегда? Это действие нельзя отменить.')" class="row">
+  <form method="post" action="/settings/delete_account" data-confirm="Удалить аккаунт навсегда? Это действие нельзя отменить." class="row">
     <input type="password" name="password" placeholder="Введите пароль" required style="margin:0"><button class="btn danger">Удалить навсегда</button>
   </form>
 </div>

@@ -250,6 +250,29 @@
     return bg;
   }
   window.App.modal = modal;
+  window.App.confirm = (message, action) => new Promise(resolve => {
+    const bg = modal(document.documentElement.lang === 'en' ? 'Confirm action' : 'Подтверждение', '');
+    const body = $('.b', bg);
+    const copy = document.createElement('p'); copy.className = 'nv-confirm-copy'; copy.textContent = message;
+    const buttons = document.createElement('div'); buttons.className = 'row nv-confirm-actions';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn ghost'; cancel.textContent = document.documentElement.lang === 'en' ? 'Cancel' : 'Отмена';
+    const accept = document.createElement('button'); accept.type = 'button'; accept.className = 'btn'; accept.textContent = action || (document.documentElement.lang === 'en' ? 'Confirm' : 'Подтвердить');
+    buttons.append(cancel, accept); body.append(copy, buttons);
+    let done = false;
+    const finish = value => { if (done) return; done = true; bg.classList.remove('open'); observer.disconnect(); bg.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey, true); resolve(value); };
+    const onClick = event => { if (event.target === accept) finish(true); else if (event.target === cancel || event.target === bg || event.target.closest('[data-close]')) finish(false); };
+    const onKey = event => { if (event.key === 'Escape') finish(false); };
+    const observer = new MutationObserver(() => { if (!bg.classList.contains('open')) finish(false); });
+    observer.observe(bg, {attributes:true,attributeFilter:['class']}); bg.addEventListener('click', onClick); document.addEventListener('keydown', onKey, true); cancel.focus();
+  });
+  document.addEventListener('submit', event => {
+    const form = event.target.closest('form[data-confirm]');
+    if (!form || form.dataset.confirmed === '1') return;
+    event.preventDefault();
+    App.confirm(form.dataset.confirm, form.dataset.confirmAction).then(yes => {
+      if (yes) { form.dataset.confirmed = '1'; form.requestSubmit(); }
+    });
+  }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $$('.modal-bg.open, .lightbox.open').forEach(m => m.classList.remove('open')); $$('.menu.open').forEach(m => m.classList.remove('open')); } });
 
   // ---------- Лайтбокс ----------
@@ -328,7 +351,7 @@
       } else if (act === 'expand') {
         $(`#text-${id}`)?.classList.remove('clamp'); b.remove();
       } else if (act === 'delete-post') {
-        if (!confirm('Удалить пост?')) return;
+        if (!await App.confirm('Удалить пост?')) return;
         await api(`/post/${id}/delete`); const el = $(`#post-${id}`); if (el) el.remove(); else location.href = '/'; toast('Пост удалён');
       } else if (act === 'edit-post') {
         const txt = $(`#raw-${id}`)?.value || '';
@@ -367,7 +390,7 @@
       } else if (act === 'comment-like') {
         const r = await api(`/comment/${id}/like`); b.classList.toggle('on', r.liked); $('.n', b).textContent = r.count || '';
       } else if (act === 'comment-delete') {
-        if (!confirm('Удалить комментарий?')) return; await api(`/comment/${id}/delete`); $(`#comment-${id}`)?.remove();
+        if (!await App.confirm('Удалить комментарий?')) return; await api(`/comment/${id}/delete`); $(`#comment-${id}`)?.remove();
       } else if (act === 'comment-pin') {
         await api(`/post/${b.dataset.post}/pin-comment/${id}`); location.reload();
       } else if (act === 'reply') {
@@ -490,7 +513,7 @@
         const restore = document.createElement('button'); restore.type = 'button'; restore.className = 'btn soft sm'; restore.textContent = 'Добавить старый черновик';
         const discard = document.createElement('button'); discard.type = 'button'; discard.className = 'btn ghost sm'; discard.textContent = 'Удалить';
         restore.onclick = () => { ta.value = ta.value && ta.value !== legacy ? ta.value + '\n\n' + legacy : legacy; ta.dispatchEvent(new Event('input')); try { if (draftKey && localStorage.getItem(draftKey) === ta.value) localStorage.removeItem('composer-draft'); } catch (_) {} box.remove(); };
-        discard.onclick = () => { if (!confirm('Удалить старый черновик с этого устройства?')) return; try { localStorage.removeItem('composer-draft'); } catch (_) {} box.remove(); };
+        discard.onclick = async () => { if (!await App.confirm('Удалить старый черновик с этого устройства?')) return; try { localStorage.removeItem('composer-draft'); } catch (_) {} box.remove(); };
         box.append(label, restore, discard); composer.before(box);
       }
     } catch (_) { /* Storage can be unavailable in private mode. */ }

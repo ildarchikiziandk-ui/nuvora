@@ -98,7 +98,7 @@ c.innerHTML=(d?'<span>'+d+'</span> '+w(d,'день','дня','дней')+' ':'')
     {% if can_mod %}<a href="/admin" class="nav-item"><span class="ico">{{ icon("shield") }}</span><span class="nav-label">Админ-панель</span></a>{% endif %}
     <a href="/settings" class="nav-item"><span class="ico">{{ icon("settings") }}</span><span class="nav-label">Настройки</span></a>
     <a href="/plus" class="nav-item"><span class="ico">{{ icon("sparkle") }}</span><span class="nav-label">{{ brand_plus }}</span></a>
-    <form method="post" action="/logout" onsubmit="return confirm('Выйти из аккаунта?')"><button class="nav-item" style="width:100%;border:none;background:none;cursor:pointer;font-size:inherit;color:var(--danger)"><span class="ico">{{ icon("logout") }}</span><span class="nav-label">Выйти</span></button></form>
+    <form method="post" action="/logout" data-confirm="{{ 'Выйти из аккаунта?' }}" data-confirm-action="{{ 'Выйти' }}"><button class="nav-item" style="width:100%;border:none;background:none;cursor:pointer;font-size:inherit;color:var(--danger)"><span class="ico">{{ icon("logout") }}</span><span class="nav-label">Выйти</span></button></form>
     <div class="nav-cta"{% if user and v3_posts_locked(user) %} hidden{% endif %}><a href="/create" class="btn block">{{ icon("plus") }}<span class="lbl">Новый пост</span></a></div>
     {% else %}
     <a href="/" class="nav-item"><span class="ico">{{ icon("home") }}</span><span class="nav-label">Лента</span></a>

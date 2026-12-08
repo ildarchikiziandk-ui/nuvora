@@ -42,10 +42,10 @@
   {% for m in members %}{% if m.user %}
   <div class="user-row">{{ avatar(m.user, 36, online=true) }}<div class="info"><div>{{ name(m.user) }}</div><div class="bio">{% if m.user_id == group.owner_id %}{{ icon("crown", "i in") }} владелец{% elif m.is_admin %}{{ icon("star", "i in") }} админ{% else %}участник{% endif %}</div></div>
     {% if group.owner_id == user.id and m.user_id != user.id %}<form method="post" action="/groups/{{ group.id }}/admin/{{ m.user_id }}"><button class="btn ghost sm">{% if m.is_admin %}Снять админа{% else %}Сделать админом{% endif %}</button></form>{% endif %}
-    {% if is_admin and m.user_id != group.owner_id and m.user_id != user.id %}<form method="post" action="/groups/{{ group.id }}/kick/{{ m.user_id }}" onsubmit="return confirm('Исключить?')"><button class="btn danger ghost sm">Исключить</button></form>{% endif %}
+    {% if is_admin and m.user_id != group.owner_id and m.user_id != user.id %}<form method="post" action="/groups/{{ group.id }}/kick/{{ m.user_id }}" data-confirm="Исключить?"><button class="btn danger ghost sm">Исключить</button></form>{% endif %}
   </div>{% endif %}{% endfor %}
   <div class="row mt"><button class="btn soft sm" data-act="toggle" data-url="/groups/{{ group.id }}/mute" data-msg="Настройки звука изменены">{{ icon("bell-off", "i in") }} Без звука</button>
-  <form method="post" action="/groups/{{ group.id }}/leave" onsubmit="return confirm('Покинуть группу?')"><button class="btn danger ghost sm">Покинуть группу</button></form></div>
+  <form method="post" action="/groups/{{ group.id }}/leave" data-confirm="Покинуть группу?"><button class="btn danger ghost sm">Покинуть группу</button></form></div>
 </div></div>
 {% endblock %}
 {% block right %}{% endblock %}

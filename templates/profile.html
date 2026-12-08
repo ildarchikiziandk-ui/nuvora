@@ -155,7 +155,7 @@
 {% if can_mod and not me and not pu.is_owner %}
 <div class="card"><div class="card-title">{{ icon("ban", "i in") }} Модерация</div>
   {% if pu.is_blocked %}<form method="post" action="/admin/unblock/{{ pu.username }}"><button class="btn sm">Разблокировать</button> <span class="small muted">до {{ pu.blocked_until.strftime("%d.%m.%Y") if pu.blocked_until else "∞" }}</span></form>
-  {% else %}<form method="post" action="/admin/purge-posts/{{ pu.username }}" class="mb" onsubmit="return confirm('Удалить ВСЕ посты @{{ pu.username }}? Это нельзя отменить.')"><button class="btn ghost sm">{{ icon("eraser", "i in") }} Удалить все посты пользователя</button></form>
+  {% else %}<form method="post" action="/admin/purge-posts/{{ pu.username }}" class="mb" data-confirm="Удалить ВСЕ посты @{{ pu.username }}? Это нельзя отменить."><button class="btn ghost sm">{{ icon("eraser", "i in") }} Удалить все посты пользователя</button></form>
   <form method="post" action="/admin/block/{{ pu.username }}" class="row wrap"><input name="days" type="number" value="1" min="1" style="width:80px;margin:0"><input name="reason" placeholder="Причина" style="flex:1;margin:0;min-width:140px"><button class="btn danger sm">Заблокировать</button></form>{% endif %}
 </div>
 {% endif %}

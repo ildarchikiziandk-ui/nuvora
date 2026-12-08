@@ -14,7 +14,7 @@
     <form method="post" action="/events/{{ ev.id }}/rsvp/maybe"><button class="btn sm {% if my != 'maybe' %}ghost{% endif %}">{% if my == 'maybe' %}{{ icon("check", "i in") }} Интересно{% else %}{{ icon("star", "i in") }} Интересно{% endif %}</button></form>
     <button class="btn ghost sm" data-act="copy" data-url="/events/{{ ev.id }}">{{ icon("link", "i in") }} Ссылка</button>
   </div>{% elif not user %}<div class="mt small"><a href="/login?next=/events/{{ ev.id }}" style="color:var(--link);font-weight:600">Войдите</a>, чтобы отметиться.</div>{% endif %}
-  {% if user and (user.id == ev.user_id or can_mod) %}<form method="post" action="/events/{{ ev.id }}/delete" class="mt" onsubmit="return confirm('Удалить мероприятие?')"><button class="btn danger ghost sm">Удалить</button></form>{% endif %}
+  {% if user and (user.id == ev.user_id or can_mod) %}<form method="post" action="/events/{{ ev.id }}/delete" class="mt" data-confirm="Удалить мероприятие?"><button class="btn danger ghost sm">Удалить</button></form>{% endif %}
 </div>
 <div class="grid-2">
   <div class="card"><div class="card-title">{{ icon("wave", "i in") }} Идут · {{ going|length }}</div>{% for u in going %}<a href="/profile/{{ u.username }}" class="row small" style="padding:4px 0">{{ avatar(u, 28) }}<span>{{ u.name or u.username }}</span></a>{% else %}<div class="small muted">Пока никого</div>{% endfor %}</div>

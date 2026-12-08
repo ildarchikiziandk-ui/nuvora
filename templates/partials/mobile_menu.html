@@ -31,6 +31,6 @@
     <button type="button" onclick="toggleTheme()">{{ icon("contrast") }}<span>Сменить тему</span></button>
     <a href="/settings/appearance">{{ icon("globe") }}<span>Язык · Language</span></a>
     <a href="/app" class="hide-in-app hide-in-pwa">{{ icon("smartphone") }}<span>Приложение для телефона</span></a>
-    <form method="post" action="/logout" onsubmit="return confirm('Выйти из аккаунта?')"><button class="danger">{{ icon("logout") }}<span>Выйти из аккаунта</span></button></form>
+    <form method="post" action="/logout" data-confirm="{{ 'Выйти из аккаунта?' }}" data-confirm-action="{{ 'Выйти' }}"><button class="danger">{{ icon("logout") }}<span>Выйти из аккаунта</span></button></form>
   </div>
 </div></div>

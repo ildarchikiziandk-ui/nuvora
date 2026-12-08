@@ -4,7 +4,7 @@
 {% set ICONS = {"story_mention":"camera","valentine":"heart","holiday":"party","like":"heart","whale":"whale","comment":"comment","reply":"reply","follow":"user-plus","follow_request":"user-plus","follow_accept":"user-check","mention":"at","repost":"repost","reaction":"heart","comment_like":"heart","achievement":"trophy","level":"medal","raffle":"party","support":"lifebuoy","support_reply":"lifebuoy","system":"sparkle","group_invite":"users","story_reaction":"camera","moderation":"shield","question":"help","answer":"bulb","gift":"gift","event":"calendar","invite":"handshake","secret":"secret","streak":"flame","reminder":"alarm","birthday":"cake","security":"shield","capsule":"mail","call":"phone","login_approve":"shield","wall":"edit","photo_tag":"image"} %}
 {% block content %}
 <div class="page-head"><div class="page-title" style="margin:0">{{ icon("bell", "i in") }} Уведомления</div>
-  <form method="post" action="/notifications/clear" onsubmit="return confirm('Удалить все уведомления?')"><button class="icon-btn" title="Очистить все">{{ icon("trash") }}</button></form></div>
+  <form method="post" action="/notifications/clear" data-confirm="Удалить все уведомления?"><button class="icon-btn" title="Очистить все">{{ icon("trash") }}</button></form></div>
 {% if requests_count %}<a href="/follow-requests" class="card row" style="display:flex">{{ icon("wave", "i in") }} <b class="grow">Заявки на подписку</b><span class="unread-dot">{{ requests_count }}</span></a>{% endif %}
 <div class="chips">{% for k, l in [("all","Все"),("mentions","Упоминания"),("likes","Реакции"),("comments","Комментарии"),("follows","Подписки"),("system","Системные")] %}<a href="{{ notif_url(f=k, page=1) }}" class="chip {% if f == k %}active{% endif %}">{{ l }}</a>{% endfor %}{% for _s in pack_slot("notifications_top") %}{% include _s %}{% endfor %}</div>
 <form method="get" action="/notifications" class="card">
@@ -18,7 +18,7 @@
   </div>
 </form>
 <div class="row wrap mb"><label class="check"><input type="checkbox" data-notif-all>Выбрать на странице</label><button class="btn soft sm" data-notif-action="read">Прочитано</button><button class="btn soft sm" data-notif-action="unread">Не прочитано</button><button class="btn ghost sm" data-notif-action="delete">Удалить выбранные</button></div>
-<div class="row wrap mb"><a class="small" href="{{ notif_export }}">Скачать CSV (до 5000)</a><form method="post" action="/notifications/clear-read" onsubmit="return confirm('Удалить только прочитанные уведомления?')"><button class="btn ghost sm">Удалить прочитанные</button></form></div>
+<div class="row wrap mb"><a class="small" href="{{ notif_export }}">Скачать CSV (до 5000)</a><form method="post" action="/notifications/clear-read" data-confirm="Удалить только прочитанные уведомления?"><button class="btn ghost sm">Удалить прочитанные</button></form></div>
 <div class="card flat">
 {% for n in notifications %}
   {% set link = ("/stories/" ~ n.from_user.username) if n.from_user and n.type == "story_mention" else ("/messages/" ~ n.from_user.username) if n.from_user and n.type in ("reminder","birthday","call") else ("/post/" ~ n.post_id) if n.post_id else (("/profile/" ~ n.from_user.username) if n.from_user and n.type in ("follow","follow_accept") else ("/login-approve" if n.type == "login_approve" else "/valentine" if n.type == "valentine" else "/prazdniki" if n.type == "holiday" else "/follow-requests" if n.type == "follow_request" else ("/achievements" if n.type in ("achievement","level") else ""))) %}

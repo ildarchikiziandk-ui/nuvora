@@ -13,7 +13,7 @@
 <div class="card row" style="gap:10px;{% if current and current.id == n.id %}box-shadow:0 0 0 2px var(--text){% endif %}">
   <a href="/notes?edit={{ n.id }}" class="grow" style="min-width:0"><b>{% if n.is_pinned %}{{ icon("pin", "i in") }} {% endif %}{{ n.title }}</b><div class="small muted ellipsis">{{ n.content[:120] }}</div><div class="tiny faint">{{ n.updated_at|ago }}</div></a>
   <form method="post" action="/notes/{{ n.id }}/pin"><button class="icon-btn" title="Закрепить">{{ icon("pin", "i in") }}</button></form>
-  <form method="post" action="/notes/{{ n.id }}/delete" onsubmit="return confirm('Удалить заметку?')"><button class="icon-btn" title="Удалить">{{ icon("trash", "i in") }}</button></form>
+  <form method="post" action="/notes/{{ n.id }}/delete" data-confirm="Удалить заметку?"><button class="icon-btn" title="Удалить">{{ icon("trash", "i in") }}</button></form>
 </div>
 {% else %}<div class="card empty"><div class="big">{{ icon("note", "i in") }}</div>Заметок пока нет</div>{% endfor %}
 {% endblock %}

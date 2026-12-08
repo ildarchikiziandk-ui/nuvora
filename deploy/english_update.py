@@ -73,6 +73,12 @@ for _name in ("main.py", "routers/translation.py", "static/js/translation.js", "
 
 for _name in ('packs/v3/chat.py', 'packs/v3/games.py', 'packs/v3/stickers.py', 'routers/messages.py', 'static/js/chat.js', 'static/packs/v3/offline/word.js', 'static/packs/v3/v3.js', 'templates/conversation.html', 'templates/group_chat.html', 'templates/packs/v3/games_offline.html', 'templates/packs/v3/word.html'):
     BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ()) + ("bf3d3c0",)))
+for _name in ('static/js/app.js', 'static/packs/v3/tgchat.css', 'templates/partials/mobile_menu.html'):
+    BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ()) + ("3ecb8cc",)))
+BASES['templates/base.html'] = tuple(dict.fromkeys(BASES['templates/base.html'] + ('3ecb8cc',)))
+BASES['templates/conversation.html'] = tuple(dict.fromkeys(BASES['templates/conversation.html'] + ('3ecb8cc',)))
+for _name in ('templates/settings.html', 'templates/secret_list.html', 'templates/event.html', 'templates/profile.html', 'templates/bookmarks.html', 'templates/group_chat.html', 'templates/notifications.html', 'templates/notes.html'):
+    BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ()) + ('3ecb8cc',)))
 
 # Some server templates are one long line. Change only known asset URLs,
 # preserving language, styling and other server-only markup byte for byte.
