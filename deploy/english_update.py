@@ -79,6 +79,14 @@ BASES['templates/base.html'] = tuple(dict.fromkeys(BASES['templates/base.html'] 
 BASES['templates/conversation.html'] = tuple(dict.fromkeys(BASES['templates/conversation.html'] + ('3ecb8cc',)))
 for _name in ('templates/settings.html', 'templates/secret_list.html', 'templates/event.html', 'templates/profile.html', 'templates/bookmarks.html', 'templates/group_chat.html', 'templates/notifications.html', 'templates/notes.html'):
     BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ()) + ('3ecb8cc',)))
+
+# The server's admin dashboard has its own layout. These replacements affect
+# only the three confirmation attributes and leave that layout intact.
+ADMIN_CONFIRM_ATTRIBUTES = (
+    ('''onsubmit="return confirm('Сбросить пароль @{{ u.username }}?')"''', '''data-confirm="Сбросить пароль @{{ u.username }}?"'''),
+    ('''onsubmit="return confirm('Удалить @{{ u.username }} со всеми данными?')"''', '''data-confirm="Удалить @{{ u.username }} со всеми данными?"'''),
+    ('''onsubmit="return confirm('Провести розыгрыш сейчас? Недельные искры будут обнулены.')"''', '''data-confirm="Провести розыгрыш сейчас? Недельные искры будут обнулены."'''),
+)
 for _name in ('static/js/secret.js', 'static/js/more.js', 'static/packs/v3/v3.js', 'static/packs/v4/tools.js', 'static/packs/v4/motion.js', 'templates/stories_view.html', 'templates/packs/v3/photo.html', 'templates/packs/v3/community.html', 'templates/packs/v3/album.html', 'templates/packs/v3/admin_stories.html', 'templates/admin.html', 'templates/packs/v3/admin_comments.html', 'templates/packs/v3/admin_user.html', 'templates/packs/v3/admin_storage.html', 'templates/packs/v3/admin_site.html', 'templates/packs/v3/admin_posts.html', 'templates/packs/v3/admin_logins.html'):
     BASES[_name] = tuple(dict.fromkeys(BASES.get(_name, ()) + ('3ecb8cc',)))
 
@@ -275,6 +283,22 @@ def prepare(app, revision):
             current = app / name
             if not current.is_file():
                 raise RuntimeError(f"Missing file: {name}. No live files changed.")
+            if name == 'templates/admin.html':
+                original = current.read_bytes()
+                baseline = git(app, 'show', '3ecb8cc:templates/admin.html')
+                desired = git(app, 'show', f'{revision}:templates/admin.html')
+                expected, content = baseline, original
+                for old_text, new_text in ADMIN_CONFIRM_ATTRIBUTES:
+                    old, new = old_text.encode(), new_text.encode()
+                    if expected.count(old) != 1 or (old not in content and new not in content):
+                        raise RuntimeError('Unknown admin confirmation markup. No live files changed.')
+                    expected = expected.replace(old, new)
+                    content = content.replace(old, new)
+                if expected != desired:
+                    raise RuntimeError('Unexpected admin template change. No live files changed.')
+                if content != original:
+                    changes[name] = content
+                continue
             if name in PATH_ONLY_UPDATES:
                 base, replacements = PATH_ONLY_UPDATES[name]
                 baseline = git(app, "show", f"{base}:{name}")
